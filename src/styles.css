@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+/* Vazirmatn, bundled from node_modules into the build output: no CDN at runtime. */
+@import '@fontsource/vazirmatn/arabic-400.css';
+@import '@fontsource/vazirmatn/arabic-700.css';
+@import '@fontsource/vazirmatn/latin-400.css';
+@import '@fontsource/vazirmatn/latin-700.css';
+
+@theme {
+  --font-sans: 'Vazirmatn', system-ui, sans-serif;
+
+  /*
+   * Brand: modern blue (hue between Tailwind blue and indigo). Negar uses green;
+   * AVA Negar stays blue so the two apps are easy to tell apart.
+   * Change the accent here only – templates use brand-*.
+   */
+  --color-brand-50: oklch(0.97 0.014 262);
+  --color-brand-100: oklch(0.93 0.032 262);
+  --color-brand-200: oklch(0.88 0.06 262);
+  --color-brand-300: oklch(0.8 0.1 262);
+  --color-brand-400: oklch(0.7 0.16 262);
+  --color-brand-500: oklch(0.62 0.2 262);
+  --color-brand-600: oklch(0.55 0.22 262);
+  --color-brand-700: oklch(0.49 0.22 263);
+  --color-brand-800: oklch(0.42 0.18 264);
+  --color-brand-900: oklch(0.37 0.14 265);
+}
+
+@layer base {
+  html {
+    @apply bg-slate-50 font-sans text-slate-900 antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply rounded-xl bg-brand-700 px-4 py-2 font-bold text-white active:bg-brand-800;
+  }
+  .btn-secondary {
+    @apply min-h-12 rounded-xl border border-slate-200 bg-white px-3 text-sm shadow-sm active:bg-slate-100 disabled:opacity-40;
+  }
+  .diff-added {
+    @apply rounded bg-emerald-100 px-0.5 text-emerald-900;
+  }
+  .diff-removed {
+    @apply rounded bg-red-100 px-0.5 text-red-900 line-through;
+  }
+}

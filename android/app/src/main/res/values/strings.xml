@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">آوا نگار</string>
+    <string name="title_activity_main">آوا نگار</string>
+    <string name="package_name">org.avanegar.app</string>
+    <string name="custom_url_scheme">org.avanegar.app</string>
+</resources>

@@ -1,0 +1,85 @@
+import type {
+  DownloadProgressCallback,
+  FileTranscriptionResult,
+  SpeechToTextEngine,
+  TranscriptionResult,
+} from '../../core/domain';
+
+/**
+ * Raw outputs as a Persian recognizer typically produces them: Arabic ي/ك,
+ * missing half-spaces, Latin digits and punctuation, double spaces.
+ */
+export const MOCK_RAW_TRANSCRIPTS: readonly string[] = [
+  'سلام  من امروز به كتابخانه مي روم و دو كتاب جديد مي خرم',
+  'اين گوشي ها خيلي بزرگ تر از قبلي ها هستند , نه ?',
+  'جلسه ساعت 10 صبح شروع مي شود و ما نمي توانيم دير برسيم',
+  'من خيلي خسته ام ولي اين پروژه را تا فردا تمام مي كنم',
+  'قيمت اين لپ تاپ 25 درصد كمتر شده و حالا 1200 دلار است',
+];
+
+export interface MockSpeechToTextOptions {
+  /** Milliseconds per simulated step; use 0 in tests. */
+  readonly delayMs?: number;
+  /** Start with the model already "downloaded". */
+  readonly modelDownloaded?: boolean;
+}
+
+/** Simulated engine for the browser, the UI and tests. No audio is captured. */
+export class MockSpeechToTextAdapter implements SpeechToTextEngine {
+  private readonly delayMs: number;
+  private modelReady: boolean;
+  private recordingStartedAt: number | null = null;
+  private nextIndex = 0;
+
+  constructor(options: MockSpeechToTextOptions = {}) {
+    this.delayMs = options.delayMs ?? 400;
+    this.modelReady = options.modelDownloaded ?? false;
+  }
+
+  async isModelDownloaded(): Promise<boolean> {
+    return this.modelReady;
+  }
+
+  async downloadModel(onProgress?: DownloadProgressCallback): Promise<void> {
+    for (let percent = 0; percent <= 100; percent += 10) {
+      onProgress?.(percent);
+      await this.sleep(this.delayMs / 4);
+    }
+    this.modelReady = true;
+  }
+
+  async startRecording(): Promise<void> {
+    this.assertModel();
+    if (this.recordingStartedAt !== null) throw new Error('Recording is already running.');
+    this.recordingStartedAt = Date.now();
+  }
+
+  async stopAndTranscribe(): Promise<TranscriptionResult> {
+    if (this.recordingStartedAt === null) throw new Error('No recording is running.');
+    const durationMs = Date.now() - this.recordingStartedAt;
+    this.recordingStartedAt = null;
+    await this.sleep(this.delayMs * 2);
+    return { rawText: this.nextTranscript(), durationMs };
+  }
+
+  async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {
+    this.assertModel();
+    if (!filePath) throw new Error('filePath is empty.');
+    await this.sleep(this.delayMs * 2);
+    return { rawText: this.nextTranscript() };
+  }
+
+  private nextTranscript(): string {
+    const text = MOCK_RAW_TRANSCRIPTS[this.nextIndex % MOCK_RAW_TRANSCRIPTS.length];
+    this.nextIndex++;
+    return text;
+  }
+
+  private assertModel(): void {
+    if (!this.modelReady) throw new Error('The speech model is not downloaded yet.');
+  }
+
+  private sleep(ms: number): Promise<void> {
+    return ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
+  }
+}

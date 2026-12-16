@@ -1,0 +1,109 @@
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
+import { diffWords } from './word-diff';
+
+export type ModelStatus = 'checking' | 'missing' | 'downloading' | 'ready' | 'error';
+export type RecordingStatus = 'idle' | 'recording' | 'transcribing';
+
+/** State and use cases of the transcriber screen. Signals only, no RxJS. */
+@Injectable()
+export class TranscriberStore {
+  private readonly engine = inject(SPEECH_TO_TEXT_ENGINE);
+  private readonly normalizer = inject(TEXT_NORMALIZER);
+
+  readonly modelStatus = signal<ModelStatus>('checking');
+  readonly downloadPercent = signal(0);
+  readonly recordingStatus = signal<RecordingStatus>('idle');
+  readonly negarEnabled = signal(true);
+  readonly error = signal<string | null>(null);
+
+  /** Everything the recognizer produced, unchanged. */
+  readonly rawText = signal('');
+  /** What the user sees and edits. */
+  readonly text = signal('');
+
+  readonly cleanedRawText = computed(() => this.normalizer.normalize(this.rawText()));
+  readonly diff = computed(() => diffWords(this.rawText(), this.cleanedRawText()));
+  readonly canRecord = computed(
+    () => this.modelStatus() === 'ready' && this.recordingStatus() !== 'transcribing',
+  );
+  readonly hasText = computed(() => this.text().trim().length > 0);
+
+  async init(): Promise<void> {
+    try {
+      this.modelStatus.set((await this.engine.isModelDownloaded()) ? 'ready' : 'missing');
+    } catch (e) {
+      this.fail(e);
+    }
+  }
+
+  async downloadModel(): Promise<void> {
+    this.error.set(null);
+    this.downloadPercent.set(0);
+    this.modelStatus.set('downloading');
+    try {
+      await this.engine.downloadModel((p) => this.downloadPercent.set(Math.round(p)));
+      this.modelStatus.set('ready');
+    } catch (e) {
+      this.fail(e);
+    }
+  }
+
+  async toggleRecording(): Promise<void> {
+    if (this.recordingStatus() === 'recording') {
+      await this.stop();
+    } else if (this.canRecord()) {
+      await this.start();
+    }
+  }
+
+  setNegarEnabled(enabled: boolean): void {
+    this.negarEnabled.set(enabled);
+    // Normalizing is idempotent, so applying it to edited text keeps the edits.
+    if (enabled) this.text.update((t) => this.normalizer.normalize(t));
+  }
+
+  clear(): void {
+    this.rawText.set('');
+    this.text.set('');
+    this.error.set(null);
+  }
+
+  private async start(): Promise<void> {
+    this.error.set(null);
+    try {
+      await this.engine.startRecording();
+      this.recordingStatus.set('recording');
+    } catch (e) {
+      this.fail(e, false);
+    }
+  }
+
+  private async stop(): Promise<void> {
+    this.recordingStatus.set('transcribing');
+    try {
+      const { rawText } = await this.engine.stopAndTranscribe();
+      this.append(rawText);
+    } catch (e) {
+      this.fail(e, false);
+    } finally {
+      this.recordingStatus.set('idle');
+    }
+  }
+
+  private append(segment: string): void {
+    if (!segment.trim()) return;
+    const shown = this.negarEnabled() ? this.normalizer.normalize(segment) : segment;
+    this.rawText.update((t) => join(t, segment));
+    this.text.update((t) => join(t, shown));
+  }
+
+  private fail(e: unknown, modelError = true): void {
+    this.error.set(e instanceof Error ? e.message : String(e));
+    if (modelError) this.modelStatus.set('error');
+  }
+}
+
+function join(a: string, b: string): string {
+  return a ? `${a}\n${b}` : b;
+}

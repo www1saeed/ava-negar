@@ -1,0 +1,7 @@
+dist
+coverage
+android
+ios
+node_modules
+package-lock.json
+.angular

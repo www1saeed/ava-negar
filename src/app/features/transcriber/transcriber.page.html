@@ -1,0 +1,181 @@
+<div
+  class="mx-auto flex min-h-dvh max-w-xl flex-col gap-3 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+>
+  <header class="flex items-baseline justify-between">
+    <h1 class="text-2xl font-bold text-brand-800">آوا نگار</h1>
+    <span class="text-xs text-slate-500">تبدیل گفتار به نوشتار، بدون اینترنت</span>
+  </header>
+
+  <!-- Model status banner -->
+  @switch (store.modelStatus()) {
+    @case ('checking') {
+      <div class="rounded-xl bg-slate-100 p-3 text-sm text-slate-600" role="status">
+        در حال بررسی مدل گفتار…
+      </div>
+    }
+    @case ('missing') {
+      <div
+        class="flex items-center justify-between gap-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"
+        role="status"
+      >
+        <span>مدل فارسی هنوز روی دستگاه نیست. فقط یک بار دانلود می‌شود.</span>
+        <button type="button" class="btn-primary shrink-0" (click)="store.downloadModel()">
+          دانلود مدل
+        </button>
+      </div>
+    }
+    @case ('downloading') {
+      <div class="rounded-xl bg-brand-50 p-3 text-sm text-brand-900" role="status">
+        <div class="mb-2 flex justify-between">
+          <span>در حال دانلود مدل…</span>
+          <span dir="ltr">{{ store.downloadPercent() }}٪</span>
+        </div>
+        <div
+          class="h-2 overflow-hidden rounded-full bg-brand-100"
+          role="progressbar"
+          aria-label="پیشرفت دانلود مدل"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="store.downloadPercent()"
+        >
+          <div
+            class="h-full bg-brand-600 transition-[width]"
+            [style.width.%]="store.downloadPercent()"
+          ></div>
+        </div>
+      </div>
+    }
+    @case ('ready') {
+      <div class="rounded-xl bg-brand-50 p-3 text-sm text-brand-800" role="status">
+        مدل فارسی آماده است ✓
+      </div>
+    }
+    @case ('error') {
+      <div
+        class="flex items-center justify-between gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-800"
+        role="alert"
+      >
+        <span>مدل در دسترس نیست.</span>
+        <button type="button" class="btn-primary shrink-0" (click)="store.downloadModel()">
+          تلاش دوباره
+        </button>
+      </div>
+    }
+  }
+
+  @if (store.error(); as error) {
+    <p class="rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert" dir="auto">{{ error }}</p>
+  }
+
+  <!-- Editor -->
+  <label class="sr-only" for="transcript">متن</label>
+  <textarea
+    id="transcript"
+    class="min-h-56 flex-1 resize-none rounded-2xl border border-slate-200 bg-white p-4 text-lg leading-loose shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
+    dir="rtl"
+    lang="fa"
+    placeholder="برای شروع، دکمهٔ میکروفون را بزنید و صحبت کنید…"
+    [value]="store.text()"
+    (input)="onTextInput($event)"
+  ></textarea>
+
+  <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+    <label class="flex cursor-pointer items-center gap-2">
+      <input
+        type="checkbox"
+        class="size-5 accent-brand-700"
+        [checked]="store.negarEnabled()"
+        (change)="onNegarToggle($event)"
+      />
+      ویرایش خودکار با نگار
+    </label>
+    <button
+      type="button"
+      class="text-brand-800 underline underline-offset-4 disabled:text-slate-400 disabled:no-underline"
+      [disabled]="!store.rawText()"
+      [attr.aria-expanded]="showDiff()"
+      (click)="showDiff.set(!showDiff())"
+    >
+      {{ showDiff() ? 'بستن مقایسه' : 'مقایسهٔ متن خام و ویرایش‌شده' }}
+    </button>
+  </div>
+
+  @if (showDiff() && store.rawText()) {
+    <section class="rounded-2xl bg-slate-50 p-4 text-base leading-loose" aria-label="مقایسه">
+      <p class="mb-2 text-xs text-slate-500">
+        <span class="diff-removed">خروجی خام</span> ←
+        <span class="diff-added">پس از ویرایش نگار</span>
+      </p>
+      <p lang="fa">
+        @for (token of store.diff(); track $index) {
+          <span
+            [class.diff-added]="token.kind === 'added'"
+            [class.diff-removed]="token.kind === 'removed'"
+            >{{ token.text }}</span
+          >
+          {{ ' ' }}
+        }
+      </p>
+    </section>
+  }
+
+  <!-- Thumb zone: actions + record button -->
+  <div
+    class="sticky bottom-0 mt-auto flex items-center justify-between gap-2 bg-slate-50/90 pt-2 backdrop-blur"
+  >
+    <div class="flex gap-2">
+      <button type="button" class="btn-secondary" [disabled]="!store.hasText()" (click)="copy()">
+        کپی
+      </button>
+      <button type="button" class="btn-secondary" [disabled]="!store.hasText()" (click)="share()">
+        اشتراک
+      </button>
+    </div>
+
+    <div class="flex flex-col items-center gap-1">
+      <button
+        type="button"
+        class="grid size-20 place-items-center rounded-full text-white shadow-lg transition active:scale-95"
+        [class.bg-brand-700]="store.recordingStatus() === 'idle' && store.canRecord()"
+        [class.bg-slate-300]="store.recordingStatus() === 'idle' && !store.canRecord()"
+        [class.shadow-none]="store.recordingStatus() === 'idle' && !store.canRecord()"
+        [class.bg-red-600]="store.recordingStatus() === 'recording'"
+        [class.animate-pulse]="store.recordingStatus() !== 'idle'"
+        [class.bg-brand-400]="store.recordingStatus() === 'transcribing'"
+        [disabled]="!store.canRecord() && store.recordingStatus() !== 'recording'"
+        [attr.aria-pressed]="store.recordingStatus() === 'recording'"
+        [attr.aria-label]="store.recordingStatus() === 'recording' ? 'توقف ضبط' : 'شروع ضبط'"
+        (click)="store.toggleRecording()"
+      >
+        @if (store.recordingStatus() === 'recording') {
+          <svg viewBox="0 0 24 24" class="size-8" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" class="size-9" fill="currentColor" aria-hidden="true">
+            <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z" />
+            <path
+              d="M18 11a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.09A6 6 0 0 0 18 11Z"
+            />
+          </svg>
+        }
+      </button>
+      <span class="text-xs text-slate-600" role="status" aria-live="polite">{{
+        statusLabel()
+      }}</span>
+    </div>
+
+    <button type="button" class="btn-secondary" [disabled]="!store.hasText()" (click)="clear()">
+      پاک کردن
+    </button>
+  </div>
+
+  @if (toast(); as message) {
+    <div
+      class="fixed inset-x-0 bottom-28 mx-auto w-fit rounded-full bg-slate-800 px-4 py-2 text-sm text-white"
+      role="status"
+    >
+      {{ message }}
+    </div>
+  }
+</div>
