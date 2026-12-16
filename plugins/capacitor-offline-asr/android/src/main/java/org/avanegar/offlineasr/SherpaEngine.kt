@@ -44,7 +44,7 @@ class SherpaEngine(private val modelsRoot: File) {
             )
         }
         val config = OfflineRecognizerConfig(
-            featConfig = FeatureConfig(sampleRate = WavReader.TARGET_RATE, featureDim = 80),
+            featConfig = FeatureConfig(sampleRate = AudioDecoder.TARGET_RATE, featureDim = 80),
             modelConfig = modelConfig,
         )
         // assetManager = null → all paths are plain file system paths.
@@ -52,31 +52,49 @@ class SherpaEngine(private val modelsRoot: File) {
         loadedKey = key
     }
 
+    data class Result(val text: String, val audioSamples: Long)
+
     /**
-     * Transcribes 16 kHz mono samples. Audio is cut into chunks because Whisper only sees
-     * 30 s per decode and long CTC inputs need a lot of memory.
+     * Transcribes a stream of 16 kHz mono samples. [feed] pushes the samples into the given
+     * sink (e.g. `AudioDecoder.decode(...)`) and returns how many it delivered.
+     *
+     * Samples are collected into one window of [CHUNK_SECONDS] and decoded whenever it is full,
+     * so memory stays at one window however long the audio is. Whisper only sees 30 s per
+     * decode anyway, and long CTC inputs would need a lot of memory.
      * TODO: cut at pauses (sherpa-onnx VAD) instead of fixed lengths, so no word is split.
      */
-    fun transcribe(spec: ModelSpec, samples: FloatArray, threads: Int): String {
+    fun transcribeStream(spec: ModelSpec, threads: Int, feed: (SampleSink) -> Long): Result {
         load(spec, threads)
         val rec = recognizer ?: error("Recognizer not loaded")
-        val chunk = CHUNK_SECONDS * WavReader.TARGET_RATE
+        val window = FloatArray(CHUNK_SECONDS * AudioDecoder.TARGET_RATE)
+        var filled = 0
         val parts = mutableListOf<String>()
-        var start = 0
-        while (start < samples.size) {
-            val end = minOf(samples.size, start + chunk)
+
+        fun decodeWindow() {
+            if (filled == 0) return
             val stream = rec.createStream()
             try {
-                stream.acceptWaveform(samples.copyOfRange(start, end), WavReader.TARGET_RATE)
+                stream.acceptWaveform(if (filled == window.size) window else window.copyOf(filled), AudioDecoder.TARGET_RATE)
                 rec.decode(stream)
-                val text = rec.getResult(stream).text.trim()
-                if (text.isNotEmpty()) parts += text
+                rec.getResult(stream).text.trim().takeIf { it.isNotEmpty() }?.let(parts::add)
             } finally {
                 stream.release()
             }
-            start = end
+            filled = 0
         }
-        return parts.joinToString(" ")
+
+        val total = feed(SampleSink { samples, count ->
+            var offset = 0
+            while (offset < count) {
+                val n = minOf(count - offset, window.size - filled)
+                System.arraycopy(samples, offset, window, filled, n)
+                filled += n
+                offset += n
+                if (filled == window.size) decodeWindow()
+            }
+        })
+        decodeWindow()
+        return Result(parts.joinToString(" "), total)
     }
 
     fun release() {

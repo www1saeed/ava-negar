@@ -28,18 +28,19 @@ Plan: [Milestones](https://github.com/www1saeed/ava-negar/milestones).
 src/app/
 ├─ core/
 │  ├─ domain/            Ports, framework-frei (per ESLint-Regel erzwungen)
+│  │  ├─ audio-file-picker.ts       AudioFilePicker
 │  │  ├─ speech-to-text-engine.ts   SpeechToTextEngine
 │  │  └─ text-normalizer.ts         TextNormalizer, NegarOptions
 │  └─ di/                InjectionTokens + provideAvaNegar({ asr })
 ├─ infrastructure/
 │  ├─ negar/             NegarNormalizerAdapter, Virastar-Regeln, vendor/ (Negar-Orthografie, MIT)
 │  ├─ asr/               MockSpeechToTextAdapter, CapacitorSherpaOnnxAdapter
-│  └─ platform/          Kopieren / Teilen (Capacitor Clipboard, Share)
+│  └─ platform/          Kopieren / Teilen, Audiodatei-Auswahl
 └─ features/transcriber/ Hauptscreen: Store (Signals) + Komponente
 plugins/capacitor-offline-asr/   lokales Capacitor-Plugin (TS-API, Web-Fallback, Android: Aufnahme, Download, sherpa-onnx)
 ```
 
-DI-Tokens: `SPEECH_TO_TEXT_ENGINE`, `TEXT_NORMALIZER`. Welche Engine läuft, legt
+DI-Tokens: `SPEECH_TO_TEXT_ENGINE`, `TEXT_NORMALIZER`, `AUDIO_FILE_PICKER`. Welche Engine läuft, legt
 [`app.config.ts`](src/app/app.config.ts) fest: `provideAvaNegar({ asr: 'mock' | 'native' | 'auto' })`.
 Eingestellt ist `auto`: nativ auf Android/iOS, simuliert im Browser.
 
@@ -145,27 +146,31 @@ adb shell "run-as org.avanegar.app sh -c 'mkdir -p files/models/fa-shenava-kooch
 
 API: [`definitions.ts`](plugins/capacitor-offline-asr/src/definitions.ts) –
 `getModelInfo`, `downloadModel` (+ Event `downloadProgress`), `importModel`, `deleteModel`,
-`loadModel`, `startRecording`, `stopRecording`, `transcribe`, Mikrofon-Berechtigung. Ein Modell
+`loadModel`, `startRecording`, `stopRecording`, `transcribe`, `pickAudioFile`, Mikrofon-Berechtigung. Ein Modell
 wird als `AsrModelSpec` übergeben (Typ `nemo_ctc` oder `whisper` und seine Dateien).
 
 Android (`plugins/capacitor-offline-asr/android/src/main/java/org/avanegar/offlineasr/`):
 
-| Datei                 | Aufgabe                                                            |
-| --------------------- | ------------------------------------------------------------------ |
-| `OfflineAsrPlugin.kt` | Capacitor-Methoden; Inferenz auf einem eigenen Thread              |
-| `Pcm16Recorder.kt`    | Aufnahme mit `AudioRecord`, 16 kHz mono PCM16, als WAV             |
-| `WavReader.kt`        | WAV → Float-Samples, Stereo → Mono, Resampling auf 16 kHz          |
-| `ModelDownloader.kt`  | Download mit Fortsetzen (HTTP Range), SHA-256-Prüfung              |
-| `SherpaEngine.kt`     | `OfflineRecognizer` laden/cachen, Audio in 28-s-Stücken dekodieren |
-| `ModelSpec.kt`        | Modellbeschreibung prüfen (sichere Dateinamen, nur https)          |
+| Datei                 | Aufgabe                                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `OfflineAsrPlugin.kt` | Capacitor-Methoden, Dateiauswahl (`ACTION_OPEN_DOCUMENT`); Inferenz auf eigenem Thread                     |
+| `Pcm16Recorder.kt`    | Aufnahme mit `AudioRecord`, 16 kHz mono PCM16, als WAV                                                     |
+| `AudioDecoder.kt`     | alle Formate (auch WAV) über MediaCodec → 16 kHz mono, gestreamt, max. 30 min                              |
+| `ModelDownloader.kt`  | Download mit Fortsetzen (HTTP Range), SHA-256-Prüfung                                                      |
+| `SherpaEngine.kt`     | `OfflineRecognizer` laden/cachen; dekodiert direkt aus dem Stream in 28-s-Fenstern (Speicher: ein Fenster) |
+| `ModelSpec.kt`        | Modellbeschreibung prüfen (sichere Dateinamen, nur https)                                                  |
 
 sherpa-onnx kommt als AAR von JitPack (`com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4`, Version
 über `sherpaOnnxVersion` in `android/variables.gradle` überschreibbar). Die App packt nur die ABIs
 `arm64-v8a`, `armeabi-v7a` und `x86_64`.
 
+Audiodateien: Über „فایل“ wählt man eine Datei aus (Android: Systemdialog, `content://`-URI,
+keine Speicherberechtigung nötig). Unterstützt wird alles, was MediaCodec dekodiert, bis 30 Minuten.
+
 Bekannte Grenzen: Audio wird in festen 28-s-Stücken dekodiert, ein Wort an der Schnittstelle kann
-zerschnitten werden (besser: Schnitt an Pausen mit dem sherpa-onnx-VAD). M4A/MP3 werden noch nicht
-gelesen ([#10](https://github.com/www1saeed/ava-negar/issues/10)).
+zerschnitten werden (besser: Schnitt an Pausen mit dem sherpa-onnx-VAD). Im Browser liefert die
+Dateiauswahl eine `blob:`-URL, die bisher nur die simulierte Erkennung verarbeitet
+([#13](https://github.com/www1saeed/ava-negar/issues/13)).
 
 ## Lizenz
 

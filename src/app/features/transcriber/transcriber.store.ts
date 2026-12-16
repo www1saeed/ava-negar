@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
+import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
 import { diffWords } from './word-diff';
 
 export type ModelStatus = 'checking' | 'missing' | 'downloading' | 'ready' | 'error';
@@ -10,12 +10,21 @@ export type RecordingStatus = 'idle' | 'recording' | 'transcribing';
 export class TranscriberStore {
   private readonly engine = inject(SPEECH_TO_TEXT_ENGINE);
   private readonly normalizer = inject(TEXT_NORMALIZER);
+  private readonly picker = inject(AUDIO_FILE_PICKER);
 
   readonly modelStatus = signal<ModelStatus>('checking');
   readonly downloadPercent = signal(0);
   readonly recordingStatus = signal<RecordingStatus>('idle');
   readonly negarEnabled = signal(true);
   readonly error = signal<string | null>(null);
+  /** Name of the audio file being transcribed, null for microphone input. */
+  readonly transcribingFile = signal<string | null>(null);
+  /**
+   * An action that has started but not changed `recordingStatus` yet: the file picker is open,
+   * or the microphone is starting. Blocks the other entry points so their `finally` blocks
+   * cannot reset a status they did not set.
+   */
+  readonly pendingAction = signal<'picking' | 'starting' | null>(null);
 
   /** Everything the recognizer produced, unchanged. */
   readonly rawText = signal('');
@@ -25,8 +34,12 @@ export class TranscriberStore {
   readonly cleanedRawText = computed(() => this.normalizer.normalize(this.rawText()));
   readonly diff = computed(() => diffWords(this.rawText(), this.cleanedRawText()));
   readonly canRecord = computed(
-    () => this.modelStatus() === 'ready' && this.recordingStatus() !== 'transcribing',
+    () =>
+      this.modelStatus() === 'ready' &&
+      this.recordingStatus() === 'idle' &&
+      this.pendingAction() === null,
   );
+  readonly canTranscribeFile = this.canRecord;
   readonly hasText = computed(() => this.text().trim().length > 0);
 
   async init(): Promise<void> {
@@ -57,6 +70,34 @@ export class TranscriberStore {
     }
   }
 
+  /** Lets the user choose an audio file and appends its transcription. */
+  async transcribeFile(): Promise<void> {
+    if (!this.canTranscribeFile()) return;
+    this.error.set(null);
+    // Claimed before the first await: no second pick or recording can start meanwhile.
+    this.pendingAction.set('picking');
+    let transcribing = false;
+    try {
+      const file = await this.picker.pickAudioFile();
+      if (!file) return;
+      this.recordingStatus.set('transcribing');
+      this.transcribingFile.set(file.name);
+      this.pendingAction.set(null);
+      transcribing = true;
+      const { rawText } = await this.engine.transcribeAudioFile(file.uri);
+      this.append(rawText);
+    } catch (e) {
+      this.fail(e, false);
+    } finally {
+      this.pendingAction.set(null);
+      // Only undo what this call set.
+      if (transcribing) {
+        this.transcribingFile.set(null);
+        this.recordingStatus.set('idle');
+      }
+    }
+  }
+
   setNegarEnabled(enabled: boolean): void {
     this.negarEnabled.set(enabled);
     // Normalizing is idempotent, so applying it to edited text keeps the edits.
@@ -71,11 +112,14 @@ export class TranscriberStore {
 
   private async start(): Promise<void> {
     this.error.set(null);
+    this.pendingAction.set('starting');
     try {
       await this.engine.startRecording();
       this.recordingStatus.set('recording');
     } catch (e) {
       this.fail(e, false);
+    } finally {
+      this.pendingAction.set(null);
     }
   }
 

@@ -119,11 +119,18 @@
     </section>
   }
 
+  @if (store.transcribingFile(); as fileName) {
+    <p class="rounded-xl bg-brand-50 p-3 text-sm text-brand-900" role="status">
+      در حال تبدیل فایل «<bdi>{{ fileName }}</bdi
+      >» روی دستگاه…
+    </p>
+  }
+
   <!-- Thumb zone: actions + record button -->
   <div
     class="sticky bottom-0 mt-auto flex items-center justify-between gap-2 bg-slate-50/90 pt-2 backdrop-blur"
   >
-    <div class="flex gap-2">
+    <div class="flex gap-1.5">
       <button type="button" class="btn-secondary" [disabled]="!store.hasText()" (click)="copy()">
         کپی
       </button>
@@ -165,9 +172,20 @@
       }}</span>
     </div>
 
-    <button type="button" class="btn-secondary" [disabled]="!store.hasText()" (click)="clear()">
-      پاک کردن
-    </button>
+    <div class="flex gap-1.5">
+      <button
+        type="button"
+        class="btn-secondary"
+        aria-label="تبدیل فایل صوتی"
+        [disabled]="!store.canTranscribeFile()"
+        (click)="store.transcribeFile()"
+      >
+        فایل
+      </button>
+      <button type="button" class="btn-secondary" [disabled]="!store.hasText()" (click)="clear()">
+        پاک کردن
+      </button>
+    </div>
   </div>
 
   @if (toast(); as message) {
