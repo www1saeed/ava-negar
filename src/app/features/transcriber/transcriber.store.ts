@@ -19,6 +19,12 @@ export class TranscriberStore {
   readonly error = signal<string | null>(null);
   /** Name of the audio file being transcribed, null for microphone input. */
   readonly transcribingFile = signal<string | null>(null);
+  /**
+   * An action that has started but not changed `recordingStatus` yet: the file picker is open,
+   * or the microphone is starting. Blocks the other entry points so their `finally` blocks
+   * cannot reset a status they did not set.
+   */
+  readonly pendingAction = signal<'picking' | 'starting' | null>(null);
 
   /** Everything the recognizer produced, unchanged. */
   readonly rawText = signal('');
@@ -28,11 +34,12 @@ export class TranscriberStore {
   readonly cleanedRawText = computed(() => this.normalizer.normalize(this.rawText()));
   readonly diff = computed(() => diffWords(this.rawText(), this.cleanedRawText()));
   readonly canRecord = computed(
-    () => this.modelStatus() === 'ready' && this.recordingStatus() !== 'transcribing',
+    () =>
+      this.modelStatus() === 'ready' &&
+      this.recordingStatus() === 'idle' &&
+      this.pendingAction() === null,
   );
-  readonly canTranscribeFile = computed(
-    () => this.modelStatus() === 'ready' && this.recordingStatus() === 'idle',
-  );
+  readonly canTranscribeFile = this.canRecord;
   readonly hasText = computed(() => this.text().trim().length > 0);
 
   async init(): Promise<void> {
@@ -67,18 +74,27 @@ export class TranscriberStore {
   async transcribeFile(): Promise<void> {
     if (!this.canTranscribeFile()) return;
     this.error.set(null);
+    // Claimed before the first await: no second pick or recording can start meanwhile.
+    this.pendingAction.set('picking');
+    let transcribing = false;
     try {
       const file = await this.picker.pickAudioFile();
       if (!file) return;
       this.recordingStatus.set('transcribing');
       this.transcribingFile.set(file.name);
+      this.pendingAction.set(null);
+      transcribing = true;
       const { rawText } = await this.engine.transcribeAudioFile(file.uri);
       this.append(rawText);
     } catch (e) {
       this.fail(e, false);
     } finally {
-      this.transcribingFile.set(null);
-      this.recordingStatus.set('idle');
+      this.pendingAction.set(null);
+      // Only undo what this call set.
+      if (transcribing) {
+        this.transcribingFile.set(null);
+        this.recordingStatus.set('idle');
+      }
     }
   }
 
@@ -96,11 +112,14 @@ export class TranscriberStore {
 
   private async start(): Promise<void> {
     this.error.set(null);
+    this.pendingAction.set('starting');
     try {
       await this.engine.startRecording();
       this.recordingStatus.set('recording');
     } catch (e) {
       this.fail(e, false);
+    } finally {
+      this.pendingAction.set(null);
     }
   }
 

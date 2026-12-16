@@ -151,15 +151,14 @@ wird als `AsrModelSpec` übergeben (Typ `nemo_ctc` oder `whisper` und seine Date
 
 Android (`plugins/capacitor-offline-asr/android/src/main/java/org/avanegar/offlineasr/`):
 
-| Datei                 | Aufgabe                                                                                |
-| --------------------- | -------------------------------------------------------------------------------------- |
-| `OfflineAsrPlugin.kt` | Capacitor-Methoden, Dateiauswahl (`ACTION_OPEN_DOCUMENT`); Inferenz auf eigenem Thread |
-| `Pcm16Recorder.kt`    | Aufnahme mit `AudioRecord`, 16 kHz mono PCM16, als WAV                                 |
-| `WavReader.kt`        | WAV → Float-Samples, Stereo → Mono, Resampling auf 16 kHz                              |
-| `AudioDecoder.kt`     | M4A/AAC, MP3, OGG/Opus, FLAC, … über MediaCodec → 16 kHz mono (max. 30 min)            |
-| `ModelDownloader.kt`  | Download mit Fortsetzen (HTTP Range), SHA-256-Prüfung                                  |
-| `SherpaEngine.kt`     | `OfflineRecognizer` laden/cachen, Audio in 28-s-Stücken dekodieren                     |
-| `ModelSpec.kt`        | Modellbeschreibung prüfen (sichere Dateinamen, nur https)                              |
+| Datei                 | Aufgabe                                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `OfflineAsrPlugin.kt` | Capacitor-Methoden, Dateiauswahl (`ACTION_OPEN_DOCUMENT`); Inferenz auf eigenem Thread                     |
+| `Pcm16Recorder.kt`    | Aufnahme mit `AudioRecord`, 16 kHz mono PCM16, als WAV                                                     |
+| `AudioDecoder.kt`     | alle Formate (auch WAV) über MediaCodec → 16 kHz mono, gestreamt, max. 30 min                              |
+| `ModelDownloader.kt`  | Download mit Fortsetzen (HTTP Range), SHA-256-Prüfung                                                      |
+| `SherpaEngine.kt`     | `OfflineRecognizer` laden/cachen; dekodiert direkt aus dem Stream in 28-s-Fenstern (Speicher: ein Fenster) |
+| `ModelSpec.kt`        | Modellbeschreibung prüfen (sichere Dateinamen, nur https)                                                  |
 
 sherpa-onnx kommt als AAR von JitPack (`com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4`, Version
 über `sherpaOnnxVersion` in `android/variables.gradle` überschreibbar). Die App packt nur die ABIs

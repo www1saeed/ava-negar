@@ -135,5 +135,68 @@ describe('TranscriberStore', () => {
       await recording.toggleRecording();
       expect(recording.canTranscribeFile()).toBe(false);
     });
+
+    it('blocks a second pick and the microphone while the picker is open', async () => {
+      const store = setup();
+      await store.init();
+      let resolvePick!: (f: PickedAudioFile | null) => void;
+      vi.mocked(fakes.picker.pickAudioFile).mockImplementation(
+        () => new Promise((resolve) => (resolvePick = resolve)),
+      );
+      const startSpy = vi.spyOn(fakes.engine, 'startRecording');
+
+      const first = store.transcribeFile();
+      expect(store.pendingAction()).toBe('picking');
+      expect(store.canRecord()).toBe(false);
+      expect(store.canTranscribeFile()).toBe(false);
+
+      await store.transcribeFile(); // ignored
+      await store.toggleRecording(); // ignored
+      expect(fakes.picker.pickAudioFile).toHaveBeenCalledTimes(1);
+      expect(startSpy).not.toHaveBeenCalled();
+
+      resolvePick(null); // user cancels
+      await first;
+      expect(store.pendingAction()).toBeNull();
+      expect(store.canRecord()).toBe(true);
+    });
+
+    it('a cancelled pick does not reset a running transcription', async () => {
+      const store = setup();
+      await store.init();
+      let finishTranscription!: (r: { rawText: string }) => void;
+      vi.spyOn(fakes.engine, 'transcribeAudioFile').mockImplementation(
+        () => new Promise((resolve) => (finishTranscription = resolve)),
+      );
+      const running = store.transcribeFile();
+      await vi.waitFor(() => expect(store.recordingStatus()).toBe('transcribing'));
+
+      vi.mocked(fakes.picker.pickAudioFile).mockResolvedValueOnce(null);
+      await store.transcribeFile(); // not allowed while transcribing
+      expect(store.recordingStatus()).toBe('transcribing');
+      expect(store.transcribingFile()).toBe('voice-note.m4a');
+
+      finishTranscription({ rawText: 'سلام' });
+      await running;
+      expect(store.recordingStatus()).toBe('idle');
+      expect(store.text()).toBe('سلام');
+    });
+
+    it('blocks the file button while the microphone is starting', async () => {
+      const store = setup();
+      await store.init();
+      let started!: () => void;
+      vi.spyOn(fakes.engine, 'startRecording').mockImplementation(
+        () => new Promise<void>((resolve) => (started = resolve)),
+      );
+      const starting = store.toggleRecording();
+      expect(store.pendingAction()).toBe('starting');
+      await store.transcribeFile();
+      expect(fakes.picker.pickAudioFile).not.toHaveBeenCalled();
+      started();
+      await starting;
+      expect(store.recordingStatus()).toBe('recording');
+      expect(store.pendingAction()).toBeNull();
+    });
   });
 });

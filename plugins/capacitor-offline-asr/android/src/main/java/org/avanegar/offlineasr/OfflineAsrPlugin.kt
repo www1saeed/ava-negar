@@ -35,7 +35,7 @@ class OfflineAsrPlugin : Plugin() {
         const val DEFAULT_THREADS = 2
     }
 
-    private val recorder by lazy { Pcm16Recorder(WavReader.TARGET_RATE, File(context.cacheDir, "recordings")) }
+    private val recorder by lazy { Pcm16Recorder(AudioDecoder.TARGET_RATE, File(context.cacheDir, "recordings")) }
     private val modelsRoot by lazy { File(context.filesDir, "models").apply { mkdirs() } }
     private val engine by lazy { SherpaEngine(modelsRoot) }
 
@@ -184,15 +184,15 @@ class OfflineAsrPlugin : Plugin() {
 
         inference.execute {
             try {
-                val samples = AudioDecoder.decodeMono16k(context, source)
-                if (samples.isEmpty()) return@execute call.reject("The audio file contains no sound", "AUDIO_EMPTY")
                 engine.load(spec, threads) // no-op when already loaded
                 val started = System.nanoTime()
-                val text = engine.transcribe(spec, samples, threads)
+                // Decoding and inference are interleaved window by window (bounded memory).
+                val result = engine.transcribeStream(spec, threads) { sink -> AudioDecoder.decode(context, source, sink) }
+                if (result.audioSamples == 0L) return@execute call.reject("The audio file contains no sound", "AUDIO_EMPTY")
                 call.resolve(JSObject().apply {
-                    put("text", text)
+                    put("text", result.text)
                     put("elapsedMs", (System.nanoTime() - started) / 1_000_000)
-                    put("audioMs", samples.size * 1000L / WavReader.TARGET_RATE)
+                    put("audioMs", result.audioSamples * 1000L / AudioDecoder.TARGET_RATE)
                 })
             } catch (e: IllegalArgumentException) {
                 call.fail(e, "AUDIO_UNSUPPORTED")
@@ -211,31 +211,45 @@ class OfflineAsrPlugin : Plugin() {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "audio/*"
         }
-        startActivityForResult(call, intent, "onAudioFilePicked")
+        try {
+            startActivityForResult(call, intent, "onAudioFilePicked")
+        } catch (e: Exception) {
+            // e.g. ActivityNotFoundException on devices without a document provider.
+            call.fail(e, "PICK_FAILED")
+        }
     }
 
     @ActivityCallback
     private fun onAudioFilePicked(call: PluginCall, result: ActivityResult) {
-        val uri = result.data?.data
-        if (result.resultCode != Activity.RESULT_OK || uri == null) {
-            call.resolve(JSObject().apply { put("cancelled", true) })
-            return
-        }
-        val response = JSObject().apply {
-            put("cancelled", false)
-            put("uri", uri.toString())
-            context.contentResolver.getType(uri)?.let { put("mimeType", it) }
-        }
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
-            ?.use { c ->
-                if (c.moveToFirst()) {
-                    val name = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    val size = c.getColumnIndex(OpenableColumns.SIZE)
-                    if (name >= 0 && !c.isNull(name)) response.put("name", c.getString(name))
-                    if (size >= 0 && !c.isNull(size)) response.put("sizeBytes", c.getLong(size))
-                }
+        // Every path must settle the call, or the JS promise (and the picker UI) never ends.
+        try {
+            val uri = result.data?.data
+            if (result.resultCode != Activity.RESULT_OK || uri == null) {
+                call.resolve(JSObject().apply { put("cancelled", true) })
+                return
             }
-        call.resolve(response)
+            val response = JSObject().apply {
+                put("cancelled", false)
+                put("uri", uri.toString())
+            }
+            // Name, type and size are optional: a provider error (file removed meanwhile, cloud
+            // provider offline, …) must not fail the pick. transcribe() reports unreadable files.
+            runCatching { context.contentResolver.getType(uri) }.getOrNull()?.let { response.put("mimeType", it) }
+            runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
+                    ?.use { c ->
+                        if (c.moveToFirst()) {
+                            val name = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                            val size = c.getColumnIndex(OpenableColumns.SIZE)
+                            if (name >= 0 && !c.isNull(name)) response.put("name", c.getString(name))
+                            if (size >= 0 && !c.isNull(size)) response.put("sizeBytes", c.getLong(size))
+                        }
+                    }
+            }
+            call.resolve(response)
+        } catch (e: Exception) {
+            call.fail(e, "PICK_FAILED")
+        }
     }
 
     override fun handleOnDestroy() {

@@ -6,31 +6,30 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
-import java.io.File
 import java.nio.ByteOrder
 
+/** Receives decoded 16 kHz mono samples in [-1, 1]; `samples` is reused after the call returns. */
+fun interface SampleSink {
+    fun accept(samples: FloatArray, count: Int)
+}
+
 /**
- * Decodes any audio file Android can read (WAV, M4A/AAC, MP3, OGG/Opus, FLAC, AMR, …) into
- * 16 kHz mono float samples in [-1, 1]. Accepts absolute paths and `content://` URIs.
+ * Decodes any audio file Android can read (WAV, M4A/AAC, MP3, OGG/Opus, FLAC, AMR, …) into a
+ * stream of 16 kHz mono float samples. Accepts absolute paths and `content://` / `file://` URIs.
  *
- * Plain PCM16 WAV files (our own recordings) take the fast path through [WavReader].
- * Everything else goes through MediaExtractor + MediaCodec; channels are down-mixed and
- * resampled chunk by chunk, so memory stays at the size of the 16 kHz result.
+ * Every source – including our own WAV recordings – goes through MediaExtractor + MediaCodec,
+ * so the [MAX_SECONDS] limit applies uniformly. Nothing is buffered beyond one codec output
+ * buffer: the caller consumes the samples as they come (see [SherpaEngine.transcribeStream]).
  */
 object AudioDecoder {
+    const val TARGET_RATE = 16_000
     const val MAX_SECONDS = 30 * 60
+    private const val MAX_SAMPLES = MAX_SECONDS.toLong() * TARGET_RATE
     private const val TIMEOUT_US = 10_000L
 
-    fun decodeMono16k(context: Context, source: String): FloatArray {
+    /** Streams the audio into [sink]; returns the number of 16 kHz samples delivered. */
+    fun decode(context: Context, source: String, sink: SampleSink): Long {
         val isUri = source.startsWith("content://") || source.startsWith("file://")
-        if (!isUri && source.endsWith(".wav", ignoreCase = true)) {
-            try {
-                return WavReader.readMono16k(File(source))
-            } catch (_: IllegalArgumentException) {
-                // Not PCM16 (e.g. float or µ-law WAV): let MediaCodec handle it.
-            }
-        }
-
         val extractor = MediaExtractor()
         try {
             if (isUri) extractor.setDataSource(context, Uri.parse(source), null) else extractor.setDataSource(source)
@@ -39,28 +38,33 @@ object AudioDecoder {
             } ?: throw IllegalArgumentException("The file contains no audio track")
             extractor.selectTrack(track)
             val format = extractor.getTrackFormat(track)
+            // Early rejection from the container header; the sample count below is the hard limit.
             if (format.containsKey(MediaFormat.KEY_DURATION)) {
                 val seconds = format.getLong(MediaFormat.KEY_DURATION) / 1_000_000
-                require(seconds <= MAX_SECONDS) { "Audio is ${seconds / 60} min long; the limit is ${MAX_SECONDS / 60} min" }
+                if (seconds > MAX_SECONDS) throw tooLong(seconds)
             }
-            return decodeTrack(extractor, format)
+            return decodeTrack(extractor, format, sink)
         } finally {
             extractor.release()
         }
     }
 
-    private fun decodeTrack(extractor: MediaExtractor, format: MediaFormat): FloatArray {
+    private fun tooLong(seconds: Long? = null) = IllegalArgumentException(
+        (seconds?.let { "Audio is ${it / 60} min long" } ?: "Audio is too long") + "; the limit is ${MAX_SECONDS / 60} min",
+    )
+
+    private fun decodeTrack(extractor: MediaExtractor, format: MediaFormat, sink: SampleSink): Long {
         val mime = format.getString(MediaFormat.KEY_MIME) ?: throw IllegalArgumentException("Unknown audio format")
         val codec = MediaCodec.createDecoderByType(mime)
-        val out = FloatArrayBuilder()
-        val maxSamples = MAX_SECONDS * WavReader.TARGET_RATE
+        val resampled = FloatArrayBuilder(TARGET_RATE)
+        var delivered = 0L
         try {
             codec.configure(format, null, null, 0)
             codec.start()
 
             var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             var encoding = AudioFormat.ENCODING_PCM_16BIT
-            var resampler = LinearResampler(format.getInteger(MediaFormat.KEY_SAMPLE_RATE), WavReader.TARGET_RATE)
+            var resampler = LinearResampler(format.getInteger(MediaFormat.KEY_SAMPLE_RATE), TARGET_RATE)
             var mono = FloatArray(0)
             val info = MediaCodec.BufferInfo()
             var inputDone = false
@@ -89,29 +93,33 @@ object AudioDecoder {
                         channels = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                         if (f.containsKey(MediaFormat.KEY_PCM_ENCODING)) encoding = f.getInteger(MediaFormat.KEY_PCM_ENCODING)
                         val rate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-                        if (rate != resampler.from) resampler = LinearResampler(rate, WavReader.TARGET_RATE)
+                        if (rate != resampler.from) resampler = LinearResampler(rate, TARGET_RATE)
                     }
                     outIndex >= 0 -> {
                         if (info.size > 0) {
                             val buf = codec.getOutputBuffer(outIndex) ?: error("No output buffer")
-                            buf.order(ByteOrder.nativeOrder()).position(info.offset).limit(info.offset + info.size)
-                            val frames = when (encoding) {
-                                AudioFormat.ENCODING_PCM_FLOAT -> info.size / 4 / channels
-                                AudioFormat.ENCODING_PCM_16BIT -> info.size / 2 / channels
+                            buf.order(ByteOrder.nativeOrder())
+                            buf.position(info.offset)
+                            buf.limit(info.offset + info.size)
+                            val bytesPerSample = when (encoding) {
+                                AudioFormat.ENCODING_PCM_FLOAT -> 4
+                                AudioFormat.ENCODING_PCM_16BIT -> 2
                                 else -> throw IllegalArgumentException("Unsupported PCM encoding $encoding")
                             }
+                            val frames = info.size / bytesPerSample / channels
                             if (mono.size < frames) mono = FloatArray(frames)
                             for (f in 0 until frames) {
                                 var sum = 0f
                                 for (c in 0 until channels) {
-                                    sum += if (encoding == AudioFormat.ENCODING_PCM_FLOAT) buf.float else buf.short / 32768f
+                                    sum += if (bytesPerSample == 4) buf.float else buf.short / 32768f
                                 }
                                 mono[f] = sum / channels
                             }
-                            resampler.process(mono, frames, out)
-                            if (out.size > maxSamples) {
-                                throw IllegalArgumentException("Audio is longer than ${MAX_SECONDS / 60} min")
-                            }
+                            resampled.clear()
+                            resampler.process(mono, frames, resampled)
+                            delivered += resampled.size
+                            if (delivered > MAX_SAMPLES) throw tooLong()
+                            if (resampled.size > 0) sink.accept(resampled.buffer, resampled.size)
                         }
                         codec.releaseOutputBuffer(outIndex, false)
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
@@ -123,22 +131,25 @@ object AudioDecoder {
         } finally {
             codec.release()
         }
-        return out.toArray()
+        return delivered
     }
 }
 
-/** Growable float buffer (avoids boxing in MutableList<Float>). */
-class FloatArrayBuilder(initialCapacity: Int = 16_000 * 30) {
-    private var data = FloatArray(initialCapacity)
+/** Reusable growable float buffer (avoids boxing in MutableList<Float>). */
+class FloatArrayBuilder(initialCapacity: Int = 16_000) {
+    var buffer = FloatArray(initialCapacity)
+        private set
     var size = 0
         private set
 
     fun add(v: Float) {
-        if (size == data.size) data = data.copyOf(data.size * 2)
-        data[size++] = v
+        if (size == buffer.size) buffer = buffer.copyOf(buffer.size * 2)
+        buffer[size++] = v
     }
 
-    fun toArray(): FloatArray = data.copyOf(size)
+    fun clear() {
+        size = 0
+    }
 }
 
 /**
