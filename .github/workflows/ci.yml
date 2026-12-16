@@ -52,8 +52,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v4
-      - name: Install Android SDK platform
-        run: sdkmanager --install "platforms;android-37"
+      # No explicit sdkmanager step: AGP downloads the compileSdk platform and build tools it
+      # needs (setup-android has accepted the licenses), so package names never go stale.
       - uses: gradle/actions/setup-gradle@v6
       - run: npm ci
       - run: npm run build
