@@ -4,7 +4,7 @@ import { provideAvaNegar } from './core/di/providers';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    // TODO(#8): switch to 'auto' once the native plugin transcribes on Android.
-    provideAvaNegar({ asr: 'mock' }),
+    // Native sherpa-onnx engine on Android/iOS, simulated engine in the browser.
+    provideAvaNegar({ asr: 'auto' }),
   ],
 };

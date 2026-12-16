@@ -1,48 +1,146 @@
 package org.avanegar.offlineasr
 
+import android.annotation.SuppressLint
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
 import java.io.File
+import java.io.RandomAccessFile
+import kotlin.math.max
 
 /**
  * Records mono PCM 16-bit audio at [sampleRateHz] into a WAV file.
  *
- * TODO(#8) implementation outline:
- *  - AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, sampleRateHz,
- *      AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
- *      max(AudioRecord.getMinBufferSize(...), sampleRateHz / 2 * 2))
- *  - read loop on a dedicated thread, append ShortArray chunks to a RandomAccessFile
- *    after a 44-byte placeholder header
- *  - on stop: patch RIFF/data sizes in the header, return file + duration
- *  - optional: keep samples in memory as FloatArray for direct inference (skips WAV I/O)
+ * A dedicated thread reads from [AudioRecord] and appends to the file behind a 44-byte
+ * header; [stop] patches the RIFF sizes. The caller must hold RECORD_AUDIO.
  */
 class Pcm16Recorder(private val sampleRateHz: Int, private val outputDir: File) {
 
     data class Result(val file: File, val durationMs: Long)
 
-    private var startedAt: Long = 0
-    private var current: File? = null
+    private class Session(val record: AudioRecord, val file: RandomAccessFile, val path: File, val thread: Thread) {
+        @Volatile var running = true
+        @Volatile var bytesWritten = 0L
+        @Volatile var error: Throwable? = null
+    }
 
-    val isRecording: Boolean get() = current != null
+    @Volatile private var session: Session? = null
 
+    val isRecording: Boolean get() = session != null
+
+    @SuppressLint("MissingPermission") // Checked by OfflineAsrPlugin before calling start().
+    @Synchronized
     fun start() {
-        check(!isRecording) { "Recording is already running" }
-        // TODO(#8): remove this line once the AudioRecord capture below exists.
-        throw UnsupportedOperationException("16 kHz AudioRecord capture is not implemented yet")
-        @Suppress("UNREACHABLE_CODE")
+        check(session == null) { "Recording is already running" }
+        val minBuffer = AudioRecord.getMinBufferSize(sampleRateHz, CHANNEL, ENCODING)
+        require(minBuffer > 0) { "16 kHz mono PCM16 is not supported on this device ($minBuffer)" }
+        // At least 0.5 s of audio so a slow reader thread does not drop samples.
+        val bufferBytes = max(minBuffer, sampleRateHz)
+        val record = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, sampleRateHz, CHANNEL, ENCODING, bufferBytes)
+        if (record.state != AudioRecord.STATE_INITIALIZED) {
+            record.release()
+            error("Microphone could not be initialized")
+        }
+
         outputDir.mkdirs()
-        current = File(outputDir, "rec-${System.currentTimeMillis()}.wav")
-        startedAt = System.currentTimeMillis()
-        // TODO(#8): create AudioRecord, startRecording(), start the read thread.
+        outputDir.listFiles { f -> f.name.startsWith("rec-") }?.forEach { it.delete() } // keep only the latest
+        val path = File(outputDir, "rec-${System.currentTimeMillis()}.wav")
+        val file = RandomAccessFile(path, "rw").apply {
+            setLength(0)
+            write(ByteArray(WAV_HEADER_BYTES))
+        }
+
+        lateinit var s: Session
+        val thread = Thread({ readLoop(s, bufferBytes / 2) }, "OfflineAsr-recorder")
+        s = Session(record, file, path, thread)
+        try {
+            record.startRecording()
+        } catch (e: Exception) {
+            record.release()
+            file.close()
+            path.delete()
+            throw e
+        }
+        session = s
+        thread.start()
     }
 
+    @Synchronized
     fun stop(): Result {
-        val file = current ?: error("No recording is running")
-        current = null
-        // TODO(#8): stop AudioRecord, join the read thread, finalize the WAV header.
-        return Result(file, System.currentTimeMillis() - startedAt)
+        val s = session ?: error("No recording is running")
+        session = null
+        s.running = false
+        try {
+            s.record.stop()
+        } catch (_: IllegalStateException) {
+            // Already stopped.
+        }
+        s.thread.join(2_000)
+        s.record.release()
+        writeWavHeader(s.file, s.bytesWritten, sampleRateHz)
+        s.file.close()
+        s.error?.let { throw IllegalStateException("Recording failed: ${it.message}", it) }
+        val samples = s.bytesWritten / 2
+        return Result(s.path, samples * 1000 / sampleRateHz)
     }
 
+    @Synchronized
     fun release() {
-        current = null
-        // TODO(#8): audioRecord?.release()
+        val s = session ?: return
+        session = null
+        s.running = false
+        runCatching { s.record.stop() }
+        s.thread.join(500)
+        s.record.release()
+        runCatching { s.file.close() }
+        s.path.delete()
+    }
+
+    private fun readLoop(s: Session, chunkSamples: Int) {
+        val shorts = ShortArray(chunkSamples)
+        val bytes = ByteArray(chunkSamples * 2)
+        try {
+            while (s.running) {
+                val n = s.record.read(shorts, 0, shorts.size)
+                if (n < 0) error("AudioRecord.read returned $n")
+                if (n == 0) continue
+                for (i in 0 until n) {
+                    val v = shorts[i].toInt()
+                    bytes[2 * i] = (v and 0xFF).toByte() // little-endian
+                    bytes[2 * i + 1] = (v shr 8 and 0xFF).toByte()
+                }
+                s.file.write(bytes, 0, n * 2)
+                s.bytesWritten += n * 2
+            }
+        } catch (t: Throwable) {
+            s.error = t
+        }
+    }
+
+    companion object {
+        private const val CHANNEL = AudioFormat.CHANNEL_IN_MONO
+        private const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
+        const val WAV_HEADER_BYTES = 44
+
+        /** Writes a canonical 44-byte PCM16 mono WAV header at the start of [file]. */
+        fun writeWavHeader(file: RandomAccessFile, dataBytes: Long, sampleRateHz: Int) {
+            val header = java.nio.ByteBuffer.allocate(WAV_HEADER_BYTES).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+                put("RIFF".toByteArray(Charsets.US_ASCII))
+                putInt((36 + dataBytes).toInt())
+                put("WAVE".toByteArray(Charsets.US_ASCII))
+                put("fmt ".toByteArray(Charsets.US_ASCII))
+                putInt(16) // PCM chunk size
+                putShort(1) // PCM
+                putShort(1) // mono
+                putInt(sampleRateHz)
+                putInt(sampleRateHz * 2) // byte rate
+                putShort(2) // block align
+                putShort(16) // bits per sample
+                put("data".toByteArray(Charsets.US_ASCII))
+                putInt(dataBytes.toInt())
+            }
+            file.seek(0)
+            file.write(header.array())
+        }
     }
 }

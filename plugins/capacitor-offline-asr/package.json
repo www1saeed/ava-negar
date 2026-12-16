@@ -1,7 +1,7 @@
 {
   "name": "capacitor-offline-asr",
   "version": "0.1.0",
-  "description": "Capacitor plugin: on-device Persian speech recognition (16 kHz mono capture + local inference), no network.",
+  "description": "Capacitor plugin: on-device Persian speech recognition with sherpa-onnx (16 kHz mono capture + local inference).",
   "license": "MIT",
   "private": true,
   "main": "src/index.ts",
@@ -9,7 +9,8 @@
   "files": [
     "src/",
     "android/src/",
-    "android/build.gradle"
+    "android/build.gradle",
+    "android/proguard-rules.pro"
   ],
   "capacitor": {
     "android": {

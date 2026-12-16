@@ -8,7 +8,7 @@ import type {
 } from './definitions';
 
 /**
- * Browser fallback. On-device ASR in the browser (whisper.cpp / sherpa-onnx as WASM)
+ * Browser fallback. On-device ASR in the browser (sherpa-onnx as WASM)
  * is planned for the web app (issue #13); until then every call reports "unimplemented"
  * and the app uses the mock engine.
  */
@@ -22,7 +22,11 @@ export class OfflineAsrWeb extends WebPlugin implements OfflineAsrPlugin {
   }
 
   async getModelInfo(): Promise<ModelInfo> {
-    return { available: false };
+    return { available: false, path: '', sizeBytes: 0 };
+  }
+
+  async loadModel(): Promise<void> {
+    throw this.unimplemented('loadModel is not available on web yet.');
   }
 
   async downloadModel(): Promise<ModelInfo> {

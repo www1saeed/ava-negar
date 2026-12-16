@@ -4,28 +4,54 @@ export interface MicrophonePermissionStatus {
   microphone: PermissionState;
 }
 
-export interface ModelOptions {
-  /** File name below the plugin's model directory, e.g. `ggml-fa.bin`. */
-  fileName: string;
-}
+/** sherpa-onnx model families the plugin can load. */
+export type AsrModelType = 'nemo_ctc' | 'whisper';
 
-export interface DownloadModelOptions extends ModelOptions {
-  /** HTTPS URL of the model. Used once; inference never touches the network. */
+/**
+ * What a file is for:
+ * - nemo_ctc: `model` + `tokens`
+ * - whisper: `encoder` + `decoder` + `tokens`
+ */
+export type AsrModelFileRole = 'model' | 'encoder' | 'decoder' | 'tokens';
+
+export interface AsrModelFile {
+  role: AsrModelFileRole;
+  /** File name inside the model directory. No path separators. */
+  fileName: string;
+  /** HTTPS source for the one-time download. */
   url: string;
   /** Expected SHA-256 (hex). The file is deleted when it does not match. */
   sha256?: string;
+  /** Expected size in bytes; used for progress and to skip complete files. */
+  sizeBytes?: number;
+}
+
+/** A model as a set of files, stored in `<filesDir>/models/<id>/`. */
+export interface AsrModelSpec {
+  /** Directory name, e.g. `fa-shenava-koochik-int8`. Letters, digits, `.`, `-`, `_`. */
+  id: string;
+  type: AsrModelType;
+  /** Whisper language code (`fa`); ignored by monolingual models. */
+  language?: string;
+  files: AsrModelFile[];
+}
+
+export interface ModelOptions {
+  model: AsrModelSpec;
 }
 
 export interface ImportModelOptions extends ModelOptions {
-  /** Absolute path or content:// URI of a model file already on the device. */
+  /** Directory or content:// tree URI that contains the model files. */
   sourcePath: string;
 }
 
 export interface ModelInfo {
+  /** True when every file of the spec is present (and complete, if sizes are known). */
   available: boolean;
-  /** Absolute path of the model file when available. */
-  path?: string;
-  sizeBytes?: number;
+  /** Absolute path of the model directory. */
+  path: string;
+  /** Bytes already on the device. */
+  sizeBytes: number;
 }
 
 export interface RecordingResult {
@@ -35,22 +61,23 @@ export interface RecordingResult {
 }
 
 export interface TranscribeOptions extends ModelOptions {
-  /** Absolute path of a WAV (16 kHz mono PCM16) or another audio file the plugin can decode. */
+  /** Absolute path of a WAV file (PCM 16-bit; other rates and stereo are converted). */
   filePath: string;
-  /** BCP-47 language; Persian is `fa`. */
-  language?: string;
-  /** Number of CPU threads for inference. Default: plugin decides. */
+  /** CPU threads for inference. Default: 2. */
   threads?: number;
 }
 
 export interface TranscribeResult {
   text: string;
-  /** Inference time in milliseconds. */
+  /** Inference time in milliseconds (model loading excluded). */
   elapsedMs: number;
+  /** Audio length in milliseconds. */
+  audioMs: number;
 }
 
 export interface DownloadProgressEvent {
-  /** 0–100 */
+  modelId: string;
+  /** 0–100 over all files of the model. */
   percent: number;
   receivedBytes: number;
   totalBytes: number;
@@ -61,9 +88,12 @@ export interface OfflineAsrPlugin {
   requestPermissions(): Promise<MicrophonePermissionStatus>;
 
   getModelInfo(options: ModelOptions): Promise<ModelInfo>;
-  downloadModel(options: DownloadModelOptions): Promise<ModelInfo>;
+  /** Downloads missing files (resumes partial ones) and verifies checksums. */
+  downloadModel(options: ModelOptions): Promise<ModelInfo>;
   importModel(options: ImportModelOptions): Promise<ModelInfo>;
-  deleteModel(options: ModelOptions): Promise<void>;
+  deleteModel(options: { modelId: string }): Promise<void>;
+  /** Optional warm-up: loads the model into memory so the first transcription is fast. */
+  loadModel(options: ModelOptions & { threads?: number }): Promise<void>;
 
   startRecording(): Promise<void>;
   stopRecording(): Promise<RecordingResult>;

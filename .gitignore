@@ -48,6 +48,7 @@ plugins/*/android/build/
 plugins/*/android/.cxx/
 # Local model files (never commit)
 *.gguf
+*.onnx
 ggml-*.bin
 
 # Local Claude Code config

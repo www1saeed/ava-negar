@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { type EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import { OfflineAsr } from 'capacitor-offline-asr';
-import { CapacitorWhisperAdapter } from '../../infrastructure/asr/capacitor-whisper.adapter';
+import { CapacitorSherpaOnnxAdapter } from '../../infrastructure/asr/capacitor-sherpa-onnx.adapter';
 import { MockSpeechToTextAdapter } from '../../infrastructure/asr/mock-speech-to-text.adapter';
 import { NegarNormalizerAdapter } from '../../infrastructure/negar/negar-normalizer.adapter';
 import { SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from './tokens';
@@ -21,7 +21,7 @@ export function provideAvaNegar(options: { asr: AsrEngineChoice }): EnvironmentP
       useFactory: () => {
         const native =
           options.asr === 'native' || (options.asr === 'auto' && Capacitor.isNativePlatform());
-        return native ? new CapacitorWhisperAdapter(OfflineAsr) : new MockSpeechToTextAdapter();
+        return native ? new CapacitorSherpaOnnxAdapter(OfflineAsr) : new MockSpeechToTextAdapter();
       },
     },
   ]);

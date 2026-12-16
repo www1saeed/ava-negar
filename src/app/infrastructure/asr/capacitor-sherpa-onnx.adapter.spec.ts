@@ -1,0 +1,116 @@
+import type { AsrModelSpec, DownloadProgressEvent, OfflineAsrPlugin } from 'capacitor-offline-asr';
+import { FA_SHENAVA_KOOCHIK, WHISPER_SMALL_FA } from './asr-models';
+import { CapacitorSherpaOnnxAdapter } from './capacitor-sherpa-onnx.adapter';
+
+const MODEL: AsrModelSpec = {
+  id: 'test-model',
+  type: 'nemo_ctc',
+  files: [
+    { role: 'model', fileName: 'model.onnx', url: 'https://example.invalid/model.onnx' },
+    { role: 'tokens', fileName: 'tokens.txt', url: 'https://example.invalid/tokens.txt' },
+  ],
+};
+
+function fakePlugin(overrides: Partial<OfflineAsrPlugin> = {}) {
+  let progressListener: ((e: DownloadProgressEvent) => void) | undefined;
+  const remove = vi.fn(async () => undefined);
+  const info = { available: true, path: '/data/models/test-model', sizeBytes: 1 };
+  const plugin = {
+    checkPermissions: vi.fn(async () => ({ microphone: 'granted' as const })),
+    requestPermissions: vi.fn(async () => ({ microphone: 'granted' as const })),
+    getModelInfo: vi.fn(async () => info),
+    downloadModel: vi.fn(async () => {
+      const base = { receivedBytes: 1, totalBytes: 2, percent: 50 };
+      progressListener?.({ ...base, modelId: 'other-model', percent: 99 }); // must be ignored
+      progressListener?.({ ...base, modelId: 'test-model' });
+      return info;
+    }),
+    importModel: vi.fn(),
+    deleteModel: vi.fn(),
+    loadModel: vi.fn(async () => undefined),
+    startRecording: vi.fn(async () => undefined),
+    stopRecording: vi.fn(async () => ({ filePath: '/data/rec.wav', durationMs: 1500 })),
+    transcribe: vi.fn(async () => ({ text: '  سلام  ', elapsedMs: 10, audioMs: 1500 })),
+    addListener: vi.fn(async (_name: string, listener: (e: DownloadProgressEvent) => void) => {
+      progressListener = listener;
+      return { remove };
+    }),
+    removeAllListeners: vi.fn(),
+    ...overrides,
+  } as unknown as OfflineAsrPlugin;
+  return { plugin, remove };
+}
+
+describe('CapacitorSherpaOnnxAdapter', () => {
+  it('asks the plugin for the configured model and warms it up', async () => {
+    const { plugin } = fakePlugin();
+    expect(await new CapacitorSherpaOnnxAdapter(plugin, MODEL).isModelDownloaded()).toBe(true);
+    expect(plugin.getModelInfo).toHaveBeenCalledWith({ model: MODEL });
+    expect(plugin.loadModel).toHaveBeenCalledWith({ model: MODEL, threads: 2 });
+  });
+
+  it('does not warm up a missing model', async () => {
+    const { plugin } = fakePlugin({
+      getModelInfo: async () => ({ available: false, path: '', sizeBytes: 0 }),
+    });
+    expect(await new CapacitorSherpaOnnxAdapter(plugin, MODEL).isModelDownloaded()).toBe(false);
+    expect(plugin.loadModel).not.toHaveBeenCalled();
+  });
+
+  it('forwards download progress of its own model only and removes the listener', async () => {
+    const { plugin, remove } = fakePlugin();
+    const progress: number[] = [];
+    await new CapacitorSherpaOnnxAdapter(plugin, MODEL).downloadModel((p) => progress.push(p));
+    expect(progress).toEqual([50, 100]);
+    expect(remove).toHaveBeenCalled();
+  });
+
+  it('removes the listener when the download fails', async () => {
+    const { plugin, remove } = fakePlugin({
+      downloadModel: async () => {
+        throw new Error('HTTP 404');
+      },
+    });
+    await expect(
+      new CapacitorSherpaOnnxAdapter(plugin, MODEL).downloadModel(() => undefined),
+    ).rejects.toThrow('HTTP 404');
+    expect(remove).toHaveBeenCalled();
+  });
+
+  it('records, then transcribes the recorded file', async () => {
+    const { plugin } = fakePlugin();
+    const engine = new CapacitorSherpaOnnxAdapter(plugin, MODEL, 4);
+    await engine.startRecording();
+    const result = await engine.stopAndTranscribe();
+    expect(result).toEqual({ rawText: 'سلام', durationMs: 1500 });
+    expect(plugin.transcribe).toHaveBeenCalledWith({
+      model: MODEL,
+      filePath: '/data/rec.wav',
+      threads: 4,
+    });
+  });
+
+  it('does not record without microphone permission', async () => {
+    const { plugin } = fakePlugin({ requestPermissions: async () => ({ microphone: 'denied' }) });
+    await expect(new CapacitorSherpaOnnxAdapter(plugin, MODEL).startRecording()).rejects.toThrow(
+      /permission/,
+    );
+    expect(plugin.startRecording).not.toHaveBeenCalled();
+  });
+});
+
+describe('model presets', () => {
+  it.each([FA_SHENAVA_KOOCHIK, WHISPER_SMALL_FA])('$id is complete and pinned', (spec) => {
+    const roles = spec.files.map((f) => f.role).sort();
+    expect(roles).toEqual(
+      spec.type === 'whisper' ? ['decoder', 'encoder', 'tokens'] : ['model', 'tokens'],
+    );
+    for (const f of spec.files) {
+      expect(f.url).toMatch(/^https:\/\//);
+      expect(f.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(f.sizeBytes).toBeGreaterThan(0);
+      expect(f.fileName).toMatch(/^[A-Za-z0-9._-]+$/);
+    }
+    expect(spec.id).toMatch(/^[A-Za-z0-9._-]+$/);
+  });
+});

@@ -1,0 +1,69 @@
+import type { AsrModelSpec, OfflineAsrPlugin } from 'capacitor-offline-asr';
+import type {
+  DownloadProgressCallback,
+  FileTranscriptionResult,
+  SpeechToTextEngine,
+  TranscriptionResult,
+} from '../../core/domain';
+import { DEFAULT_ASR_MODEL } from './asr-models';
+
+/**
+ * SpeechToTextEngine on top of the local `capacitor-offline-asr` plugin (sherpa-onnx).
+ * Runs Persian NeMo CTC or Whisper models, depending on the [AsrModelSpec].
+ */
+export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
+  constructor(
+    private readonly plugin: OfflineAsrPlugin,
+    private readonly model: AsrModelSpec = DEFAULT_ASR_MODEL,
+    private readonly threads = 2,
+  ) {}
+
+  async isModelDownloaded(): Promise<boolean> {
+    const info = await this.plugin.getModelInfo({ model: this.model });
+    if (info.available) this.warmUp();
+    return info.available;
+  }
+
+  async downloadModel(onProgress?: DownloadProgressCallback): Promise<void> {
+    const handle = onProgress
+      ? await this.plugin.addListener('downloadProgress', (e) => {
+          if (e.modelId === this.model.id) onProgress(e.percent);
+        })
+      : undefined;
+    try {
+      await this.plugin.downloadModel({ model: this.model });
+      onProgress?.(100);
+    } finally {
+      await handle?.remove();
+    }
+    this.warmUp();
+  }
+
+  async startRecording(): Promise<void> {
+    const { microphone } = await this.plugin.requestPermissions();
+    if (microphone !== 'granted') throw new Error('Microphone permission denied.');
+    await this.plugin.startRecording();
+  }
+
+  async stopAndTranscribe(): Promise<TranscriptionResult> {
+    const { filePath, durationMs } = await this.plugin.stopRecording();
+    const { rawText } = await this.transcribeAudioFile(filePath);
+    return { rawText, durationMs };
+  }
+
+  async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {
+    const { text } = await this.plugin.transcribe({
+      model: this.model,
+      filePath,
+      threads: this.threads,
+    });
+    return { rawText: text.trim() };
+  }
+
+  /** Loads the model in the background so the first transcription does not wait for it. */
+  private warmUp(): void {
+    this.plugin.loadModel({ model: this.model, threads: this.threads }).catch(() => {
+      // A failed warm-up shows up again (with its error) on the first transcription.
+    });
+  }
+}

@@ -10,12 +10,14 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import java.io.File
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /**
- * On-device Persian speech recognition.
+ * On-device Persian speech recognition with sherpa-onnx.
  *
- * Audio: 16 kHz, mono, PCM 16-bit (what whisper.cpp and sherpa-onnx expect).
- * Models live in `<filesDir>/models/` – the same place as Capacitor's `Directory.Data/models/`.
+ * Audio: 16 kHz, mono, PCM 16-bit. Models live in `<filesDir>/models/<id>/`
+ * (Capacitor: `Directory.Data/models/<id>/`). Only downloadModel touches the network.
  */
 @CapacitorPlugin(
     name = "OfflineAsr",
@@ -25,29 +27,33 @@ class OfflineAsrPlugin : Plugin() {
 
     companion object {
         const val MICROPHONE = "microphone"
-        const val SAMPLE_RATE_HZ = 16_000
+        const val DEFAULT_THREADS = 2
     }
 
-    private val recorder by lazy { Pcm16Recorder(SAMPLE_RATE_HZ, File(context.cacheDir, "recordings")) }
+    private val recorder by lazy { Pcm16Recorder(WavReader.TARGET_RATE, File(context.cacheDir, "recordings")) }
+    private val modelsRoot by lazy { File(context.filesDir, "models").apply { mkdirs() } }
+    private val engine by lazy { SherpaEngine(modelsRoot) }
 
-    private fun modelDir(): File = File(context.filesDir, "models").apply { mkdirs() }
+    /** Inference and model loading: one thread, so the engine is never used concurrently. */
+    private val inference: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "OfflineAsr-inference") }
+    private val io: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "OfflineAsr-io") }
 
-    private fun modelFile(call: PluginCall): File? {
-        val name = call.getString("fileName")
-        if (name.isNullOrBlank() || name.contains('/') || name.contains("..")) {
-            call.reject("fileName is missing or invalid")
-            return null
-        }
-        return File(modelDir(), name)
+    private fun spec(call: PluginCall): ModelSpec? = try {
+        ModelSpec.from(call.getObject("model"))
+    } catch (e: Exception) {
+        call.reject(e.message ?: "Invalid model", "INVALID_MODEL")
+        null
     }
 
-    private fun modelInfo(file: File) = JSObject().apply {
-        put("available", file.isFile && file.length() > 0)
-        if (file.isFile) {
-            put("path", file.absolutePath)
-            put("sizeBytes", file.length())
-        }
+    private fun modelInfo(spec: ModelSpec) = JSObject().apply {
+        val dir = spec.dir(modelsRoot)
+        put("available", spec.isComplete(modelsRoot))
+        put("path", dir.absolutePath)
+        put("sizeBytes", dir.listFiles()?.sumOf { it.length() } ?: 0L)
     }
+
+    private fun PluginCall.fail(e: Throwable, code: String? = null) =
+        reject(e.message ?: e.javaClass.simpleName, code, e as? Exception)
 
     // ---------------------------------------------------------------- permissions
 
@@ -67,35 +73,69 @@ class OfflineAsrPlugin : Plugin() {
 
     @PluginMethod
     fun getModelInfo(call: PluginCall) {
-        val file = modelFile(call) ?: return
-        call.resolve(modelInfo(file))
+        val spec = spec(call) ?: return
+        call.resolve(modelInfo(spec))
     }
 
     @PluginMethod
     fun downloadModel(call: PluginCall) {
-        val file = modelFile(call) ?: return
-        val url = call.getString("url") ?: return call.reject("url is missing")
-        // TODO(#9): download on a background thread (HttpURLConnection or OkHttp):
-        //  - write to "$file.part", resume with a Range header after an abort
-        //  - emit notifyListeners("downloadProgress", { percent, receivedBytes, totalBytes })
-        //  - verify call.getString("sha256") with MessageDigest("SHA-256"), delete on mismatch
-        //  - rename .part → file, then call.resolve(modelInfo(file))
-        call.unimplemented("downloadModel is not implemented yet ($url → ${file.name})")
+        val spec = spec(call) ?: return
+        io.execute {
+            try {
+                var lastPercent = -1
+                ModelDownloader(modelsRoot).download(spec) { received, total ->
+                    val percent = if (total > 0) (received * 100 / total).toInt().coerceIn(0, 100) else 0
+                    if (percent != lastPercent) {
+                        lastPercent = percent
+                        notifyListeners("downloadProgress", JSObject().apply {
+                            put("modelId", spec.id)
+                            put("percent", percent)
+                            put("receivedBytes", received)
+                            put("totalBytes", total)
+                        })
+                    }
+                }
+                call.resolve(modelInfo(spec))
+            } catch (e: Exception) {
+                call.fail(e, "DOWNLOAD_FAILED")
+            }
+        }
     }
 
     @PluginMethod
     fun importModel(call: PluginCall) {
-        val file = modelFile(call) ?: return
-        // TODO(#9): copy call.getString("sourcePath") (file path or content:// URI via
-        //  context.contentResolver.openInputStream) to `file`, then resolve(modelInfo(file)).
-        call.unimplemented("importModel is not implemented yet (${file.name})")
+        val spec = spec(call) ?: return
+        // TODO(#9): copy the spec's files from call.getString("sourcePath") (directory or SAF tree
+        //  URI via DocumentFile) into spec.dir(modelsRoot), verify sha256, resolve(modelInfo(spec)).
+        call.unimplemented("importModel is not implemented yet (${spec.id})")
     }
 
     @PluginMethod
     fun deleteModel(call: PluginCall) {
-        val file = modelFile(call) ?: return
-        file.delete()
-        call.resolve()
+        val id = try {
+            ModelSpec.requireSafeName(call.getString("modelId") ?: "", "model id")
+        } catch (e: Exception) {
+            return call.fail(e, "INVALID_MODEL")
+        }
+        inference.execute {
+            engine.release() // the model may be loaded; unload before deleting its files
+            File(modelsRoot, id).deleteRecursively()
+            call.resolve()
+        }
+    }
+
+    @PluginMethod
+    fun loadModel(call: PluginCall) {
+        val spec = spec(call) ?: return
+        val threads = call.getInt("threads", DEFAULT_THREADS) ?: DEFAULT_THREADS
+        inference.execute {
+            try {
+                engine.load(spec, threads)
+                call.resolve()
+            } catch (e: Throwable) {
+                call.fail(e, "MODEL_LOAD_FAILED")
+            }
+        }
     }
 
     // ---------------------------------------------------------------- recording
@@ -109,7 +149,7 @@ class OfflineAsrPlugin : Plugin() {
             recorder.start()
             call.resolve()
         } catch (e: Exception) {
-            call.reject(e.message ?: "Could not start recording", e)
+            call.fail(e, "RECORDING_FAILED")
         }
     }
 
@@ -122,7 +162,7 @@ class OfflineAsrPlugin : Plugin() {
                 put("durationMs", result.durationMs)
             })
         } catch (e: Exception) {
-            call.reject(e.message ?: "Could not stop recording", e)
+            call.fail(e, "RECORDING_FAILED")
         }
     }
 
@@ -130,22 +170,35 @@ class OfflineAsrPlugin : Plugin() {
 
     @PluginMethod
     fun transcribe(call: PluginCall) {
-        val model = modelFile(call) ?: return
+        val spec = spec(call) ?: return
         val audio = call.getString("filePath")?.let(::File) ?: return call.reject("filePath is missing")
-        if (!model.isFile) return call.reject("Model not found: ${model.name}", "MODEL_MISSING")
-        if (!audio.isFile) return call.reject("Audio file not found: ${audio.path}")
-        val language = call.getString("language", "fa")
-        // TODO(#8): run on a background thread (bridge.execute { … } or a coroutine):
-        //  val ctx = NativeAsr.initContext(model.absolutePath)     // cache it, it is expensive
-        //  val samples = WavReader.readMono16k(audio)               // FloatArray in [-1, 1]
-        //  val text = NativeAsr.transcribe(ctx, samples, language, threads)
-        //  call.resolve(JSObject().put("text", text).put("elapsedMs", elapsed))
-        call.unimplemented("Native inference is not implemented yet (model=${model.name}, lang=$language)")
+        val threads = call.getInt("threads", DEFAULT_THREADS) ?: DEFAULT_THREADS
+        if (!spec.isComplete(modelsRoot)) return call.reject("Model ${spec.id} is not on the device", "MODEL_MISSING")
+        if (!audio.isFile) return call.reject("Audio file not found: ${audio.path}", "AUDIO_MISSING")
+
+        inference.execute {
+            try {
+                val samples = WavReader.readMono16k(audio)
+                engine.load(spec, threads) // no-op when already loaded
+                val started = System.nanoTime()
+                val text = engine.transcribe(spec, samples, threads)
+                call.resolve(JSObject().apply {
+                    put("text", text)
+                    put("elapsedMs", (System.nanoTime() - started) / 1_000_000)
+                    put("audioMs", samples.size * 1000L / WavReader.TARGET_RATE)
+                })
+            } catch (e: Throwable) {
+                // Throwable: native load failures surface as UnsatisfiedLinkError / OutOfMemoryError.
+                call.fail(e, "TRANSCRIBE_FAILED")
+            }
+        }
     }
 
     override fun handleOnDestroy() {
         recorder.release()
-        // TODO(#8): NativeAsr.freeContext(ctx)
+        io.shutdownNow()
+        inference.execute { engine.release() }
+        inference.shutdown()
         super.handleOnDestroy()
     }
 }
