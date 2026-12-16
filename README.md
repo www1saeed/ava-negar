@@ -102,7 +102,7 @@ Plugin nötig.
 
 ## CI und Release
 
-**CI** ([`ci.yml`](.github/workflows/ci.yml)) läuft bei jedem Push und bei Pull Requests aus Forks:
+**CI** ([`ci.yml`](.github/workflows/ci.yml)) läuft bei jedem Pull Request auf dem Merge-Stand mit dem Zielbranch, bei Pushes auf `main` und manuell (`workflow_dispatch`):
 
 - Web: `npm ci`, Lint, Prettier-Check, Tests, Build
 - Android: `npx cap sync android`, `./gradlew assembleDebug`; die Debug-APK liegt 14 Tage als

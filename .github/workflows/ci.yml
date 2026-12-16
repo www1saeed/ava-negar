@@ -1,7 +1,11 @@
 name: CI
 
+# pull_request tests the merge result with the base branch, for internal PRs and forks alike.
+# push only covers main (the merged state); other branches get checked through their PR
+# or manually via workflow_dispatch, so a PR never runs twice.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -15,8 +19,6 @@ permissions:
 jobs:
   web:
     name: Web – lint, test, build
-    # Pushes cover branches of this repo; pull_request runs only for forks (no double runs).
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -38,7 +40,6 @@ jobs:
 
   android:
     name: Android – debug APK
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
