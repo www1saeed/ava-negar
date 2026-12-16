@@ -61,7 +61,11 @@ export interface RecordingResult {
 }
 
 export interface TranscribeOptions extends ModelOptions {
-  /** Absolute path of a WAV file (PCM 16-bit; other rates and stereo are converted). */
+  /**
+   * Absolute file path or `content://` URI (from {@link OfflineAsrPlugin.pickAudioFile}).
+   * WAV, M4A/AAC, MP3, OGG/Opus, FLAC, … – anything Android's MediaCodec decodes.
+   * Converted to 16 kHz mono. At most 30 minutes.
+   */
   filePath: string;
   /** CPU threads for inference. Default: 2. */
   threads?: number;
@@ -73,6 +77,17 @@ export interface TranscribeResult {
   elapsedMs: number;
   /** Audio length in milliseconds. */
   audioMs: number;
+}
+
+export interface PickAudioFileResult {
+  /** True when the user closed the picker without choosing a file. */
+  cancelled: boolean;
+  /** `content://` URI on Android, `blob:` URL on the web. Pass it to `transcribe` as `filePath`. */
+  uri?: string;
+  /** Display name, e.g. `voice-note.m4a`. */
+  name?: string;
+  mimeType?: string;
+  sizeBytes?: number;
 }
 
 export interface DownloadProgressEvent {
@@ -99,6 +114,9 @@ export interface OfflineAsrPlugin {
   stopRecording(): Promise<RecordingResult>;
 
   transcribe(options: TranscribeOptions): Promise<TranscribeResult>;
+
+  /** Opens the system picker for one audio file. Read access lasts for this app session. */
+  pickAudioFile(): Promise<PickAudioFileResult>;
 
   addListener(
     eventName: 'downloadProgress',

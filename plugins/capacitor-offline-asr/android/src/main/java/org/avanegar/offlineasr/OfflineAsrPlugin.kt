@@ -1,11 +1,16 @@
 package org.avanegar.offlineasr
 
 import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.provider.OpenableColumns
+import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
@@ -171,14 +176,16 @@ class OfflineAsrPlugin : Plugin() {
     @PluginMethod
     fun transcribe(call: PluginCall) {
         val spec = spec(call) ?: return
-        val audio = call.getString("filePath")?.let(::File) ?: return call.reject("filePath is missing")
+        val source = call.getString("filePath")?.takeIf { it.isNotBlank() } ?: return call.reject("filePath is missing")
         val threads = call.getInt("threads", DEFAULT_THREADS) ?: DEFAULT_THREADS
         if (!spec.isComplete(modelsRoot)) return call.reject("Model ${spec.id} is not on the device", "MODEL_MISSING")
-        if (!audio.isFile) return call.reject("Audio file not found: ${audio.path}", "AUDIO_MISSING")
+        val isUri = source.startsWith("content://") || source.startsWith("file://")
+        if (!isUri && !File(source).isFile) return call.reject("Audio file not found: $source", "AUDIO_MISSING")
 
         inference.execute {
             try {
-                val samples = WavReader.readMono16k(audio)
+                val samples = AudioDecoder.decodeMono16k(context, source)
+                if (samples.isEmpty()) return@execute call.reject("The audio file contains no sound", "AUDIO_EMPTY")
                 engine.load(spec, threads) // no-op when already loaded
                 val started = System.nanoTime()
                 val text = engine.transcribe(spec, samples, threads)
@@ -187,11 +194,48 @@ class OfflineAsrPlugin : Plugin() {
                     put("elapsedMs", (System.nanoTime() - started) / 1_000_000)
                     put("audioMs", samples.size * 1000L / WavReader.TARGET_RATE)
                 })
+            } catch (e: IllegalArgumentException) {
+                call.fail(e, "AUDIO_UNSUPPORTED")
             } catch (e: Throwable) {
                 // Throwable: native load failures surface as UnsatisfiedLinkError / OutOfMemoryError.
                 call.fail(e, "TRANSCRIBE_FAILED")
             }
         }
+    }
+
+    // ---------------------------------------------------------------- file picker
+
+    @PluginMethod
+    fun pickAudioFile(call: PluginCall) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "audio/*"
+        }
+        startActivityForResult(call, intent, "onAudioFilePicked")
+    }
+
+    @ActivityCallback
+    private fun onAudioFilePicked(call: PluginCall, result: ActivityResult) {
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) {
+            call.resolve(JSObject().apply { put("cancelled", true) })
+            return
+        }
+        val response = JSObject().apply {
+            put("cancelled", false)
+            put("uri", uri.toString())
+            context.contentResolver.getType(uri)?.let { put("mimeType", it) }
+        }
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
+            ?.use { c ->
+                if (c.moveToFirst()) {
+                    val name = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val size = c.getColumnIndex(OpenableColumns.SIZE)
+                    if (name >= 0 && !c.isNull(name)) response.put("name", c.getString(name))
+                    if (size >= 0 && !c.isNull(size)) response.put("sizeBytes", c.getLong(size))
+                }
+            }
+        call.resolve(response)
     }
 
     override fun handleOnDestroy() {

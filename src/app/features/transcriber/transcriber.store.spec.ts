@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
+import type { AudioFilePicker, PickedAudioFile } from '../../core/domain';
+import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
 import {
   MOCK_RAW_TRANSCRIPTS,
   MockSpeechToTextAdapter,
@@ -7,17 +8,26 @@ import {
 import { NegarNormalizerAdapter } from '../../infrastructure/negar/negar-normalizer.adapter';
 import { TranscriberStore } from './transcriber.store';
 
-function setup(modelDownloaded = true) {
+const VOICE_NOTE: PickedAudioFile = {
+  uri: 'content://media/voice-note.m4a',
+  name: 'voice-note.m4a',
+};
+
+/** Fakes of the last setup() call. */
+let fakes: { engine: MockSpeechToTextAdapter; picker: AudioFilePicker };
+
+function setup(modelDownloaded = true, picked: PickedAudioFile | null = VOICE_NOTE) {
+  const engine = new MockSpeechToTextAdapter({ delayMs: 0, modelDownloaded });
+  const picker: AudioFilePicker = { pickAudioFile: vi.fn(async () => picked) };
   TestBed.configureTestingModule({
     providers: [
       TranscriberStore,
-      {
-        provide: SPEECH_TO_TEXT_ENGINE,
-        useValue: new MockSpeechToTextAdapter({ delayMs: 0, modelDownloaded }),
-      },
+      { provide: SPEECH_TO_TEXT_ENGINE, useValue: engine },
       { provide: TEXT_NORMALIZER, useValue: new NegarNormalizerAdapter() },
+      { provide: AUDIO_FILE_PICKER, useValue: picker },
     ],
   });
+  fakes = { engine, picker };
   return TestBed.inject(TranscriberStore);
 }
 
@@ -69,5 +79,61 @@ describe('TranscriberStore', () => {
     store.clear();
     expect(store.text()).toBe('');
     expect(store.hasText()).toBe(false);
+  });
+
+  describe('transcribe from file', () => {
+    it('transcribes the chosen file, cleans it and shows the file name meanwhile', async () => {
+      const store = setup();
+      await store.init();
+      const spy = vi.spyOn(fakes.engine, 'transcribeAudioFile');
+      const names: (string | null)[] = [];
+      spy.mockImplementation(async () => {
+        names.push(store.transcribingFile());
+        expect(store.recordingStatus()).toBe('transcribing');
+        return { rawText: 'سلام دوستان مي خواهم' };
+      });
+      await store.transcribeFile();
+      expect(spy).toHaveBeenCalledWith(VOICE_NOTE.uri);
+      expect(names).toEqual(['voice-note.m4a']);
+      expect(store.text()).toBe('سلام دوستان می‌خواهم');
+      expect(store.transcribingFile()).toBeNull();
+      expect(store.recordingStatus()).toBe('idle');
+    });
+
+    it('does nothing when the picker is cancelled', async () => {
+      const store = setup(true, null);
+      await store.init();
+      const spy = vi.spyOn(fakes.engine, 'transcribeAudioFile');
+      await store.transcribeFile();
+      expect(spy).not.toHaveBeenCalled();
+      expect(store.text()).toBe('');
+      expect(store.error()).toBeNull();
+    });
+
+    it('shows decoder errors without breaking the model state', async () => {
+      const store = setup();
+      await store.init();
+      vi.spyOn(fakes.engine, 'transcribeAudioFile').mockRejectedValue(
+        new Error('Audio is 45 min long; the limit is 30 min'),
+      );
+      await store.transcribeFile();
+      expect(store.error()).toContain('30 min');
+      expect(store.modelStatus()).toBe('ready');
+      expect(store.recordingStatus()).toBe('idle');
+    });
+
+    it('is not available without a model or while recording', async () => {
+      const missing = setup(false);
+      await missing.init();
+      expect(missing.canTranscribeFile()).toBe(false);
+      await missing.transcribeFile();
+      expect(fakes.picker.pickAudioFile).not.toHaveBeenCalled();
+
+      TestBed.resetTestingModule();
+      const recording = setup();
+      await recording.init();
+      await recording.toggleRecording();
+      expect(recording.canTranscribeFile()).toBe(false);
+    });
   });
 });
