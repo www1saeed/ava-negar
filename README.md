@@ -100,6 +100,56 @@ npx cap open android
 `npx cap sync android` ist nach jeder Änderung am Web-Code, an Capacitor-Plugins oder am lokalen
 Plugin nötig.
 
+## CI und Release
+
+**CI** ([`ci.yml`](.github/workflows/ci.yml)) läuft bei jedem Push und bei Pull Requests aus Forks:
+
+- Web: `npm ci`, Lint, Prettier-Check, Tests, Build
+- Android: `npx cap sync android`, `./gradlew assembleDebug`; die Debug-APK liegt 14 Tage als
+  Artefakt `ava-negar-debug-apk` am Workflow-Lauf
+
+**Release** ([`release.yml`](.github/workflows/release.yml)): ein Tag `vMAJOR.MINOR.PATCH` (z. B.
+`v0.1.0`, Vorabversion `v0.1.0-rc.1`) baut eine signierte APK und AAB und hängt sie mit
+`SHA256SUMS.txt` an ein GitHub-Release.
+
+- `versionName` = Tag ohne `v`, `versionCode` = `MAJOR·10000 + MINOR·100 + PATCH`
+  (Vorabversion und finale Version haben denselben `versionCode`)
+- Lokal ohne Keystore bleibt `assembleRelease` unsigniert
+
+Einmalig einen Upload-Keystore anlegen und als Repository-Secrets hinterlegen (Settings → Secrets
+and variables → Actions). Den Keystore sicher aufbewahren: ohne ihn lassen sich keine Updates mehr
+signieren.
+
+```powershell
+keytool -genkeypair -v -keystore ava-negar-upload.jks -keyalg RSA -keysize 4096 -validity 10000 -alias upload
+```
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("ava-negar-upload.jks")) | gh secret set ANDROID_KEYSTORE_BASE64
+```
+
+```powershell
+gh secret set ANDROID_KEYSTORE_PASSWORD
+```
+
+```powershell
+gh secret set ANDROID_KEY_ALIAS --body upload
+```
+
+```powershell
+gh secret set ANDROID_KEY_PASSWORD
+```
+
+Release auslösen:
+
+```powershell
+git tag v0.1.0
+```
+
+```powershell
+git push origin v0.1.0
+```
+
 ## Modelle
 
 Die Spracherkennung läuft mit [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Die Modelle sind

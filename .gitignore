@@ -53,3 +53,7 @@ ggml-*.bin
 
 # Local Claude Code config
 .claude/
+
+# Signing keys (never commit)
+*.jks
+*.keystore
