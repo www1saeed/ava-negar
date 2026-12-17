@@ -6,6 +6,7 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import java.io.FileInputStream
 import java.nio.ByteOrder
 
 /** Receives decoded 16 kHz mono samples in [-1, 1]; `samples` is reused after the call returns. */
@@ -17,8 +18,9 @@ fun interface SampleSink {
  * Decodes any audio file Android can read (WAV, M4A/AAC, MP3, OGG/Opus, FLAC, AMR, …) into a
  * stream of 16 kHz mono float samples. Accepts absolute paths and `content://` / `file://` URIs.
  *
- * Every source – including our own WAV recordings – goes through MediaExtractor + MediaCodec,
- * so the [MAX_SECONDS] limit applies uniformly. Nothing is buffered beyond one codec output
+ * ADPCM WAV files (old dictaphones), which MediaCodec cannot read, go through [AdpcmWav]. Every
+ * other source – including our own WAV recordings – goes through MediaExtractor + MediaCodec;
+ * the [MAX_SECONDS] limit applies to both. Nothing is buffered beyond one codec output
  * buffer: the caller consumes the samples as they come (see [SherpaEngine.transcribeStream]).
  */
 object AudioDecoder {
@@ -30,6 +32,15 @@ object AudioDecoder {
     /** Streams the audio into [sink]; returns the number of 16 kHz samples delivered. */
     fun decode(context: Context, source: String, sink: SampleSink): Long {
         val isUri = source.startsWith("content://") || source.startsWith("file://")
+        // ADPCM WAV (old dictaphones): MediaCodec has no decoder for it, ours streams it.
+        val open = {
+            if (isUri) {
+                context.contentResolver.openInputStream(Uri.parse(source)) ?: throw IllegalArgumentException("Cannot open $source")
+            } else {
+                FileInputStream(source)
+            }
+        }
+        if (AdpcmWav.isAdpcm(open)) return AdpcmWav.decode(open, sink, MAX_SAMPLES) { tooLong() }
         val extractor = MediaExtractor()
         try {
             if (isUri) extractor.setDataSource(context, Uri.parse(source), null) else extractor.setDataSource(source)

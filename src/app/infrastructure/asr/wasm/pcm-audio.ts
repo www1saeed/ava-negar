@@ -1,3 +1,5 @@
+import { adpcmWavInfo, decodeAdpcmWav, resampleLinear } from './adpcm-wav';
+
 /** Sample rate the sherpa-onnx models expect. */
 export const ASR_SAMPLE_RATE = 16_000;
 /** Same limit as the native engine. */
@@ -11,6 +13,20 @@ export const MAX_AUDIO_SECONDS = 30 * 60;
  * never exists at 44.1/48 kHz. A 30-minute stereo file then needs about 230 MB instead of 660 MB.
  */
 export async function decodeToPcm16k(bytes: ArrayBuffer): Promise<Float32Array> {
+  // ADPCM WAV (old dictaphones) is decoded here: no browser can, and decodeAudioData would take
+  // the buffer away (detach it) before a second attempt.
+  const adpcm = adpcmWavInfo(bytes);
+  if (adpcm) {
+    const frames =
+      adpcm.totalSamples ?? (adpcm.dataLength / adpcm.blockAlign) * adpcm.samplesPerBlock;
+    checkDuration(frames / adpcm.sampleRate);
+    const decoded = decodeAdpcmWav(bytes)!;
+    const mono = downmix({
+      numberOfChannels: decoded.channels.length,
+      getChannelData: (c) => decoded.channels[c],
+    });
+    return resampleLinear(mono, decoded.sampleRate, ASR_SAMPLE_RATE);
+  }
   const context = new AudioContext({ sampleRate: ASR_SAMPLE_RATE });
   let decoded: AudioBuffer;
   try {
@@ -18,12 +34,16 @@ export async function decodeToPcm16k(bytes: ArrayBuffer): Promise<Float32Array> 
   } finally {
     void context.close();
   }
-  if (decoded.duration > MAX_AUDIO_SECONDS) {
+  checkDuration(decoded.duration);
+  return downmix(decoded);
+}
+
+function checkDuration(seconds: number): void {
+  if (seconds > MAX_AUDIO_SECONDS) {
     throw new Error(
-      `Audio is ${Math.floor(decoded.duration / 60)} min long; the limit is ${MAX_AUDIO_SECONDS / 60} min`,
+      `Audio is ${Math.floor(seconds / 60)} min long; the limit is ${MAX_AUDIO_SECONDS / 60} min`,
     );
   }
-  return downmix(decoded);
 }
 
 /** Averages all channels into one (in place for mono, which needs no copy). */
