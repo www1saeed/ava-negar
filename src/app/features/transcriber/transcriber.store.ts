@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
 import { diffWords } from './word-diff';
 
@@ -11,6 +11,7 @@ export class TranscriberStore {
   private readonly engine = inject(SPEECH_TO_TEXT_ENGINE);
   private readonly normalizer = inject(TEXT_NORMALIZER);
   private readonly picker = inject(AUDIO_FILE_PICKER);
+  private readonly pendingTasks = inject(PendingTasks);
 
   readonly modelStatus = signal<ModelStatus>('checking');
   readonly downloadPercent = signal(0);
@@ -45,10 +46,14 @@ export class TranscriberStore {
   /** (Re)checks the active model. A running download re-checks itself when it ends. */
   async init(): Promise<void> {
     if (this.modelStatus() === 'downloading') return;
+    // A pending task, so the app only counts as stable once the model status is known.
+    const done = this.pendingTasks.add();
     try {
       this.modelStatus.set((await this.engine.isModelDownloaded()) ? 'ready' : 'missing');
     } catch (e) {
       this.fail(e);
+    } finally {
+      done();
     }
   }
 

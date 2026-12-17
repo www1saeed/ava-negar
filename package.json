@@ -32,6 +32,7 @@
     "@capacitor/preferences": "^9.0.2",
     "@capacitor/share": "^9.0.2",
     "@fontsource/vazirmatn": "^5.3.1",
+    "@noble/hashes": "^2.5.0",
     "capacitor-offline-asr": "file:plugins/capacitor-offline-asr",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"

@@ -123,5 +123,14 @@ export function errorText(message: string): string {
   if (message.startsWith('CHECKSUM_MISMATCH')) {
     return 'فایل‌های مدل ناقص یا خراب‌اند (بررسی SHA-256 ناموفق بود).';
   }
+  if (message.startsWith('NO_SPACE')) {
+    return `فضای کافی برای مدل نیست (${message.slice('NO_SPACE: '.length).replace('MB', 'مگابایت')} لازم است).`;
+  }
+  if (message.startsWith('DOWNLOAD_FAILED')) {
+    return 'دانلود مدل ناموفق بود. اتصال اینترنت را بررسی کنید و دوباره امتحان کنید.';
+  }
+  if (message.startsWith('OPFS_UNSUPPORTED')) {
+    return 'این مرورگر ذخیرهٔ مدل را پشتیبانی نمی‌کند. لطفاً از نسخهٔ تازهٔ Chrome، Edge یا Firefox استفاده کنید.';
+  }
   return message;
 }
