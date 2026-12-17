@@ -72,7 +72,7 @@ export interface TranscribeOptions extends ModelOptions {
   /**
    * Absolute file path or `content://` URI (from {@link OfflineAsrPlugin.pickAudioFile}).
    * WAV, M4A/AAC, MP3, OGG/Opus, FLAC, … – anything Android's MediaCodec decodes.
-   * Converted to 16 kHz mono. At most 30 minutes.
+   * Converted to 16 kHz mono and cut at sentence pauses. At most 6 hours.
    */
   filePath: string;
   /** CPU threads for inference. Default: 2. */

@@ -38,7 +38,7 @@ export const EN: SiteContent = {
       },
       {
         title: 'Recordings and files',
-        text: 'Dictate with the microphone or convert audio files (WAV, MP3, M4A, OGG, FLAC) up to 30 minutes.',
+        text: 'Dictate with the microphone or convert audio files (WAV, MP3, M4A, OGG, FLAC), even hours long (up to 1 hour in the browser).',
       },
       {
         title: 'Free and open',
@@ -100,7 +100,7 @@ export const EN: SiteContent = {
       },
       {
         q: 'Can it convert audio files?',
-        a: 'Yes: WAV, MP3, M4A, OGG and FLAC recordings up to 30 minutes, on Android and in the browser.',
+        a: 'Yes: WAV, MP3, M4A, OGG and FLAC recordings and old ADPCM WAV files: several hours on Android, up to 1 hour in the browser.',
       },
       {
         q: 'Can I dictate into other websites?',
@@ -178,7 +178,7 @@ export const EN: SiteContent = {
             'No microphone: allow microphone access in the browser or Android settings.',
             '“Not enough space”: free up storage or choose the smaller model.',
             'Old browser: model storage needs a current Chrome, Edge or Firefox.',
-            'A long file is cut into pieces of at most 30 s at pauses; the limit is 30 minutes.',
+            'A long file is cut into pieces of at most 28 s where a sentence ends: at the longest clear pause, as speakers pause after the closing verb. The limit is 6 hours on Android and 1 hour in the browser.',
           ],
         },
       ],
@@ -191,7 +191,7 @@ export const EN: SiteContent = {
           title: 'The pipeline',
           steps: [
             'Audio: the microphone recording or audio file is decoded and converted to 16 kHz mono.',
-            'Segmentation: long audio is cut into pieces of at most 30 s, each at the quietest spot near the limit, so words are rarely split.',
+            'Segmentation: long audio is cut into pieces of at most 28 s, each where a sentence most likely ends: the longest clear pause before the limit, else the quietest spot, so words are rarely split.',
             'Recognition: sherpa-onnx runs the chosen model (NeMo CTC or Whisper) and returns the raw text.',
             'Cleanup: Negar applies Persian orthography and Virastar rules: ي→ی, ك→ک, half-spaces, Persian digits, punctuation.',
           ],
