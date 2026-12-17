@@ -2,8 +2,11 @@ import { adpcmWavInfo, decodeAdpcmWav, resampleLinear } from './adpcm-wav';
 
 /** Sample rate the sherpa-onnx models expect. */
 export const ASR_SAMPLE_RATE = 16_000;
-/** Same limit as the native engine. */
-export const MAX_AUDIO_SECONDS = 30 * 60;
+/**
+ * Longest file the browser converts. Unlike Android (6 hours, streamed), the browser decodes a
+ * whole file at once: two hours of stereo audio already take about 900 MB.
+ */
+export const MAX_AUDIO_SECONDS = 2 * 60 * 60;
 
 /**
  * Decodes any audio the browser understands (WAV, MP3, M4A, OGG, FLAC, WebM …) into 16 kHz mono
@@ -63,44 +66,75 @@ export interface SplitOptions {
   readonly sampleRate?: number;
   /** Longest piece handed to the recognizer at once. */
   readonly maxSeconds?: number;
-  /** How far back from the limit to look for a pause. */
+  /** How far back from the limit to look for the end of a sentence. */
   readonly searchSeconds?: number;
   /** Size of the windows whose loudness is compared. */
   readonly windowMs?: number;
+  /** Shortest quiet stretch that counts as a pause between sentences. */
+  readonly minPauseMs?: number;
 }
 
 /**
- * Splits long audio into pieces of at most `maxSeconds`, each cut in the quietest window of its
- * last `searchSeconds`, so words are rarely cut in half. Single-threaded WebAssembly handles
- * short pieces with far less memory than one 30-minute block.
+ * Splits long audio into pieces of at most `maxSeconds` for the recognizer, each cut where a
+ * sentence most likely ends: the longest clear pause in the last `searchSeconds` before the
+ * limit (in Persian the verb closes the sentence and speakers pause after it). Only when there
+ * is no pause of `minPauseMs`, the cut goes to the quietest window, so words are rarely cut.
+ * The Android plugin splits the same way (PauseSplitter.kt).
  *
  * Returns copies, not views, so each piece can be transferred to the worker on its own.
  */
 export function splitAtPauses(samples: Float32Array, options: SplitOptions = {}): Float32Array[] {
   const rate = options.sampleRate ?? ASR_SAMPLE_RATE;
-  const max = Math.round((options.maxSeconds ?? 30) * rate);
-  const search = Math.min(max, Math.round((options.searchSeconds ?? 5) * rate));
-  const window = Math.max(1, Math.round(((options.windowMs ?? 20) / 1000) * rate));
-
+  const max = Math.round((options.maxSeconds ?? 28) * rate);
   const pieces: Float32Array[] = [];
   let start = 0;
   while (samples.length - start > max) {
-    const limit = start + max;
-    let cut = limit;
-    let quietest = Infinity;
-    for (let from = limit - search; from + window <= limit; from += window) {
-      let energy = 0;
-      for (let i = from; i < from + window; i++) energy += samples[i] * samples[i];
-      if (energy < quietest) {
-        quietest = energy;
-        cut = from + Math.floor(window / 2);
-      }
-    }
+    const cut = start + findSentenceEnd(samples.subarray(start, start + max), options);
     pieces.push(samples.slice(start, cut));
     start = cut;
   }
   if (samples.length > start) pieces.push(samples.slice(start));
   return pieces;
+}
+
+/** Where in `piece` (audio up to the limit) to cut: the middle of the best pause near its end. */
+export function findSentenceEnd(piece: Float32Array, options: SplitOptions = {}): number {
+  const rate = options.sampleRate ?? ASR_SAMPLE_RATE;
+  const window = Math.max(1, Math.round(((options.windowMs ?? 20) / 1000) * rate));
+  const search = Math.min(piece.length, Math.round((options.searchSeconds ?? 12) * rate));
+  const minPause = Math.max(1, Math.round((options.minPauseMs ?? 250) / (options.windowMs ?? 20)));
+  const from = piece.length - search;
+  const count = Math.floor(search / window);
+  if (count === 0) return piece.length;
+  const energy = new Float64Array(count);
+  for (let w = 0; w < count; w++) {
+    let sum = 0;
+    for (let i = from + w * window; i < from + (w + 1) * window; i++) sum += piece[i] * piece[i];
+    energy[w] = sum / window;
+  }
+  // Quiet means close to the noise floor of this stretch, and well below its typical loudness.
+  const sorted = Array.from(energy).sort((a, b) => a - b);
+  const floor = sorted[Math.floor(count * 0.1)];
+  const median = sorted[Math.floor(count / 2)];
+  const quiet = Math.max(Math.min(floor * 4, median * 0.25), 1e-9);
+  let best = -1;
+  let bestLength = 0;
+  let quietest = 0;
+  for (let w = 0, run = 0; w <= count; w++) {
+    if (w < count && energy[w] <= quiet) {
+      run++;
+      continue;
+    }
+    // Ties go to the later pause: longer pieces, fewer cuts.
+    if (run > 0 && run >= bestLength) {
+      bestLength = run;
+      best = w - Math.ceil(run / 2);
+    }
+    run = 0;
+  }
+  for (let w = 1; w < count; w++) if (energy[w] <= energy[quietest]) quietest = w;
+  const at = bestLength >= minPause ? best : quietest;
+  return from + at * window + Math.floor(window / 2);
 }
 
 export interface RecordedAudio {

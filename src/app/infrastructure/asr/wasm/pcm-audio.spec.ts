@@ -21,7 +21,7 @@ describe('splitAtPauses', () => {
     expect(splitAtPauses(new Float32Array(0), options)).toEqual([]);
   });
 
-  it('cuts long audio in the pause before the limit', () => {
+  it('cuts long audio in a pause before the limit', () => {
     const pieces = splitAtPauses(speech(70, [27, 55]), options);
     expect(pieces.length).toBe(3);
     // Each cut lands inside a silent gap, so the piece ends on silence.
@@ -29,6 +29,25 @@ describe('splitAtPauses', () => {
     expect(pieces[0].length).toBeLessThanOrEqual(27 * RATE + 10);
     expect(pieces[0].at(-1)).toBe(0);
     for (const piece of pieces) expect(piece.length).toBeLessThanOrEqual(30 * RATE);
+  });
+
+  it('prefers the long pause at the end of a sentence to a short one between words', () => {
+    // A 0.2 s gap between words at 28 s, a 1 s pause after a sentence at 22 s.
+    const audio = new Float32Array(60 * RATE).fill(0.5);
+    audio.fill(0, 28 * RATE, 28 * RATE + 20);
+    audio.fill(0, 22 * RATE, 23 * RATE);
+    const [first] = splitAtPauses(audio, { ...options, searchSeconds: 12, minPauseMs: 300 });
+    expect(first.length).toBeGreaterThan(22 * RATE);
+    expect(first.length).toBeLessThan(23 * RATE);
+  });
+
+  it('finds pauses above a noise floor, not only digital silence', () => {
+    const audio = Float32Array.from({ length: 40 * RATE }, (_, i) =>
+      i >= 25 * RATE && i < 26 * RATE ? 0.01 * Math.sin(i) : 0.5 * Math.sin(i / 3),
+    );
+    const [first] = splitAtPauses(audio, { ...options, searchSeconds: 12 });
+    expect(first.length).toBeGreaterThan(25 * RATE);
+    expect(first.length).toBeLessThan(26 * RATE);
   });
 
   it('cuts at the limit when there is no pause, and loses no samples', () => {

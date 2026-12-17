@@ -25,7 +25,8 @@ fun interface SampleSink {
  */
 object AudioDecoder {
     const val TARGET_RATE = 16_000
-    const val MAX_SECONDS = 30 * 60
+    // Streamed in pieces, so memory does not grow with the length; only the time does.
+    const val MAX_SECONDS = 6 * 60 * 60
     private const val MAX_SAMPLES = MAX_SECONDS.toLong() * TARGET_RATE
     private const val TIMEOUT_US = 10_000L
 
