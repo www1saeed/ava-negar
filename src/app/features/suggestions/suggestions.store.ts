@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { WORD_SUGGESTER } from '../../core/di/tokens';
-import type { LearnedLookup, SuggestionReason, WordSuggestion } from '../../core/domain';
+import type { SuggestionReason, SuggestRequest, WordSuggestion } from '../../core/domain';
 import { AppSettings } from '../../core/settings/app-settings';
 import { type Context, LearnedCorrections } from '../learning/learned-corrections';
 import {
@@ -70,6 +70,13 @@ export class SuggestionsStore {
       return { ...w, reasons, kind, corrected: !!correction, options };
     });
   });
+  /** Colloquial words in the text that have a written form. */
+  readonly colloquialCount = computed(
+    () =>
+      this.raw().filter(
+        (w) => w.reasons.includes('colloquial') && (w.best !== w.text || w.candidates.length > 0),
+      ).length,
+  );
   readonly uncertainCount = computed(
     () => this.words().filter((w) => w.kind === 'uncertain').length,
   );
@@ -81,7 +88,7 @@ export class SuggestionsStore {
   async correct(text: string): Promise<Correction> {
     let words: readonly WordSuggestion[];
     try {
-      words = await this.suggester.suggest(text, this.lookup());
+      words = await this.suggester.suggest(text, this.request());
     } catch {
       return { text, spans: [] };
     }
@@ -89,7 +96,10 @@ export class SuggestionsStore {
     let at = 0;
     const spans: Span[] = [];
     for (const w of [...words].sort((a, b) => a.start - b.start)) {
-      if (w.best === w.text || w.reasons.includes('colloquial') || w.start < at) continue;
+      // Colloquial words stay as spoken unless the setting says to write them.
+      const keepSpoken =
+        w.reasons.includes('colloquial') && this.settings.colloquial() !== 'replace';
+      if (w.best === w.text || keepSpoken || w.start < at) continue;
       out += text.slice(at, w.start);
       spans.push({
         start: out.length,
@@ -143,7 +153,7 @@ export class SuggestionsStore {
     this.timer = setTimeout(async () => {
       this.learnPending();
       try {
-        const words = await this.suggester.suggest(text, this.lookup());
+        const words = await this.suggester.suggest(text, this.request());
         if (version === this.version) this.raw.set(words);
       } catch {
         if (version === this.version) this.raw.set([]);
@@ -179,6 +189,64 @@ export class SuggestionsStore {
     this.spans.update((s) => addQuiet(s, word));
   }
 
+  /**
+   * The whole text in written language: every colloquial word gets its written form (دیگه → دیگر),
+   * marked as corrected, so the spoken form stays one tap away (the user asked for the whole text,
+   * typed words included). Remembered places follow. Null when
+   * there is nothing to change or the word list is not available.
+   */
+  async written(text: string): Promise<Correction | null> {
+    let words: readonly WordSuggestion[];
+    try {
+      words = await this.suggester.suggest(text, this.request('replace'));
+    } catch {
+      return null;
+    }
+    const changes = [...words]
+      .filter((w) => w.reasons.includes('colloquial') && w.best !== w.text)
+      .sort((a, b) => a.start - b.start)
+      .filter((w, i, all) => i === 0 || all[i - 1].end <= w.start);
+    if (!changes.length) return null;
+    const old = this.spans();
+    let out = '';
+    let at = 0;
+    const added: Span[] = [];
+    for (const w of changes) {
+      out += text.slice(at, w.start);
+      const before = old.find(
+        (s) => s.kind === 'corrected' && s.start === w.start && s.end === w.end,
+      );
+      added.push({
+        start: out.length,
+        end: out.length + w.best.length,
+        kind: 'corrected',
+        originals: unique([w.text, ...(before?.originals ?? []), ...w.candidates], w.best),
+      });
+      out += w.best;
+      at = w.end;
+    }
+    out += text.slice(at);
+    // Other places move by the length changes before them; places on a changed word go.
+    const moved = old.flatMap((s) => {
+      if (changes.some((w) => w.start < s.end && s.start < w.end)) return [];
+      const delta = changes
+        .filter((w) => w.end <= s.start)
+        .reduce((d, w) => d + w.best.length - (w.end - w.start), 0);
+      return [{ ...s, start: s.start + delta, end: s.end + delta }];
+    });
+    return { text: out, spans: [...moved, ...added].sort((a, b) => a.start - b.start) };
+  }
+
+  /** The remembered places as they are, and a way to set them (for a whole-text change and its undo). */
+  snapshot(): readonly Span[] {
+    return this.spans();
+  }
+
+  restore(spans: readonly Span[]): void {
+    this.pending = null;
+    this.spans.set(spans);
+  }
+
   /** Suggestions off (Negar unchecked): nothing is marked. */
   pause(): void {
     clearTimeout(this.timer);
@@ -198,8 +266,8 @@ export class SuggestionsStore {
     return () => this.spans.set(spans);
   }
 
-  private lookup(): LearnedLookup | undefined {
-    return this.settings.learn() ? this.learned.lookup : undefined;
+  private request(colloquial = this.settings.colloquial()): SuggestRequest {
+    return { learned: this.settings.learn() ? this.learned.lookup : undefined, colloquial };
   }
 
   /** The user starts changing a word: remember which, if it was marked or corrected. */

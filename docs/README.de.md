@@ -254,6 +254,17 @@ nichts.
 Die Text-Einstellungen liegen in `AppSettings` (`core/settings`); Tastatur, Sprache und Modell
 behalten ihre eigenen Stores, der Dialog zeigt sie zusammen.
 
+## Umgangssprache → Schriftsprache
+
+Gesprochenes ist oft umgangssprachlich (دیگه, نیومدی, میخوام). Die Einstellung _Umgangssprachliche
+Wörter_ legt fest, was neue Diktate damit machen: _Wie gesprochen lassen_, _Schriftform anbieten_
+(Standard: das Wort ist markiert, دیگر ist einen Tipp entfernt) oder _In Schriftform schreiben_. Die
+Schaltfläche _Schriftsprache_ neben dem Editor wandelt den ganzen Text auf einmal um, auch getippte
+Wörter; jedes umgewandelte Wort ist als korrigiert markiert, die gesprochene Form bleibt einen Tipp
+entfernt, und die Meldung bietet Rückgängig an. Die Vergleichsansicht zeigt jetzt alles, was sich vom
+Text des Erkenners zum Editor geändert hat (Bereinigung, Korrekturen, Umwandlung, Bearbeitungen).
+Quelle: die kuratierte Tabelle und die Option `colloquial` von `@1irani/negar/suggest`.
+
 ## Gelernte Korrekturen
 
 Wählt man in der Vorschlagsleiste eine Variante oder tippt ein markiertes oder korrigiertes Wort um,

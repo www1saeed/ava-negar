@@ -40,8 +40,8 @@ export class TranscriberStore {
   /** What the user sees and edits. */
   readonly text = signal('');
 
-  readonly cleanedRawText = computed(() => this.normalizer.normalize(this.rawText()));
-  readonly diff = computed(() => diffWords(this.rawText(), this.cleanedRawText()));
+  /** What changed from the recognizer's text to the editor's: cleanup, corrections, edits. */
+  readonly diff = computed(() => diffWords(this.rawText(), this.text()));
   readonly canRecord = computed(
     () =>
       this.modelStatus() === 'ready' &&
@@ -148,6 +148,28 @@ export class TranscriberStore {
       this.rawText.set(raw);
       this.text.set(text);
       restoreSuggestions?.();
+      return true;
+    };
+  }
+
+  /**
+   * Converts the whole text to written language and returns an undo (null when nothing changed).
+   * The undo only works while the text is still the converted one.
+   */
+  async toWritten(): Promise<(() => boolean) | null> {
+    const suggestions = this.suggestions;
+    if (!suggestions || !this.suggestionsEnabled()) return null;
+    const before = this.text();
+    const spans = suggestions.snapshot();
+    const conversion = await suggestions.written(before);
+    // Typed or dictated meanwhile: the conversion belongs to older text.
+    if (!conversion || this.text() !== before) return null;
+    this.text.set(conversion.text);
+    suggestions.restore(conversion.spans);
+    return () => {
+      if (this.text() !== conversion.text) return false;
+      this.text.set(before);
+      suggestions.restore(spans);
       return true;
     };
   }

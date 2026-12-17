@@ -85,7 +85,14 @@ describe('settings dialog', () => {
     const dialog = await open();
     expect(dialog.querySelector('dialog')!.getAttribute('aria-labelledby')).toBe('settings-title');
     const legends = Array.from(dialog.querySelectorAll('legend')).map((l) => l.textContent?.trim());
-    expect(legends).toEqual(['Text', 'Learned corrections', 'Input', 'Speech model', 'App']);
+    expect(legends).toEqual([
+      'Text',
+      'Colloquial words',
+      'Learned corrections',
+      'Input',
+      'Speech model',
+      'App',
+    ]);
     expect(dialog.querySelector('select#settings-language')).not.toBeNull();
     expect(dialog.textContent).toMatch(/Manage models/);
     // The title names the switch; the hint only describes it.

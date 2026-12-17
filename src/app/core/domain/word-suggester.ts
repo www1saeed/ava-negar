@@ -25,7 +25,16 @@ export interface WordSuggestion {
 /** A learned correction for a word, with the neighbouring words as context (as in Negar). */
 export type LearnedLookup = (word: string, prev?: string, next?: string) => string | undefined;
 
+/** Colloquial words (دیگه, نیومدی): kept as spoken, written form offered, or written form as best. */
+export type ColloquialMode = 'keep' | 'offer' | 'replace';
+
+export interface SuggestRequest {
+  /** The user's own corrections, which win over everything else (reason "learned"). */
+  readonly learned?: LearnedLookup;
+  /** Default "offer". */
+  readonly colloquial?: ColloquialMode;
+}
+
 export interface WordSuggester {
-  /** `learned`: the user's own corrections, which win over everything else (reason "learned"). */
-  suggest(text: string, learned?: LearnedLookup): Promise<readonly WordSuggestion[]>;
+  suggest(text: string, request?: SuggestRequest): Promise<readonly WordSuggestion[]>;
 }
