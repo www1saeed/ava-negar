@@ -18,6 +18,19 @@
       }
     },
     {
+      "name": "install",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/icons/icon-192x192.png",
+          "/icons/icon-512x512.png",
+          "/icons/icon-maskable-192x192.png",
+          "/icons/icon-maskable-512x512.png"
+        ]
+      }
+    },
+    {
       "name": "assets",
       "installMode": "lazy",
       "updateMode": "prefetch",
