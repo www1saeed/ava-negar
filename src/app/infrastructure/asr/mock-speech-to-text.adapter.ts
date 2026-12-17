@@ -1,10 +1,10 @@
 import type {
   DownloadProgressCallback,
+  SpeechModelManager,
   FileTranscriptionResult,
   SpeechToTextEngine,
   TranscriptionResult,
 } from '../../core/domain';
-import type { MockSpeechModelManager } from './mock-speech-model-manager';
 
 /**
  * Raw outputs as a Persian recognizer typically produces them: Arabic ي/ك,
@@ -23,15 +23,15 @@ export interface MockSpeechToTextOptions {
   readonly delayMs?: number;
   /** Start with the model already "downloaded". */
   readonly modelDownloaded?: boolean;
-  /** Follow the simulated model storage (active model) instead of a single flag. */
-  readonly models?: MockSpeechModelManager;
+  /** Follow a model manager (its active model) instead of a single flag. */
+  readonly models?: SpeechModelManager;
 }
 
 /** Simulated engine for the browser, the UI and tests. No audio is captured. */
 export class MockSpeechToTextAdapter implements SpeechToTextEngine {
   private readonly delayMs: number;
   private modelReady: boolean;
-  private readonly models?: MockSpeechModelManager;
+  private readonly models?: SpeechModelManager;
   private recordingStartedAt: number | null = null;
   private nextIndex = 0;
 
@@ -55,7 +55,7 @@ export class MockSpeechToTextAdapter implements SpeechToTextEngine {
   }
 
   async startRecording(): Promise<void> {
-    this.assertModel();
+    await this.assertModel();
     if (this.recordingStartedAt !== null) throw new Error('Recording is already running.');
     this.recordingStartedAt = Date.now();
   }
@@ -69,7 +69,7 @@ export class MockSpeechToTextAdapter implements SpeechToTextEngine {
   }
 
   async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {
-    this.assertModel();
+    await this.assertModel();
     if (!filePath) throw new Error('filePath is empty.');
     await this.sleep(this.delayMs * 2);
     return { rawText: this.nextTranscript() };
@@ -81,12 +81,13 @@ export class MockSpeechToTextAdapter implements SpeechToTextEngine {
     return text;
   }
 
-  private ready(): boolean {
-    return this.models ? this.models.isInstalled(this.models.activeModelId()) : this.modelReady;
+  private async ready(): Promise<boolean> {
+    if (!this.models) return this.modelReady;
+    return (await this.models.state(this.models.activeModelId())).installed;
   }
 
-  private assertModel(): void {
-    if (!this.ready()) throw new Error('The speech model is not downloaded yet.');
+  private async assertModel(): Promise<void> {
+    if (!(await this.ready())) throw new Error('The speech model is not downloaded yet.');
   }
 
   private sleep(ms: number): Promise<void> {

@@ -196,8 +196,16 @@ The production build is an installable PWA ([#13](https://github.com/www1saeed/a
 `public/icons/*.svg`) and the Angular service worker ([`ngsw-config.json`](ngsw-config.json)). The
 service worker caches the app and the Vazirmatn fonts on the first visit, so the app opens without a
 network afterwards; it is only active in production builds in the browser, not in `ng serve` and not
-in the Android app. Speech recognition in the browser is still simulated; the sherpa-onnx WASM
-engine follows.
+in the Android app.
+
+**Speech models in the browser** are stored in the origin private file system (OPFS), see
+[`opfs-speech-model-manager.ts`](src/app/infrastructure/asr/opfs-speech-model-manager.ts). The
+models dialog downloads them once from Hugging Face or imports them offline from a folder (folder
+picker; file selection where the browser has none). Every file is checked against its SHA-256 while
+it streams in (with [`@noble/hashes`](https://github.com/paulmillr/noble-hashes), so large files
+never sit in memory as a whole); a model only counts as installed once all files are verified, and a
+failed attempt leaves nothing behind. The app asks the browser to keep the storage persistent.
+Speech recognition in the browser is still simulated; the sherpa-onnx WASM engine follows.
 
 Test locally (service workers need `localhost` or https):
 
@@ -209,8 +217,9 @@ python -m http.server 4300 --bind 127.0.0.1 --directory dist/ava/browser
 ## Offline guarantee
 
 - No outgoing requests at runtime: the font and all assets are bundled.
-- `index.html` sets a Content Security Policy with `default-src 'self'` and `connect-src 'self'`.
-- The only network use is the one-time model download in the native plugin (https only), which
+- `index.html` sets a Content Security Policy with `default-src 'self'`; `connect-src` allows only
+  the app itself and Hugging Face (`huggingface.co` and its download hosts) for the model download.
+- The only network use is the one-time model download (native plugin or browser, https only), which
   the offline import replaces completely.
 
 ## Plugin `capacitor-offline-asr`

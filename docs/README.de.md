@@ -202,8 +202,17 @@ Der Produktions-Build ist eine installierbare PWA ([#13](https://github.com/www1
 [`manifest.webmanifest`](../public/manifest.webmanifest) (persischer Name, RTL, eigene Icons aus
 `public/icons/*.svg`) und der Angular Service Worker ([`ngsw-config.json`](../ngsw-config.json)). Er
 speichert App und Vazirmatn-Schriften beim ersten Besuch, danach öffnet sich die App ohne Netz. Aktiv
-ist er nur im Produktions-Build im Browser, nicht bei `ng serve` und nicht in der Android-App. Die
-Spracherkennung im Browser ist noch simuliert; die sherpa-onnx-WASM-Engine folgt.
+ist er nur im Produktions-Build im Browser, nicht bei `ng serve` und nicht in der Android-App.
+
+**Sprachmodelle im Browser** liegen im Origin Private File System (OPFS), siehe
+[`opfs-speech-model-manager.ts`](../src/app/infrastructure/asr/opfs-speech-model-manager.ts). Der
+Modelle-Dialog lädt sie einmalig von Hugging Face oder importiert sie offline aus einem Ordner
+(Ordnerauswahl; Dateiauswahl, wo der Browser keine hat). Jede Datei wird schon beim Einlesen gegen
+ihre SHA-256 geprüft (mit [`@noble/hashes`](https://github.com/paulmillr/noble-hashes), große Dateien
+liegen also nie komplett im Speicher). Ein Modell gilt erst als installiert, wenn alle Dateien geprüft
+sind, und ein fehlgeschlagener Versuch hinterlässt nichts. Die App bittet den Browser, den Speicher
+dauerhaft zu behalten. Die Spracherkennung im Browser ist noch simuliert; die sherpa-onnx-WASM-Engine
+folgt.
 
 Lokal testen (Service Worker brauchen `localhost` oder https):
 
@@ -215,8 +224,10 @@ python -m http.server 4300 --bind 127.0.0.1 --directory dist/ava/browser
 ## Offline-Garantie
 
 - Keine Laufzeit-Requests nach außen: Schrift und alle Assets werden gebündelt.
-- `index.html` setzt eine Content-Security-Policy mit `default-src 'self'` und `connect-src 'self'`.
-- Einzige Netzwerknutzung: der einmalige Modell-Download im nativen Plugin (nur https).
+- `index.html` setzt eine Content-Security-Policy mit `default-src 'self'`; `connect-src` erlaubt nur
+  die App selbst und Hugging Face (`huggingface.co` und seine Download-Hosts) für den Modell-Download.
+- Einzige Netzwerknutzung: der einmalige Modell-Download (natives Plugin oder Browser, nur https), den
+  der Offline-Import vollständig ersetzt.
 
 ## Plugin `capacitor-offline-asr`
 

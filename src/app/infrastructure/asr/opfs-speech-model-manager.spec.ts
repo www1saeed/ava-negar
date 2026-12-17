@@ -1,0 +1,341 @@
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
+import { memoryStore } from '../platform/key-value-store';
+import { ASR_MODEL_CATALOG, type CatalogEntry } from './asr-models';
+import { MockSpeechToTextAdapter } from './mock-speech-to-text.adapter';
+import {
+  COMPLETE_MARKER,
+  MODELS_DIR,
+  OpfsSpeechModelManager,
+  type OpfsSpeechModelOptions,
+} from './opfs-speech-model-manager';
+
+// --- A minimal in-memory OPFS (jsdom has none) -------------------------------------------------
+
+const notFound = () => new DOMException('not found', 'NotFoundError');
+
+class FakeFileHandle {
+  /** Set to make every write fail, e.g. with a full quota. */
+  static writeError: Error | null = null;
+  data: Uint8Array<ArrayBuffer> = new Uint8Array();
+  async getFile(): Promise<Blob> {
+    return new Blob([this.data]);
+  }
+  async createWritable() {
+    const chunks: Uint8Array[] = [];
+    return {
+      write: async (chunk: Uint8Array | string) => {
+        if (FakeFileHandle.writeError) throw FakeFileHandle.writeError;
+        chunks.push(typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk);
+      },
+      close: async () => {
+        this.data = concat(chunks);
+      },
+      abort: async () => undefined,
+    };
+  }
+}
+
+class FakeDir {
+  readonly entries = new Map<string, FakeDir | FakeFileHandle>();
+  async getDirectoryHandle(name: string, options?: { create?: boolean }): Promise<FakeDir> {
+    let entry = this.entries.get(name);
+    if (!entry) {
+      if (!options?.create) throw notFound();
+      entry = new FakeDir();
+      this.entries.set(name, entry);
+    }
+    return entry as FakeDir;
+  }
+  async getFileHandle(name: string, options?: { create?: boolean }): Promise<FakeFileHandle> {
+    let entry = this.entries.get(name);
+    if (!entry) {
+      if (!options?.create) throw notFound();
+      entry = new FakeFileHandle();
+      this.entries.set(name, entry);
+    }
+    return entry as FakeFileHandle;
+  }
+  async removeEntry(name: string): Promise<void> {
+    if (!this.entries.delete(name)) throw notFound();
+  }
+}
+
+function concat(chunks: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(chunks.reduce((n, c) => n + c.byteLength, 0));
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.byteLength;
+  }
+  return out;
+}
+
+// --- A tiny test model under a real catalog id -------------------------------------------------
+
+const encode = (text: string) => new TextEncoder().encode(text);
+const MODEL_BYTES = encode('pretend this is an onnx model');
+const TOKENS_BYTES = encode('<blk> 0\nسلام 1\n');
+const ID = ASR_MODEL_CATALOG[0].model.id;
+
+const TEST_ENTRY: CatalogEntry = {
+  model: { ...ASR_MODEL_CATALOG[0].model, sizeBytes: MODEL_BYTES.length + TOKENS_BYTES.length },
+  spec: {
+    id: ID,
+    type: 'nemo_ctc',
+    language: 'fa',
+    files: [
+      {
+        role: 'model',
+        fileName: 'model.int8.onnx',
+        url: 'https://example.test/model.int8.onnx',
+        sha256: bytesToHex(sha256(MODEL_BYTES)),
+        sizeBytes: MODEL_BYTES.length,
+      },
+      {
+        role: 'tokens',
+        fileName: 'tokens.txt',
+        url: 'https://example.test/tokens.txt',
+        sha256: bytesToHex(sha256(TOKENS_BYTES)),
+        sizeBytes: TOKENS_BYTES.length,
+      },
+    ],
+  },
+};
+
+/** A stream that delivers the bytes in two chunks, like a network response. */
+function streamOf(bytes: Uint8Array): ReadableStream<Uint8Array> {
+  const mid = Math.floor(bytes.length / 2);
+  return new ReadableStream({
+    start(controller) {
+      controller.enqueue(bytes.slice(0, mid));
+      controller.enqueue(bytes.slice(mid));
+      controller.close();
+    },
+  });
+}
+
+const BODIES: Record<string, Uint8Array> = {
+  'https://example.test/model.int8.onnx': MODEL_BYTES,
+  'https://example.test/tokens.txt': TOKENS_BYTES,
+};
+
+function fakeFile(name: string, bytes: Uint8Array): File {
+  return { name, size: bytes.length, stream: () => streamOf(bytes) } as unknown as File;
+}
+
+/** A Web Locks stand-in that several managers (tabs) share. */
+function sharedLock() {
+  const tails = new Map<string, Promise<unknown>>();
+  return <T>(name: string, task: () => Promise<T>): Promise<T> => {
+    const run = (tails.get(name) ?? Promise.resolve()).then(task, task);
+    tails.set(
+      name,
+      run.catch(() => undefined),
+    );
+    return run;
+  };
+}
+
+function setup(overrides: Partial<OpfsSpeechModelOptions> = {}, root = new FakeDir()) {
+  const fetchFn = vi.fn(async (url: string | URL | Request) => {
+    const body = BODIES[String(url)];
+    return body
+      ? ({ ok: true, status: 200, body: streamOf(body) } as unknown as Response)
+      : ({ ok: false, status: 404, body: null } as unknown as Response);
+  });
+  const manager = new OpfsSpeechModelManager({
+    prefs: memoryStore(),
+    root: async () => root as unknown as FileSystemDirectoryHandle,
+    fetch: fetchFn as unknown as typeof fetch,
+    freeBytes: async () => null,
+    persist: async () => true,
+    pickFiles: async () => null,
+    entry: (id) => {
+      if (id !== ID) throw new Error(`Unknown speech model: ${id}`);
+      return TEST_ENTRY;
+    },
+    ...overrides,
+  });
+  const modelFolder = () =>
+    (root.entries.get(MODELS_DIR) as FakeDir | undefined)?.entries.get(ID) as FakeDir | undefined;
+  return { manager, root, fetchFn, modelFolder };
+}
+
+describe('OpfsSpeechModelManager', () => {
+  afterEach(() => {
+    FakeFileHandle.writeError = null;
+  });
+
+  it('starts without any model on the device', async () => {
+    const { manager } = setup();
+    expect(await manager.state(ID)).toEqual({ installed: false, bytesOnDevice: 0 });
+  });
+
+  it('downloads, verifies and marks the model as installed', async () => {
+    const { manager, modelFolder } = setup();
+    const progress = vi.fn();
+    await manager.download(ID, progress);
+
+    expect(await manager.state(ID)).toEqual({
+      installed: true,
+      bytesOnDevice: TEST_ENTRY.model.sizeBytes,
+    });
+    const stored = (modelFolder()!.entries.get('model.int8.onnx') as FakeFileHandle).data;
+    expect([...stored]).toEqual([...MODEL_BYTES]);
+    expect(modelFolder()!.entries.has(COMPLETE_MARKER)).toBe(true);
+    const percents = progress.mock.calls.map(([p]) => p as number);
+    expect(percents[0]).toBe(0);
+    expect(percents.at(-1)).toBe(100);
+    expect([...percents].sort((a, b) => a - b)).toEqual(percents);
+  });
+
+  it('rejects a corrupted file and leaves nothing behind', async () => {
+    const { manager, fetchFn, modelFolder } = setup();
+    fetchFn.mockImplementationOnce(
+      async () => ({ ok: true, status: 200, body: streamOf(encode('tampered')) }) as Response,
+    );
+    await expect(manager.download(ID)).rejects.toThrow('CHECKSUM_MISMATCH: model.int8.onnx');
+    expect(modelFolder()).toBeUndefined();
+    expect((await manager.state(ID)).installed).toBe(false);
+  });
+
+  it('reports a failed request and leaves nothing behind', async () => {
+    const { manager, fetchFn, modelFolder } = setup();
+    fetchFn.mockImplementationOnce(
+      async () => ({ ok: false, status: 503, body: null }) as unknown as Response,
+    );
+    await expect(manager.download(ID)).rejects.toThrow(
+      'DOWNLOAD_FAILED: model.int8.onnx (HTTP 503)',
+    );
+    expect(modelFolder()).toBeUndefined();
+  });
+
+  it('refuses to start when the browser grants too little space', async () => {
+    const { manager, fetchFn } = setup({ freeBytes: async () => 10 });
+    await expect(manager.download(ID)).rejects.toThrow('NO_SPACE');
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('does not count a model without the completion marker', async () => {
+    const { manager, modelFolder } = setup();
+    await manager.download(ID);
+    await modelFolder()!.removeEntry(COMPLETE_MARKER);
+    expect(await manager.state(ID)).toEqual({
+      installed: false,
+      bytesOnDevice: TEST_ENTRY.model.sizeBytes,
+    });
+  });
+
+  it('imports the files from a picked folder, offline', async () => {
+    const { manager, fetchFn } = setup({
+      pickFiles: async () => [
+        fakeFile('README.md', encode('docs')),
+        fakeFile('tokens.txt', TOKENS_BYTES),
+        fakeFile('model.int8.onnx', MODEL_BYTES),
+        fakeFile('model.int8.onnx', encode('a copy in a sub-folder is ignored')),
+      ],
+    });
+    expect(await manager.importFromFolder(ID)).toBe(true);
+    expect((await manager.state(ID)).installed).toBe(true);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('reports a cancelled picker and missing files', async () => {
+    const cancelled = setup();
+    expect(await cancelled.manager.importFromFolder(ID)).toBe(false);
+
+    const incomplete = setup({ pickFiles: async () => [fakeFile('tokens.txt', TOKENS_BYTES)] });
+    await expect(incomplete.manager.importFromFolder(ID)).rejects.toThrow(
+      'MISSING_FILES: model.int8.onnx',
+    );
+    expect(incomplete.modelFolder()).toBeUndefined();
+  });
+
+  it('removes an installed model, and removing twice is harmless', async () => {
+    const { manager } = setup();
+    await manager.download(ID);
+    await manager.remove(ID);
+    await manager.remove(ID);
+    expect(await manager.state(ID)).toEqual({ installed: false, bytesOnDevice: 0 });
+  });
+
+  it('lets two tabs download the same model one after the other, without clobbering', async () => {
+    const root = new FakeDir();
+    const lock = sharedLock();
+    const tabA = setup({ lock }, root);
+    const tabB = setup({ lock }, root);
+    await Promise.all([tabA.manager.download(ID), tabB.manager.download(ID)]);
+
+    expect((await tabA.manager.state(ID)).installed).toBe(true);
+    // The second tab found the model installed after waiting for the lock: no second download.
+    expect(tabA.fetchFn.mock.calls.length + tabB.fetchFn.mock.calls.length).toBe(2);
+  });
+
+  it('does not delete a model while another tab installs it', async () => {
+    const root = new FakeDir();
+    const lock = sharedLock();
+    const tabA = setup({ lock }, root);
+    const tabB = setup({ lock }, root);
+    const installing = tabA.manager.download(ID);
+    const removing = tabB.manager.remove(ID);
+    await Promise.all([installing, removing]);
+    // The delete waited for the install and then removed the finished model cleanly.
+    expect(await tabA.manager.state(ID)).toEqual({ installed: false, bytesOnDevice: 0 });
+  });
+
+  it('refuses an imported file of the wrong size before writing anything', async () => {
+    const { manager, root } = setup({
+      pickFiles: async () => [
+        fakeFile('model.int8.onnx', encode('a much larger file with the expected name ...')),
+        fakeFile('tokens.txt', TOKENS_BYTES),
+      ],
+    });
+    await expect(manager.importFromFolder(ID)).rejects.toThrow(
+      'CHECKSUM_MISMATCH: model.int8.onnx',
+    );
+    expect(root.entries.size).toBe(0);
+  });
+
+  it('stops a stream that grows past the expected size and releases it', async () => {
+    const { manager, fetchFn, modelFolder } = setup();
+    let cancelled = false;
+    const endless = new ReadableStream<Uint8Array>({
+      pull: (controller) => controller.enqueue(new Uint8Array(16)),
+      cancel: () => {
+        cancelled = true;
+      },
+    });
+    fetchFn.mockImplementationOnce(
+      async () => ({ ok: true, status: 200, body: endless }) as Response,
+    );
+    await expect(manager.download(ID)).rejects.toThrow('CHECKSUM_MISMATCH: model.int8.onnx');
+    expect(cancelled).toBe(true);
+    expect(modelFolder()).toBeUndefined();
+  });
+
+  it('rejects a stream that ends too early', async () => {
+    const { manager, fetchFn, modelFolder } = setup();
+    fetchFn.mockImplementationOnce(
+      async () => ({ ok: true, status: 200, body: streamOf(MODEL_BYTES.slice(0, 5)) }) as Response,
+    );
+    await expect(manager.download(ID)).rejects.toThrow('CHECKSUM_MISMATCH: model.int8.onnx');
+    expect(modelFolder()).toBeUndefined();
+  });
+
+  it('reports a quota that runs out while writing as NO_SPACE', async () => {
+    const { manager, modelFolder } = setup();
+    FakeFileHandle.writeError = new DOMException('quota', 'QuotaExceededError');
+    await expect(manager.download(ID)).rejects.toThrow('NO_SPACE');
+    expect(modelFolder()).toBeUndefined();
+  });
+
+  it('drives the simulated engine until the WASM engine lands', async () => {
+    const { manager } = setup();
+    const engine = new MockSpeechToTextAdapter({ delayMs: 0, models: manager });
+    expect(await engine.isModelDownloaded()).toBe(false);
+    await expect(engine.startRecording()).rejects.toThrow('not downloaded');
+    await manager.download(ID);
+    expect(await engine.isModelDownloaded()).toBe(true);
+  });
+});
