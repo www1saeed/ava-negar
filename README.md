@@ -35,7 +35,7 @@ src/app/
 │  │  └─ text-normalizer.ts         TextNormalizer, NegarOptions
 │  └─ di/                InjectionTokens + provideAvaNegar({ asr })
 ├─ infrastructure/
-│  ├─ negar/             NegarNormalizerAdapter, Virastar rules, vendor/ (Negar orthography, MIT)
+│  ├─ negar/             NegarNormalizerAdapter (on top of @1irani/negar)
 │  ├─ asr/               model catalog, engines and model management (native + mock)
 │  └─ platform/          copy / share, audio file picker, settings store
 ├─ features/transcriber/ main screen: store (signals) + component
@@ -64,10 +64,10 @@ switched off in `NegarOptions`:
 5. `fixPunctuation`: `, ; ? %` → `، ؛ ؟ ٪` after Persian text, spacing around punctuation
 6. ZWNJ cleanup (Negar): removes half-spaces after non-joining letters (`دیوار‌ها` → `دیوارها`)
 
-The orthography comes unchanged from Negar (`src/engine/orthography.ts`) and lives in
-`infrastructure/negar/vendor/`, because Negar is not published as a package yet
-([#12](https://github.com/www1saeed/ava-negar/issues/12)). The Virastar rules Negar lacks are in
-`virastar-rules.ts`.
+The orthography comes from Negar's
+npm package [`@1irani/negar`](https://github.com/www1saeed/negar/tree/main/packages/core) (MIT, no
+dependencies), together with the Virastar rules for half-spaces, punctuation and spacing. The
+adapter only decides the order and which steps run.
 
 ## Setup
 
@@ -230,4 +230,4 @@ only the simulated recognizer handles so far
 
 ## License
 
-MIT. `src/app/infrastructure/negar/vendor/` comes from Negar (MIT, see `vendor/LICENSE`).
+MIT. Text normalization comes from [`@1irani/negar`](https://github.com/www1saeed/negar) (MIT).

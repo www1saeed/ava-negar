@@ -1,10 +1,16 @@
 import type { NegarOptions, TextNormalizer } from '../../core/domain';
 import { DEFAULT_NEGAR_OPTIONS } from '../../core/domain';
-import { cleanZwnj, normalizeChars, toPersianDigits } from './vendor/orthography';
-import { fixPunctuation, fixSpacing, insertHalfSpaces } from './virastar-rules';
+import {
+  cleanZwnj,
+  fixPunctuation,
+  fixSpacing,
+  insertHalfSpaces,
+  normalizeChars,
+  toPersianDigits,
+} from '@1irani/negar';
 
 /**
- * TextNormalizer backed by Negar's orthography plus the Virastar rules.
+ * TextNormalizer backed by `@1irani/negar`: Negar's orthography plus the Virastar rules.
  * Synchronous, no I/O, no network: safe to call on every keystroke.
  */
 export class NegarNormalizerAdapter implements TextNormalizer {

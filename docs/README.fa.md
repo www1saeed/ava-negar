@@ -40,7 +40,7 @@ src/app/
 │  │  └─ text-normalizer.ts         TextNormalizer, NegarOptions
 │  └─ di/                InjectionTokens + provideAvaNegar({ asr })
 ├─ infrastructure/
-│  ├─ negar/             NegarNormalizerAdapter, Virastar rules, vendor/
+│  ├─ negar/             NegarNormalizerAdapter (on top of @1irani/negar)
 │  ├─ asr/               model catalog, engines, model management
 │  └─ platform/          copy / share, audio file picker, settings store
 ├─ features/transcriber/ main screen
@@ -76,8 +76,8 @@ microphone (16 kHz, mono, PCM16) → SpeechToTextEngine → raw text → NegarNo
 5. `fixPunctuation`: `, ; ? %` ← `، ؛ ؟ ٪` پس از متن فارسی، فاصله‌گذاری نشانه‌ها
 6. پاک‌سازی نیم‌فاصله (نگار): حذف نیم‌فاصله پس از حروف جدانویس (`دیوار‌ها` ← `دیوارها`)
 
-قواعد املایی بدون تغییر از نگار گرفته شده و در `infrastructure/negar/vendor/` قرار دارد، چون نگار
-هنوز به‌صورت بسته منتشر نشده است ([#12](https://github.com/www1saeed/ava-negar/issues/12)).
+قواعد املایی و ویراستاری از بستهٔ npm [`@1irani/negar`](https://github.com/www1saeed/negar/tree/main/packages/core)
+(MIT، بدون وابستگی) می‌آیند؛ آداپتر فقط ترتیب و مراحل فعال را تعیین می‌کند.
 
 ## راه‌اندازی
 
@@ -181,6 +181,6 @@ MediaCodec بشناسد، تا ۳۰ دقیقه، پشتیبانی می‌شود.
 
 ## مجوز
 
-MIT. پوشهٔ `src/app/infrastructure/negar/vendor/` از نگار گرفته شده است (MIT، فایل `vendor/LICENSE`).
+MIT. یکسان‌سازی متن از [`@1irani/negar`](https://github.com/www1saeed/negar) می‌آید (MIT).
 
 </div>
