@@ -1,10 +1,17 @@
 export type Lang = 'fa' | 'en' | 'de';
-export type PageKey = 'guide' | 'how' | 'download' | 'about' | 'privacy';
+export type PageKey = 'guide' | 'how' | 'algorithm' | 'download' | 'about' | 'privacy';
 
 export const LANGS: readonly Lang[] = ['fa', 'en', 'de'];
-export const PAGES: readonly PageKey[] = ['guide', 'how', 'download', 'about', 'privacy'];
+export const PAGES: readonly PageKey[] = [
+  'guide',
+  'how',
+  'algorithm',
+  'download',
+  'about',
+  'privacy',
+];
 /** The pages in the top navigation; the privacy policy is linked in the footer. */
-export const NAV_PAGES: readonly PageKey[] = ['guide', 'how', 'download', 'about'];
+export const NAV_PAGES: readonly PageKey[] = ['guide', 'how', 'algorithm', 'download', 'about'];
 
 /** Path prefix of a language: Persian is the default at the root. */
 export const langPrefix = (lang: Lang) => (lang === 'fa' ? '/' : `/${lang}/`);

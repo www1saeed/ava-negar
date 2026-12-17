@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { LANGS, PAGES, type Lang } from './content';
+import { AlgorithmPage } from './pages/algorithm.page';
 import { ArticlePage } from './pages/article.page';
 import { HomePage } from './pages/home.page';
 import { Layout } from './layout';
@@ -12,7 +13,11 @@ function languageRoutes(lang: Lang): Routes[number] {
     data: { lang },
     children: [
       { path: '', component: HomePage, data: { page: 'home' } },
-      ...PAGES.map((page) => ({ path: page, component: ArticlePage, data: { page } })),
+      ...PAGES.map((page) => ({
+        path: page,
+        component: page === 'algorithm' ? AlgorithmPage : ArticlePage,
+        data: { page },
+      })),
     ],
   };
 }

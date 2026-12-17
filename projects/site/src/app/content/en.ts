@@ -9,6 +9,7 @@ export const EN: SiteContent = {
     home: 'Home',
     guide: 'Guide',
     how: 'How it works',
+    algorithm: 'Algorithm',
     download: 'Download',
     about: 'About',
     privacy: 'Privacy',
@@ -223,6 +224,11 @@ export const EN: SiteContent = {
           ],
         },
       ],
+    },
+    algorithm: {
+      title: 'The algorithm, visually',
+      lead: 'Each step from voice to text, with live demos: how long audio is cut at the end of a sentence, and how uncertain words are found.',
+      sections: [],
     },
     download: {
       title: 'Download',

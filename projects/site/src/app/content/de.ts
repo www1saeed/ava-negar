@@ -9,6 +9,7 @@ export const DE: SiteContent = {
     home: 'Start',
     guide: 'Anleitung',
     how: 'So funktioniert’s',
+    algorithm: 'Algorithmus',
     download: 'Download',
     about: 'Über',
     privacy: 'Datenschutz',
@@ -223,6 +224,11 @@ export const DE: SiteContent = {
           ],
         },
       ],
+    },
+    algorithm: {
+      title: 'Der Algorithmus, anschaulich',
+      lead: 'Jeder Schritt von der Stimme zum Text, mit Live-Demos: wie lange Aufnahmen am Satzende geteilt und wie unsichere Wörter gefunden werden.',
+      sections: [],
     },
     download: {
       title: 'Download',

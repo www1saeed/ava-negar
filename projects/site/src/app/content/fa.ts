@@ -9,6 +9,7 @@ export const FA: SiteContent = {
     home: 'خانه',
     guide: 'راهنما',
     how: 'چگونه کار می‌کند',
+    algorithm: 'الگوریتم',
     download: 'دانلود',
     about: 'درباره',
     privacy: 'حریم خصوصی',
@@ -223,6 +224,11 @@ export const FA: SiteContent = {
           ],
         },
       ],
+    },
+    algorithm: {
+      title: 'الگوریتم، به تصویر',
+      lead: 'هر گام از صدا تا متن، با نمایش زنده: صدای بلند چگونه در پایان جمله بریده می‌شود و واژه‌های نامطمئن چگونه پیدا می‌شوند.',
+      sections: [],
     },
     download: {
       title: 'دانلود',

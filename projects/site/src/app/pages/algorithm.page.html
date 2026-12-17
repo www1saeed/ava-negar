@@ -1,0 +1,357 @@
+<article class="prose-site mx-auto max-w-4xl px-4 py-12">
+  <h1 class="text-4xl font-bold text-slate-900">{{ t().pages.algorithm.title }}</h1>
+  <p class="mt-3 text-xl! text-slate-600!">{{ t().pages.algorithm.lead }}</p>
+
+  <nav
+    class="mt-6 rounded-xl border border-slate-200 bg-white p-4"
+    [attr.aria-label]="a().onThisPage"
+  >
+    <p class="mb-2! text-sm! font-bold text-slate-500!">{{ a().onThisPage }}</p>
+    <ul class="mb-0! list-none! ps-0! text-sm">
+      <li>
+        <a
+          [href]="prefix() + 'algorithm#pipeline'"
+          (click)="jump($event, 'pipeline')"
+          class="text-brand-700 hover:underline"
+          >{{ a().pipeline.h2 }}</a
+        >
+      </li>
+      <li>
+        <a
+          [href]="prefix() + 'algorithm#split'"
+          (click)="jump($event, 'split')"
+          class="text-brand-700 hover:underline"
+          >{{ a().split.h2 }}</a
+        >
+      </li>
+      <li>
+        <a
+          [href]="prefix() + 'algorithm#words'"
+          (click)="jump($event, 'words')"
+          class="text-brand-700 hover:underline"
+          >{{ a().words.h2 }}</a
+        >
+      </li>
+      <li>
+        <a
+          [href]="prefix() + 'algorithm#learning'"
+          (click)="jump($event, 'learning')"
+          class="text-brand-700 hover:underline"
+          >{{ a().learning.h2 }}</a
+        >
+      </li>
+    </ul>
+  </nav>
+
+  <!-- 1. Pipeline -->
+  <section id="pipeline" class="scroll-mt-6">
+    <h2>{{ a().pipeline.h2 }}</h2>
+    <p>{{ a().pipeline.intro }}</p>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          class="btn-primary px-4! py-1.5! text-sm"
+          (click)="togglePlay()"
+          [attr.aria-pressed]="playing()"
+        >
+          {{ playing() ? '❚❚ ' + a().pipeline.pause : '▶ ' + a().pipeline.play }}
+        </button>
+        <ol class="m-0! flex list-none! flex-wrap items-center gap-1 ps-0!" role="tablist">
+          @for (s of stages; track s; let i = $index) {
+            <li class="flex items-center gap-1">
+              @if (i > 0) {
+                <span class="text-slate-300 rtl:rotate-180" aria-hidden="true">→</span>
+              }
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="stage() === s"
+                (click)="pickStage(s)"
+                class="rounded-full border px-3 py-1 text-sm transition-colors"
+                [class]="
+                  stage() === s
+                    ? 'border-brand-700 bg-brand-700 font-bold text-white'
+                    : 'border-slate-300 bg-slate-50 text-slate-700 hover:border-brand-500'
+                "
+              >
+                {{ format(i + 1) }}. {{ a().pipeline.stages[s].name }}
+              </button>
+            </li>
+          }
+        </ol>
+      </div>
+      <div class="mt-4 rounded-xl bg-slate-50 p-4" role="tabpanel" aria-live="polite">
+        <h3 class="text-lg font-bold text-slate-900">{{ a().pipeline.stages[stage()].name }}</h3>
+        <p class="mb-2!">{{ a().pipeline.stages[stage()].text }}</p>
+        <p class="mb-0! text-sm! text-slate-500!">
+          {{ a().pipeline.example }}:
+          <span
+            class="ms-1 inline-block rounded-lg bg-white px-2 py-1 font-bold text-slate-800"
+            dir="auto"
+            >{{ a().pipeline.stages[stage()].sample }}</span
+          >
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Pause splitting -->
+  <section id="split" class="scroll-mt-6">
+    <h2>{{ a().split.h2 }}</h2>
+    <p>{{ a().split.intro }}</p>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div class="flex flex-wrap items-end gap-x-6 gap-y-3 text-sm">
+        <label class="flex flex-col gap-1">
+          <span class="text-slate-600"
+            >{{ a().split.noise }}: <bdi dir="ltr">{{ format(noise() * 100) }} %</bdi></span
+          >
+          <input
+            type="range"
+            min="0"
+            max="0.1"
+            step="0.005"
+            [value]="noise()"
+            (input)="noise.set(numberInput($event))"
+            class="accent-brand-700"
+          />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-slate-600"
+            >{{ a().split.minPause }}: <bdi dir="ltr">{{ format(minPauseMs()) }} ms</bdi></span
+          >
+          <input
+            type="range"
+            min="100"
+            max="800"
+            step="50"
+            [value]="minPauseMs()"
+            (input)="minPauseMs.set(numberInput($event))"
+            class="accent-brand-700"
+          />
+        </label>
+        <button
+          type="button"
+          class="btn-secondary px-4! py-1.5! text-sm"
+          (click)="seed.set(seed() + 1)"
+        >
+          ↻ {{ a().split.regenerate }}
+        </button>
+      </div>
+
+      <div class="mt-4 overflow-x-auto" dir="ltr">
+        <svg
+          [attr.viewBox]="'0 0 ' + width + ' 195'"
+          class="w-full min-w-[600px]"
+          role="img"
+          [attr.aria-label]="cutTexts().join(' ')"
+        >
+          @for (cut of cuts(); track $index) {
+            <rect
+              [attr.x]="cut.searchX"
+              y="8"
+              [attr.width]="cut.limitX - cut.searchX"
+              height="140"
+              class="fill-brand-100"
+            />
+            <line
+              [attr.x1]="cut.limitX"
+              [attr.x2]="cut.limitX"
+              y1="8"
+              y2="148"
+              class="stroke-slate-400"
+              stroke-dasharray="4 3"
+            />
+          }
+          <path [attr.d]="wave()" class="stroke-slate-500" stroke-width="1" fill="none" />
+          @for (cut of cuts(); track $index) {
+            @for (p of cut.pauses; track $index) {
+              <rect
+                [attr.x]="p.x"
+                y="132"
+                [attr.width]="p.w"
+                height="10"
+                rx="2"
+                [class]="p.clear ? 'fill-emerald-500' : 'fill-amber-400'"
+              />
+            }
+          }
+          @for (cut of cuts(); track $index; let i = $index; let odd = $odd) {
+            <rect
+              [attr.x]="cut.pieceX"
+              y="152"
+              [attr.width]="cut.x - cut.pieceX"
+              height="10"
+              [class]="odd ? 'fill-brand-200' : 'fill-brand-700'"
+            />
+            <line
+              [attr.x1]="cut.x"
+              [attr.x2]="cut.x"
+              y1="4"
+              y2="166"
+              class="stroke-red-600"
+              stroke-width="2"
+            />
+            <circle [attr.cx]="cut.x" cy="12" r="8" class="fill-red-600" />
+            <text
+              [attr.x]="cut.x"
+              y="16"
+              text-anchor="middle"
+              class="fill-white text-[11px] font-bold"
+            >
+              {{ format(i + 1) }}
+            </text>
+          }
+          <rect
+            [attr.x]="lastPieceX()"
+            y="152"
+            [attr.width]="width - 5 - lastPieceX()"
+            height="10"
+            [class]="cuts().length % 2 ? 'fill-brand-200' : 'fill-brand-700'"
+          />
+          @for (tick of ticks; track tick.seconds) {
+            <line
+              [attr.x1]="tick.x"
+              [attr.x2]="tick.x"
+              y1="168"
+              y2="174"
+              class="stroke-slate-400"
+            />
+            <text [attr.x]="tick.x" y="188" text-anchor="middle" class="fill-slate-500 text-[11px]">
+              {{ format(tick.seconds) }} s
+            </text>
+          }
+        </svg>
+      </div>
+
+      <ul
+        class="mt-2 mb-3! flex list-none! flex-wrap gap-x-4 gap-y-1 ps-0! text-xs text-slate-600!"
+      >
+        <li>
+          <span
+            class="me-1 inline-block h-3 w-3 border border-dashed border-slate-400 align-middle"
+          ></span
+          >{{ a().split.legend.limit }}
+        </li>
+        <li>
+          <span class="me-1 inline-block h-3 w-3 bg-brand-100 align-middle"></span
+          >{{ a().split.legend.search }}
+        </li>
+        <li>
+          <span class="me-1 inline-block h-3 w-3 rounded-sm bg-emerald-500 align-middle"></span
+          >{{ a().split.legend.clear }}
+        </li>
+        <li>
+          <span class="me-1 inline-block h-3 w-3 rounded-sm bg-amber-400 align-middle"></span
+          >{{ a().split.legend.short }}
+        </li>
+        <li>
+          <span class="me-1 inline-block h-3 w-1 bg-red-600 align-middle"></span
+          >{{ a().split.legend.cut }}
+        </li>
+      </ul>
+      <ol class="mb-0! text-sm" aria-live="polite">
+        @for (text of cutTexts(); track $index) {
+          <li>{{ text }}</li>
+        }
+      </ol>
+    </div>
+    <ul class="mt-4">
+      @for (point of a().split.points; track $index) {
+        <li>{{ point }}</li>
+      }
+    </ul>
+  </section>
+
+  <!-- 3. Word marks -->
+  <section id="words" class="scroll-mt-6">
+    <h2>{{ a().words.h2 }}</h2>
+    <p>{{ a().words.intro }}</p>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <fieldset class="flex flex-wrap items-center gap-2 text-sm">
+        <legend class="sr-only">{{ a().words.mode }}</legend>
+        <span class="text-slate-600" aria-hidden="true">{{ a().words.mode }}:</span>
+        @for (m of modes; track m) {
+          <button
+            type="button"
+            (click)="setMode(m)"
+            [attr.aria-pressed]="mode() === m"
+            class="rounded-full border px-3 py-1"
+            [class]="
+              mode() === m
+                ? 'border-brand-700 bg-brand-50 font-bold text-brand-800'
+                : 'border-slate-300 text-slate-700 hover:border-brand-500'
+            "
+          >
+            {{ a().words.modes[m] }}
+          </button>
+        }
+      </fieldset>
+
+      <p class="mt-4 mb-0! text-2xl! leading-[2.6]! text-slate-900!" dir="rtl" lang="fa">
+        @for (w of words(); track $index; let i = $index) {
+          @if (w.marked) {
+            <button
+              type="button"
+              (click)="selected.set(i)"
+              [attr.aria-pressed]="selected() === i"
+              class="rounded px-0.5 underline decoration-wavy decoration-2 underline-offset-8 hover:bg-slate-100"
+              [class]="reasonClass[w.reason!] + (selected() === i ? ' bg-brand-50' : '')"
+            >
+              {{ w.text }}
+            </button>
+          } @else {
+            <span class="px-0.5">{{ w.text }}</span>
+          }
+          {{ ' ' }}
+        }
+      </p>
+
+      <div class="mt-3 min-h-28 rounded-xl bg-slate-50 p-4" aria-live="polite">
+        @if (picked(); as w) {
+          <p class="mb-1! font-bold text-slate-900!">
+            {{ a().words.reasons[w.reason!].name }}
+          </p>
+          <p class="mb-3! text-sm!">{{ a().words.reasons[w.reason!].text }}</p>
+          <div class="flex flex-wrap items-center gap-2 text-sm">
+            <span class="text-slate-500">{{ a().words.best }}:</span>
+            <span
+              class="rounded-lg bg-emerald-100 px-2 py-0.5 text-lg font-bold text-emerald-900"
+              lang="fa"
+              >{{ w.best }}</span
+            >
+            @if (w.others.length) {
+              <span class="ms-3 text-slate-500">{{ a().words.others }}:</span>
+              @for (o of w.others; track o) {
+                <span class="rounded-lg bg-white px-2 py-0.5 text-lg text-slate-800" lang="fa">{{
+                  o
+                }}</span>
+              }
+            }
+          </div>
+        } @else {
+          <p class="mb-0! text-sm! text-slate-500!">{{ a().words.pick }}</p>
+        }
+      </div>
+      <p class="mt-3 mb-0! text-xs! text-slate-500!">{{ a().words.illustrative }}</p>
+    </div>
+  </section>
+
+  <!-- 4. Learning -->
+  <section id="learning" class="scroll-mt-6">
+    <h2>{{ a().learning.h2 }}</h2>
+    <ol>
+      @for (item of a().learning.items; track $index) {
+        <li>{{ item }}</li>
+      }
+    </ol>
+  </section>
+
+  <p class="mt-10 rounded-xl border border-slate-200 bg-white p-4">{{ a().more.text }}</p>
+  <p class="flex flex-wrap gap-3">
+    <a [href]="links.negar" class="btn-primary bg-emerald-700! hover:bg-emerald-800!"
+      >{{ a().more.negar }} ↗</a
+    >
+    <a [routerLink]="prefix() + 'how'" class="btn-secondary">{{ t().nav.how }}</a>
+  </p>
+</article>
