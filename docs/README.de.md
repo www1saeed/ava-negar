@@ -36,7 +36,7 @@ src/app/
 │  │  └─ text-normalizer.ts         TextNormalizer, NegarOptions
 │  └─ di/                InjectionTokens + provideAvaNegar({ asr })
 ├─ infrastructure/
-│  ├─ negar/             NegarNormalizerAdapter, Virastar-Regeln, vendor/ (Negar-Orthografie, MIT)
+│  ├─ negar/             NegarNormalizerAdapter (auf Basis von @1irani/negar)
 │  ├─ asr/               Modellkatalog, Engines und Modellverwaltung (nativ + Mock)
 │  └─ platform/          Kopieren / Teilen, Audiodatei-Auswahl, Einstellungsspeicher
 ├─ features/transcriber/ Hauptscreen: Store (Signals) + Komponente
@@ -65,10 +65,10 @@ Mikrofon (16 kHz, mono, PCM16) → SpeechToTextEngine → Rohtext → NegarNorma
 6. ZWNJ-Bereinigung (Negar) – entfernt Halbleerzeichen nach nicht verbindenden Buchstaben
    (`دیوار‌ها` → `دیوارها`)
 
-Die Orthografie stammt aus Negar (`src/engine/orthography.ts`) und liegt unverändert in
-`infrastructure/negar/vendor/`, weil Negar noch nicht als Paket veröffentlicht ist
-([#12](https://github.com/www1saeed/ava-negar/issues/12)). Die Virastar-Regeln, die Negar nicht
-hat, stehen in `virastar-rules.ts`.
+Die Orthografie stammt aus Negars
+npm-Paket [`@1irani/negar`](https://github.com/www1saeed/negar/tree/main/packages/core) (MIT, ohne
+Abhängigkeiten), zusammen mit den Virastar-Regeln für Halbleerzeichen, Satzzeichen und Abstände.
+Der Adapter legt nur Reihenfolge und aktive Schritte fest.
 
 ## Setup
 
@@ -235,4 +235,4 @@ Dateiauswahl eine `blob:`-URL, die bisher nur die simulierte Erkennung verarbeit
 
 ## Lizenz
 
-MIT. `src/app/infrastructure/negar/vendor/` stammt aus Negar (MIT, siehe `vendor/LICENSE`).
+MIT. Die Textnormalisierung stammt aus [`@1irani/negar`](https://github.com/www1saeed/negar) (MIT).
