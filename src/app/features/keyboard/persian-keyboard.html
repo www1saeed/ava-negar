@@ -1,0 +1,101 @@
+<section
+  class="rounded-2xl border border-slate-200 bg-slate-100 p-2 select-none"
+  aria-label="صفحه‌کلید فارسی"
+  dir="ltr"
+>
+  <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 text-sm" dir="rtl">
+    <label class="flex cursor-pointer items-center gap-2">
+      <input
+        type="checkbox"
+        class="size-4 accent-brand-700"
+        [checked]="settings.physicalPersian()"
+        (change)="settings.setPhysicalPersian($any($event.target).checked)"
+      />
+      صفحه‌کلید رایانه هم فارسی بنویسد
+    </label>
+    <button
+      type="button"
+      class="rounded-lg px-2 py-1 text-slate-600 hover:bg-slate-200"
+      (mousedown)="keepFocus($event)"
+      (click)="settings.setKeyboardVisible(false)"
+    >
+      بستن صفحه‌کلید
+    </button>
+  </div>
+
+  @for (row of rows(); track $index) {
+    <div class="mb-1 flex justify-center gap-1" [style.padding-inline-start.rem]="$index * 0.75">
+      @for (key of row; track key.code) {
+        <button
+          type="button"
+          class="kbd-key"
+          [attr.aria-label]="key.name"
+          (mousedown)="keepFocus($event)"
+          (click)="type(key.char)"
+        >
+          {{ key.label }}
+        </button>
+      }
+    </div>
+  }
+
+  <div class="flex justify-center gap-1">
+    <button
+      type="button"
+      class="kbd-key px-3"
+      [class.bg-brand-100]="shift()"
+      [attr.aria-pressed]="shift()"
+      aria-label="شیفت"
+      (mousedown)="keepFocus($event)"
+      (click)="shift.set(!shift())"
+    >
+      ⇧
+    </button>
+    <button
+      type="button"
+      class="kbd-key px-3"
+      [attr.aria-pressed]="latinDigits()"
+      [attr.aria-label]="latinDigits() ? 'ارقام فارسی' : 'ارقام لاتین'"
+      (mousedown)="keepFocus($event)"
+      (click)="latinDigits.set(!latinDigits())"
+    >
+      {{ latinDigits() ? '۱۲۳' : '123' }}
+    </button>
+    <button
+      type="button"
+      class="kbd-key bg-amber-100 px-4 font-bold text-amber-900"
+      aria-label="نیم‌فاصله"
+      (mousedown)="keepFocus($event)"
+      (click)="type(zwnj)"
+    >
+      نیم‌فاصله
+    </button>
+    <button
+      type="button"
+      class="kbd-key flex-1"
+      aria-label="فاصله"
+      (mousedown)="keepFocus($event)"
+      (click)="type(' ')"
+    >
+      ␣
+    </button>
+    <button
+      type="button"
+      class="kbd-key px-3"
+      aria-label="خط تازه"
+      (mousedown)="keepFocus($event)"
+      (click)="type('\n')"
+    >
+      ↵
+    </button>
+    <button
+      type="button"
+      class="kbd-key px-3"
+      aria-label="پاک کردن نویسهٔ پیشین"
+      (mousedown)="keepFocus($event)"
+      (click)="backspace()"
+    >
+      ⌫
+    </button>
+  </div>
+</section>

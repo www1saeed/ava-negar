@@ -22,6 +22,9 @@
   .btn-secondary {
     @apply min-h-12 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 text-sm shadow-sm active:bg-slate-100 disabled:opacity-40;
   }
+  .kbd-key {
+    @apply inline-flex min-h-11 min-w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg shadow-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand-600 active:bg-brand-50;
+  }
   .diff-added {
     @apply rounded bg-emerald-100 px-0.5 text-emerald-900;
   }

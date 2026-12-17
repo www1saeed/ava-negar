@@ -99,6 +99,15 @@ export const EN: SiteContent = {
           ],
         },
         {
+          title: 'Typing Persian',
+          list: [
+            'Computer: “Persian keyboard” below the editor opens an on-screen keyboard with the standard Persian layout (ISIRI 9147), including a half-space key and Persian or Latin digits.',
+            'Tick “Computer keyboard types Persian too” to type Persian on any keyboard layout; Shift+Space gives a half-space. Shortcuts such as Ctrl+C keep working.',
+            'Phone and Android app: while you edit, a slim bar above the system keyboard offers the half-space, « » ؟ ، ؛ ـ and converts digits between Persian and Latin.',
+            'Every key types at the cursor and replaces a selection; undo works as usual.',
+          ],
+        },
+        {
           title: 'Install on Android',
           steps: [
             'Download the latest APK from the download page.',

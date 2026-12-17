@@ -197,6 +197,24 @@ models.
 
 Model files (`*.onnx`, `*.bin`, `*.gguf`) do not belong in the repository (`.gitignore`).
 
+## Persian input
+
+Correcting a transcript needs Persian letters, the half-space (ZWNJ), Persian digits and punctuation.
+`src/app/features/keyboard` gives each device the right tool:
+
+| Where                      | What                                                                          |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| browser on a desktop       | on-screen keyboard (ISIRI 9147); optionally the physical keyboard as Persian  |
+| phone, tablet, Android app | slim bar above the system keyboard: half-space, « » ؟ ، ؛ ـ, digit conversion |
+
+- A coarse pointer (`(pointer: coarse)`) or the native app selects the bar; Gboard and other system
+  keyboards already handle Persian letters well, so there is no full keyboard there.
+- Keys type through the browser's own editing command (`insertText`), so the cursor, the selection
+  and undo behave as with a real keyboard, and the editor keeps the focus (the system keyboard stays
+  open). The physical keyboard maps `KeyboardEvent.code`, so it works with any system layout;
+  shortcuts with Ctrl, Alt or Meta pass through.
+- The switches are remembered (Capacitor Preferences).
+
 ## Web app (PWA)
 
 The production build is an installable PWA ([#13](https://github.com/www1saeed/ava-negar/issues/13)):

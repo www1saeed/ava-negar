@@ -204,6 +204,24 @@ adb push model.int8.onnx tokens.txt /data/local/tmp/
 adb shell "run-as org.avanegar.app sh -c 'mkdir -p files/models/fa-shenava-koochik-v1.0-int8 && cp /data/local/tmp/model.int8.onnx /data/local/tmp/tokens.txt files/models/fa-shenava-koochik-v1.0-int8/'"
 ```
 
+## Persische Eingabe
+
+Zum Korrigieren braucht man persische Buchstaben, das Halbleerzeichen (ZWNJ), persische Ziffern und
+Satzzeichen. `src/app/features/keyboard` gibt jedem Gerät das passende Werkzeug:
+
+| Wo                         | Was                                                                                      |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| Browser am Desktop         | Bildschirmtastatur (ISIRI 9147); optional die echte Tastatur als Persisch                |
+| Handy, Tablet, Android-App | schmale Leiste über der System-Tastatur: Halbleerzeichen, « » ؟ ، ؛ ـ, Ziffern umwandeln |
+
+- Ein grober Zeiger (`(pointer: coarse)`) oder die native App wählt die Leiste; Gboard und andere
+  System-Tastaturen können persische Buchstaben schon gut, daher dort keine volle Tastatur.
+- Die Tasten schreiben über den Editierbefehl des Browsers (`insertText`): Cursor, Auswahl und
+  Rückgängig verhalten sich wie bei einer echten Tastatur, und der Editor behält den Fokus (die
+  System-Tastatur bleibt offen). Die echte Tastatur wird über `KeyboardEvent.code` abgebildet und
+  funktioniert so mit jedem Systemlayout; Kürzel mit Strg, Alt oder Meta bleiben unberührt.
+- Die Schalter werden gespeichert (Capacitor Preferences).
+
 ## Web-App (PWA)
 
 Der Produktions-Build ist eine installierbare PWA ([#13](https://github.com/www1saeed/ava-negar/issues/13)):

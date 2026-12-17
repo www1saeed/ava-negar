@@ -99,6 +99,15 @@ export const DE: SiteContent = {
           ],
         },
         {
+          title: 'Persisch tippen',
+          list: [
+            'Computer: „Persische Tastatur“ unter dem Editor öffnet eine Bildschirmtastatur mit dem persischen Standardlayout (ISIRI 9147), mit Halbleerzeichen-Taste und persischen oder lateinischen Ziffern.',
+            'Mit „Computertastatur schreibt auch Persisch“ tippt jede Tastatur Persisch; Umschalt+Leertaste gibt ein Halbleerzeichen. Tastenkürzel wie Strg+C funktionieren weiter.',
+            'Handy und Android-App: Beim Bearbeiten bietet eine schmale Leiste über der System-Tastatur Halbleerzeichen, « » ؟ ، ؛ ـ und wandelt Ziffern zwischen Persisch und Lateinisch um.',
+            'Jede Taste schreibt an der Cursorposition und ersetzt eine Auswahl; Rückgängig funktioniert wie gewohnt.',
+          ],
+        },
+        {
           title: 'Auf Android installieren',
           steps: [
             'Die neueste APK auf der Download-Seite laden.',

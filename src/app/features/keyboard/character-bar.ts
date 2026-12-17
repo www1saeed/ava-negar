@@ -1,0 +1,62 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { toggleDigits, ZWNJ } from './persian-layout';
+import { transformSelection, typeInto } from './text-editing';
+
+/**
+ * One row of characters that phone keyboards hide or make awkward, shown above the system keyboard
+ * while the editor has the focus. Tapping a key keeps the system keyboard open.
+ */
+@Component({
+  selector: 'app-character-bar',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div
+      class="sticky bottom-[env(safe-area-inset-bottom)] z-10 flex gap-1 overflow-x-auto [scrollbar-width:none] rounded-xl border border-slate-200 bg-white/95 p-1 shadow-md backdrop-blur"
+      role="toolbar"
+      aria-label="نویسه‌های فارسی"
+    >
+      @for (key of keys; track key.char) {
+        <button
+          type="button"
+          class="kbd-key min-w-10 shrink-0"
+          [class]="key.char === zwnj ? 'bg-amber-100 px-3 font-bold text-amber-900' : ''"
+          [attr.aria-label]="key.name"
+          (mousedown)="$event.preventDefault()"
+          (click)="type(key.char)"
+        >
+          {{ key.label }}
+        </button>
+      }
+      <button
+        type="button"
+        class="kbd-key shrink-0 px-3"
+        aria-label="تبدیل ارقام فارسی و لاتین در متن برگزیده"
+        (mousedown)="$event.preventDefault()"
+        (click)="toggleDigits()"
+      >
+        ۱۲۳⇄123
+      </button>
+    </div>
+  `,
+})
+export class CharacterBar {
+  readonly target = input.required<HTMLTextAreaElement>();
+  protected readonly zwnj = ZWNJ;
+  protected readonly keys = [
+    { char: ZWNJ, label: 'نیم‌فاصله', name: 'نیم‌فاصله' },
+    { char: '«', label: '«', name: 'گیومهٔ باز' },
+    { char: '»', label: '»', name: 'گیومهٔ بسته' },
+    { char: '؟', label: '؟', name: 'نشانهٔ پرسش' },
+    { char: '،', label: '،', name: 'ویرگول' },
+    { char: '؛', label: '؛', name: 'نقطه‌ویرگول' },
+    { char: 'ـ', label: 'ـ', name: 'کشیده' },
+  ] as const;
+
+  protected type(char: string) {
+    typeInto(this.target(), char);
+  }
+
+  protected toggleDigits() {
+    transformSelection(this.target(), toggleDigits);
+  }
+}
