@@ -297,7 +297,7 @@ export const DE: SiteContent = {
         {
           title: 'Mikrofon und Audiodateien',
           paragraphs: [
-            'Das Mikrofon wird nur während einer Aufnahme genutzt. Der Ton bleibt im Arbeitsspeicher des Geräts, wird dort in Text umgewandelt und danach verworfen; er wird nicht gespeichert. Audiodateien, die du umwandelst, werden auf dem Gerät gelesen und nicht hochgeladen.',
+            'Das Mikrofon wird nur während einer Aufnahme genutzt. Der Ton wird auf dem Gerät in Text umgewandelt und verlässt es nie. Im Browser bleibt er im Arbeitsspeicher und wird danach verworfen. Die Android-App schreibt die Aufnahme während der Umwandlung in ihren privaten Cache und löscht sie danach; schlägt die Umwandlung fehl, bleibt sie dort bis zur nächsten Aufnahme oder bis der Cache der App geleert wird. Audiodateien, die du umwandelst, werden auf dem Gerät gelesen und nicht hochgeladen.',
           ],
         },
         {
@@ -321,7 +321,7 @@ export const DE: SiteContent = {
         {
           title: 'Browser-Add-on',
           paragraphs: [
-            'Das Add-on fügt Textfeldern eine Mikrofon-Taste hinzu und setzt den erkannten Text in das Feld ein, in dem du schreibst. Es liest, speichert oder sendet keine Inhalte von Websites. Berechtigungen: „storage“ für deine Einstellungen, „offscreen“ (Chrome/Edge) für die Aufnahme im Hintergrund und ein Inhaltsskript auf Webseiten für die Feld-Taste. Das Add-on erklärt, dass es keine Daten sammelt.',
+            'Das Add-on fügt Textfeldern eine Mikrofon-Taste hinzu und setzt den erkannten Text in das Feld ein, in dem du schreibst. Um zu entscheiden, ob vor dem neuen Text ein Leerzeichen nötig ist, liest es den Text dieses Feldes um den Cursor, nur auf deinem Gerät; es speichert oder sendet ihn nicht, ebenso wenig andere Inhalte von Websites. Berechtigungen: „storage“ für deine Einstellungen, „offscreen“ (Chrome/Edge) für die Aufnahme im Hintergrund und ein Inhaltsskript auf Webseiten für die Feld-Taste. Das Add-on erklärt, dass es keine Daten sammelt.',
           ],
         },
         {

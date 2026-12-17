@@ -131,8 +131,11 @@ export class AlgorithmPage {
       const colloquial = word.reason === 'colloquial';
       const marked = !!word.reason && !(colloquial && this.mode() === 'keep');
       const spokenFirst = colloquial && this.mode() === 'offer';
+      // Prefer written: the app writes the written form into the text, the spoken one stays an option.
+      const written = colloquial && this.mode() === 'replace';
       return {
         ...word,
+        shown: written ? (word.best ?? word.text) : word.text,
         marked,
         best: spokenFirst ? word.text : (word.best ?? word.text),
         others: spokenFirst ? [word.best ?? ''] : colloquial ? [word.text] : (word.others ?? []),

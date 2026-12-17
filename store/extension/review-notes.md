@@ -8,7 +8,7 @@ Dictate Persian speech into text fields on web pages, with speech recognition ru
 
 - **storage:** Saves the user's settings (Negar cleanup on/off, field button on/off, chosen speech model) and the current dictation state, locally.
 - **offscreen:** The service worker cannot use the microphone or WebAssembly workers. An offscreen document (reason USER_MEDIA, WORKERS) records the microphone and runs the speech recognizer while a dictation is running.
-- **Content script on all URLs (`<all_urls>`):** Shows the microphone button next to the focused text field and inserts the recognized text at the cursor. It works on whatever site the user types on, so it cannot be limited to a list of sites. The script does not read, store or transmit page content; it only writes the recognized text into the field the user is typing in.
+- **Content script on all URLs (`<all_urls>`):** Shows the microphone button next to the focused text field and inserts the recognized text at the cursor. It works on whatever site the user types on, so it cannot be limited to a list of sites. To decide whether a space is needed before the inserted text, the script reads the focused field's text and selection around the cursor, locally. It does not store or transmit that content or any other page content; it only writes the recognized text into the field the user is typing in.
 - **Remote code:** No. All code, including the WebAssembly speech recognizer (sherpa-onnx), is in the package. `'wasm-unsafe-eval'` in the CSP is needed to instantiate that WebAssembly module.
 
 ## Data usage (Chrome Web Store "Privacy practices")

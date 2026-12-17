@@ -37,7 +37,8 @@ class OfflineAsrPlugin : Plugin() {
         const val DEFAULT_THREADS = 2
     }
 
-    private val recorder by lazy { Pcm16Recorder(AudioDecoder.TARGET_RATE, File(context.cacheDir, "recordings")) }
+    private val recordings by lazy { File(context.cacheDir, "recordings") }
+    private val recorder by lazy { Pcm16Recorder(AudioDecoder.TARGET_RATE, recordings) }
     private val modelsRoot by lazy { File(context.filesDir, "models").apply { mkdirs() } }
     private val engine by lazy { SherpaEngine(modelsRoot) }
 
@@ -244,6 +245,8 @@ class OfflineAsrPlugin : Plugin() {
                 // Decoding and inference are interleaved window by window (bounded memory).
                 val result = engine.transcribeStream(spec, threads) { sink -> AudioDecoder.decode(context, source, sink) }
                 if (result.audioSamples == 0L) return@execute call.reject("The audio file contains no sound", "AUDIO_EMPTY")
+                // Our own recording is not kept once it is text (a file the user picked is theirs).
+                if (!isUri) File(source).takeIf { it.parentFile?.canonicalFile == recordings.canonicalFile }?.delete()
                 call.resolve(JSObject().apply {
                     put("text", result.text)
                     put("elapsedMs", (System.nanoTime() - started) / 1_000_000)

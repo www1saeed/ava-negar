@@ -82,9 +82,15 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p out
-          (cd dist/extension/chrome && zip -qr "$GITHUB_WORKSPACE/out/ava-negar-extension-chrome-$APP_VERSION_NAME.zip" .)
-          (cd dist/extension/firefox && zip -qr "$GITHUB_WORKSPACE/out/ava-negar-extension-firefox-$APP_VERSION_NAME.zip" .)
+          # Add-on stores need a higher version for every upload, and 0.2.0-rc.1 and 0.2.0 both
+          # become 0.2.0 in the manifest: the add-on packages are attached to stable releases only.
+          if [[ -z "$PRERELEASE" ]]; then
+            (cd dist/extension/chrome && zip -qr "$GITHUB_WORKSPACE/out/ava-negar-extension-chrome-$APP_VERSION_NAME.zip" .)
+            (cd dist/extension/firefox && zip -qr "$GITHUB_WORKSPACE/out/ava-negar-extension-firefox-$APP_VERSION_NAME.zip" .)
+          fi
+          # The source as built: the tagged commit with package.json carrying the tag's version.
           git archive --format=zip -o "out/ava-negar-source-$APP_VERSION_NAME.zip" HEAD
+          zip -q "out/ava-negar-source-$APP_VERSION_NAME.zip" package.json
           cp android/app/build/outputs/apk/release/app-release.apk "out/ava-negar-$APP_VERSION_NAME.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "out/ava-negar-$APP_VERSION_NAME.aab"
           (cd out && sha256sum * > SHA256SUMS.txt)

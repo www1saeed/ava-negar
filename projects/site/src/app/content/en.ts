@@ -297,7 +297,7 @@ export const EN: SiteContent = {
         {
           title: 'Microphone and audio files',
           paragraphs: [
-            'The microphone is used only while you record. The audio stays in the device’s memory, is turned into text on the device and is then discarded; it is not stored. Audio files you convert are read on the device and are not uploaded.',
+            'The microphone is used only while you record. The audio is turned into text on the device and never leaves it. In the browser it stays in memory and is then discarded. The Android app writes the recording to its private cache while it is turned into text and deletes it afterwards; if that fails, it stays there until the next recording or until the app’s cache is cleared. Audio files you convert are read on the device and are not uploaded.',
           ],
         },
         {
@@ -321,7 +321,7 @@ export const EN: SiteContent = {
         {
           title: 'Browser add-on',
           paragraphs: [
-            'The add-on adds a microphone button to text fields and inserts the recognized text into the field you are typing in. It does not read, store or send the content of websites. Permissions: “storage” for your settings, “offscreen” (Chrome/Edge) to record in the background, and a content script on web pages for the field button. The add-on declares that it collects no data.',
+            'The add-on adds a microphone button to text fields and inserts the recognized text into the field you are typing in. To decide whether a space is needed before the new text, it reads the text of that field around the cursor, on your device only; it does not store or send it, nor any other content of websites. Permissions: “storage” for your settings, “offscreen” (Chrome/Edge) to record in the background, and a content script on web pages for the field button. The add-on declares that it collects no data.',
           ],
         },
         {

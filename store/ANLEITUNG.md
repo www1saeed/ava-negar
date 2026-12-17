@@ -60,6 +60,9 @@ Google Play verwaltet den eigentlichen Signaturschlüssel der App („Play App S
    - `ava-negar-extension-chrome-0.1.0.zip`: für Chrome und Edge
    - `ava-negar-extension-firefox-0.1.0.zip`: für Firefox
    - `ava-negar-source-0.1.0.zip`: Quellcode für die Firefox-Prüfung
+
+   Die beiden Add-on-ZIPs gibt es nur bei stabilen Tags (`v0.1.0`), nicht bei Vorabversionen (`v0.1.0-rc.1`): Im Add-on steht für beide dieselbe Version 0.1.0, und die Stores verlangen bei jedem Upload eine höhere.
+
 3. Mir danach Bescheid geben: Ich stelle auf der Website den APK-Link scharf (`APK_RELEASED = true`).
 
 > **Wichtig:** Die Paket-ID `org.avanegar.app` ist nach dem ersten Upload zu Google Play **endgültig**. Wenn du eine andere willst (z. B. `com.irani1.avanegar`), muss das vorher geändert werden.
@@ -119,7 +122,10 @@ Weiter auf der Seite:
 ### 1.5 Geschlossener Test (Pflicht für neue Konten)
 
 1. „Testen → Geschlossene Tests“ → Track „Closed testing“ → **Tester**: eine E-Mail-Liste mit mindestens 12 Google-Konten anlegen.
-2. „Neuen Release erstellen“ → das **AAB** aus dem GitHub-Release hochladen. Play App Signing bestätigen (Google erzeugt den App-Signaturschlüssel).
+2. „Neuen Release erstellen“ → beim App-Signaturschlüssel **nicht** den von Google erzeugten nehmen, sondern „App-Signaturschlüssel ändern“ → **„Aus Java-Keystore exportieren und hochladen“** und dem Assistenten (PEPK-Tool) mit derselben `release.jks` folgen, mit der die CI signiert. Dann das **AAB** aus dem GitHub-Release hochladen.
+
+   > **Warum:** Die APK im GitHub-Release ist mit diesem Schlüssel signiert, und die App weist auf neue GitHub-Versionen hin. Signiert Google die Play-Version mit einem eigenen Schlüssel, lässt Android die eine nicht über die andere installieren (gleiche Paket-ID, anderer Signaturschlüssel). Mit demselben Schlüssel bleiben beide Wege austauschbar. Das lässt sich nach dem ersten Upload nicht mehr ändern.
+
 3. Versionshinweise (Beispiel fa/en/de):
    - `<fa-IR>نخستین نسخهٔ آزمایشی آوا نگار.</fa-IR>`
    - `<en-US>First test release of AVA Negar.</en-US>`
