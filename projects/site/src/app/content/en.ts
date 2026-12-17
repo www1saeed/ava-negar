@@ -230,5 +230,7 @@ export const EN: SiteContent = {
     sisterText: 'Pinglish → Persian converter',
     source: 'Source code',
     license: 'No ads, no tracking.',
+    madeBy: 'Made by',
+    author: 'Saeed Hatami',
   },
 };
