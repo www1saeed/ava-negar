@@ -10,6 +10,7 @@ import { CapacitorSpeechModelManager } from '../../infrastructure/asr/capacitor-
 import { MockSpeechModelManager } from '../../infrastructure/asr/mock-speech-model-manager';
 import { MockSpeechToTextAdapter } from '../../infrastructure/asr/mock-speech-to-text.adapter';
 import { OpfsSpeechModelManager } from '../../infrastructure/asr/opfs-speech-model-manager';
+import { WasmSherpaOnnxAdapter } from '../../infrastructure/asr/wasm-sherpa-onnx.adapter';
 import { CapacitorAudioFilePicker } from '../../infrastructure/platform/capacitor-audio-file-picker';
 import { NegarNormalizerAdapter } from '../../infrastructure/negar/negar-normalizer.adapter';
 import { capacitorPreferences } from '../../infrastructure/platform/key-value-store';
@@ -23,8 +24,8 @@ import {
 /**
  * - `mock`: simulated engine and simulated model storage (tests, UI work)
  * - `native`: capacitor-offline-asr plugin
- * - `auto`: native on Android/iOS; in the browser real model storage in OPFS (simulated
- *   storage where OPFS is missing) with the simulated engine until the WASM engine lands
+ * - `auto`: native on Android/iOS; in the browser sherpa-onnx as WebAssembly with the models
+ *   in OPFS (the simulated engine and storage where the browser lacks OPFS or workers)
  */
 export type AsrEngineChoice = 'mock' | 'native' | 'auto';
 
@@ -34,7 +35,7 @@ export function provideAvaNegar(options: { asr: AsrEngineChoice }): EnvironmentP
   // One model manager per app; the engine always uses the model chosen in it.
   const models = native
     ? new CapacitorSpeechModelManager(OfflineAsr, capacitorPreferences)
-    : options.asr === 'auto' && OpfsSpeechModelManager.isSupported()
+    : options.asr === 'auto' && browserEngineSupported()
       ? new OpfsSpeechModelManager({ prefs: capacitorPreferences })
       : new MockSpeechModelManager({ prefs: capacitorPreferences });
   return makeEnvironmentProviders([
@@ -49,7 +50,18 @@ export function provideAvaNegar(options: { asr: AsrEngineChoice }): EnvironmentP
       useFactory: () =>
         models instanceof CapacitorSpeechModelManager
           ? new CapacitorSherpaOnnxAdapter(OfflineAsr, () => models.activeSpec())
-          : new MockSpeechToTextAdapter({ models }),
+          : models instanceof OpfsSpeechModelManager
+            ? new WasmSherpaOnnxAdapter(models)
+            : new MockSpeechToTextAdapter({ models }),
     },
   ]);
+}
+
+/** OPFS for the models, a worker and WebAssembly for the engine. */
+function browserEngineSupported(): boolean {
+  return (
+    OpfsSpeechModelManager.isSupported() &&
+    typeof Worker === 'function' &&
+    typeof WebAssembly === 'object'
+  );
 }

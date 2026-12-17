@@ -1,0 +1,122 @@
+import { downmix, splitAtPauses, startMicrophoneCapture } from './pcm-audio';
+
+const RATE = 100; // tiny sample rate keeps the arrays small
+
+/** Loud audio with silent gaps at the given seconds. */
+function speech(seconds: number, pausesAt: readonly number[] = []): Float32Array {
+  const samples = new Float32Array(seconds * RATE).fill(0.5);
+  for (const at of pausesAt) samples.fill(0, at * RATE, at * RATE + 10);
+  return samples;
+}
+
+const options = { sampleRate: RATE, maxSeconds: 30, searchSeconds: 5, windowMs: 100 };
+
+describe('splitAtPauses', () => {
+  it('keeps short audio in one piece', () => {
+    const pieces = splitAtPauses(speech(12), options);
+    expect(pieces.map((p) => p.length)).toEqual([12 * RATE]);
+  });
+
+  it('returns nothing for empty audio', () => {
+    expect(splitAtPauses(new Float32Array(0), options)).toEqual([]);
+  });
+
+  it('cuts long audio in the pause before the limit', () => {
+    const pieces = splitAtPauses(speech(70, [27, 55]), options);
+    expect(pieces.length).toBe(3);
+    // Each cut lands inside a silent gap, so the piece ends on silence.
+    expect(pieces[0].length).toBeGreaterThanOrEqual(27 * RATE);
+    expect(pieces[0].length).toBeLessThanOrEqual(27 * RATE + 10);
+    expect(pieces[0].at(-1)).toBe(0);
+    for (const piece of pieces) expect(piece.length).toBeLessThanOrEqual(30 * RATE);
+  });
+
+  it('cuts at the limit when there is no pause, and loses no samples', () => {
+    const audio = speech(65);
+    const pieces = splitAtPauses(audio, options);
+    expect(pieces.every((p) => p.length <= 30 * RATE)).toBe(true);
+    expect(pieces.reduce((n, p) => n + p.length, 0)).toBe(audio.length);
+  });
+
+  it('returns copies that can be transferred on their own', () => {
+    const audio = speech(40);
+    const pieces = splitAtPauses(audio, options);
+    for (const piece of pieces) expect(piece.buffer).not.toBe(audio.buffer);
+  });
+});
+
+describe('downmix', () => {
+  it('averages the channels', () => {
+    const left = Float32Array.of(1, 0, -1);
+    const right = Float32Array.of(0, 0, 1);
+    const mono = downmix({ numberOfChannels: 2, getChannelData: (c) => (c === 0 ? left : right) });
+    expect([...mono]).toEqual([0.5, 0, 0]);
+  });
+
+  it('returns mono audio as it is, without a copy', () => {
+    const only = Float32Array.of(0.1, 0.2);
+    expect(downmix({ numberOfChannels: 1, getChannelData: () => only })).toBe(only);
+  });
+});
+
+describe('startMicrophoneCapture', () => {
+  /** A fake microphone stream and MediaRecorder, as jsdom has neither. */
+  function fakeDevices(options: { startThrows?: boolean } = {}) {
+    const track = { stop: vi.fn() };
+    const stream = { getTracks: () => [track] };
+    const listeners: Record<string, ((e: unknown) => void)[]> = {};
+    const recorder = {
+      state: 'inactive',
+      mimeType: 'audio/webm',
+      addEventListener: (type: string, l: (e: unknown) => void) => {
+        (listeners[type] ??= []).push(l);
+      },
+      start: vi.fn(() => {
+        if (options.startThrows) throw new DOMException('busy', 'NotSupportedError');
+        recorder.state = 'recording';
+      }),
+      stop: vi.fn(() => {
+        recorder.state = 'inactive';
+        listeners['dataavailable']?.forEach((l) => l({ data: new Blob(['abc']) }));
+        listeners['stop']?.forEach((l) => l({}));
+      }),
+      emit: (type: string, e: unknown) => listeners[type]?.forEach((l) => l(e)),
+    };
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: vi.fn(async () => stream) },
+    });
+    vi.stubGlobal(
+      'MediaRecorder',
+      vi.fn(function () {
+        return recorder;
+      }),
+    );
+    return { track, recorder };
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('records and frees the microphone on stop', async () => {
+    const { track } = fakeDevices();
+    const capture = await startMicrophoneCapture();
+    const { bytes } = await capture.stop();
+    expect(bytes.byteLength).toBe(3);
+    expect(track.stop).toHaveBeenCalled();
+  });
+
+  it('frees the microphone when the recorder cannot start', async () => {
+    const { track } = fakeDevices({ startThrows: true });
+    await expect(startMicrophoneCapture()).rejects.toThrow('busy');
+    expect(track.stop).toHaveBeenCalled();
+  });
+
+  it('frees the microphone on a recorder error and reports it on stop', async () => {
+    const { track, recorder } = fakeDevices();
+    const capture = await startMicrophoneCapture();
+    recorder.state = 'inactive';
+    recorder.emit('error', { error: new Error('device lost') });
+    expect(track.stop).toHaveBeenCalled();
+    await expect(capture.stop()).rejects.toThrow('device lost');
+  });
+});

@@ -31,6 +31,14 @@
       }
     },
     {
+      "name": "engine",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/asr/*.js", "/sherpa-onnx/*.js", "/sherpa-onnx/*.wasm"]
+      }
+    },
+    {
       "name": "assets",
       "installMode": "lazy",
       "updateMode": "prefetch",
