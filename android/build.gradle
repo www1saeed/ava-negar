@@ -21,6 +21,13 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // sherpa-onnx (via plugins/capacitor-offline-asr) is published on JitPack only. It must be
+        // declared here too: the app module resolves the plugin's transitive dependencies with
+        // its own repositories. Limited to that group so nothing else comes from JitPack.
+        maven {
+            url = 'https://jitpack.io'
+            content { includeGroup 'com.github.k2-fsa.sherpa-onnx' }
+        }
     }
 }
 

@@ -7,14 +7,21 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Release signing and version come from the environment (CI) or ~/.gradle/gradle.properties,
+// never from the repository. Without a keystore the release build is simply left unsigned.
+def env = { String name -> System.getenv(name) ?: (project.findProperty(name) as String) }
+def keystorePath = env('ANDROID_KEYSTORE_PATH')
+def appVersionName = env('APP_VERSION_NAME') ?: '0.1.0-dev'
+def appVersionCode = (env('APP_VERSION_CODE') ?: '1') as Integer
+
 android {
     namespace = "org.avanegar.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "org.avanegar.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // sherpa-onnx ships native libs for 4 ABIs (~37 MB each); x86 (32-bit emulators) is dropped.
         ndk { abiFilters "arm64-v8a", "armeabi-v7a", "x86_64" }
@@ -24,8 +31,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword env('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias env('ANDROID_KEY_ALIAS')
+                keyPassword env('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keystorePath) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

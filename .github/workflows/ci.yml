@@ -1,0 +1,69 @@
+name: CI
+
+# pull_request tests the merge result with the base branch, for internal PRs and forks alike.
+# push only covers main (the merged state); other branches get checked through their PR
+# or manually via workflow_dispatch, so a PR never runs twice.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web – lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-dist
+          path: dist/ava/browser
+          retention-days: 7
+
+  android:
+    name: Android – debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v4
+      # No explicit sdkmanager step: AGP downloads the compileSdk platform and build tools it
+      # needs (setup-android has accepted the licenses), so package names never go stale.
+      - uses: gradle/actions/setup-gradle@v6
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Build debug APK (compiles the Kotlin plugin)
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ava-negar-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
