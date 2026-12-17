@@ -58,10 +58,10 @@ class SherpaEngine(private val modelsRoot: File) {
      * Transcribes a stream of 16 kHz mono samples. [feed] pushes the samples into the given
      * sink (e.g. `AudioDecoder.decode(...)`) and returns how many it delivered.
      *
-     * Samples are collected into one window of [CHUNK_SECONDS] and decoded whenever it is full,
-     * so memory stays at one window however long the audio is. Whisper only sees 30 s per
-     * decode anyway, and long CTC inputs would need a lot of memory.
-     * TODO: cut at pauses (sherpa-onnx VAD) instead of fixed lengths, so no word is split.
+     * Samples are collected into one window of [CHUNK_SECONDS]; when it is full, it is cut at the
+     * end of a sentence ([PauseSplitter]) and the rest starts the next piece. Memory stays at one
+     * window however long the audio is. Whisper only sees 30 s per decode anyway, and long CTC
+     * inputs would need a lot of memory.
      */
     fun transcribeStream(spec: ModelSpec, threads: Int, feed: (SampleSink) -> Long): Result {
         load(spec, threads)
@@ -70,19 +70,22 @@ class SherpaEngine(private val modelsRoot: File) {
         var filled = 0
         val parts = mutableListOf<String>()
 
-        fun decodeWindow() {
-            if (filled == 0) return
+        /** Recognizes the first [n] samples of the window and keeps the rest for the next piece. */
+        fun decodePiece(n: Int) {
+            if (n <= 0) return
             val stream = rec.createStream()
             try {
-                stream.acceptWaveform(if (filled == window.size) window else window.copyOf(filled), AudioDecoder.TARGET_RATE)
+                stream.acceptWaveform(window.copyOf(n), AudioDecoder.TARGET_RATE)
                 rec.decode(stream)
                 rec.getResult(stream).text.trim().takeIf { it.isNotEmpty() }?.let(parts::add)
             } finally {
                 stream.release()
             }
-            filled = 0
+            System.arraycopy(window, n, window, 0, filled - n)
+            filled -= n
         }
 
+        // A full window is cut at the end of a sentence (PauseSplitter); the rest starts the next.
         val total = feed(SampleSink { samples, count ->
             var offset = 0
             while (offset < count) {
@@ -90,10 +93,12 @@ class SherpaEngine(private val modelsRoot: File) {
                 System.arraycopy(samples, offset, window, filled, n)
                 filled += n
                 offset += n
-                if (filled == window.size) decodeWindow()
+                if (filled == window.size) {
+                    decodePiece(PauseSplitter.findSentenceEnd(window, filled, AudioDecoder.TARGET_RATE))
+                }
             }
         })
-        decodeWindow()
+        decodePiece(filled)
         return Result(parts.joinToString(" "), total)
     }
 

@@ -1,16 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { WORD_SUGGESTER } from '../../core/di/tokens';
-import { APP_PREFS } from '../../core/settings/app-settings';
+import { APP_PREFS, AppSettings } from '../../core/settings/app-settings';
 import { NegarWordSuggesterAdapter } from '../../infrastructure/negar/negar-word-suggester.adapter';
 import { memoryStore } from '../../infrastructure/platform/key-value-store';
 import { neighbours, SuggestionsStore } from '../suggestions/suggestions.store';
 import { LEARNED_PREFS, LearnedCorrections, STORAGE_KEY } from './learned-corrections';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-// One adapter for all tests, its word list loaded once up front: the short waits below then only
-// cover the suggestion run, never the first load of the list.
+// One adapter for all tests, its word list loaded once up front.
 const suggester = new NegarWordSuggesterAdapter();
 beforeAll(() => suggester.suggest('سلام'));
+afterEach(() => vi.restoreAllMocks());
+
+/** Waits until the store offers the word at this offset of the text: its suggestions are in. */
+const offered = (store: SuggestionsStore, text: string, offset: number) =>
+  vi.waitFor(() => expect(store.at(text, offset)).not.toBeNull());
 
 function setup(prefs = memoryStore({}), app = memoryStore({})) {
   TestBed.configureTestingModule({
@@ -43,6 +47,62 @@ describe('LearnedCorrections', () => {
     expect(learned.size()).toBe(0);
     learned.learn('موزوع', 'موضوع');
     learned.remove(learned.list()[0]);
+    expect(learned.size()).toBe(0);
+  });
+
+  it('forgets all entries of a learning step, even when the clock ticks during it', () => {
+    let t = 1000;
+    vi.spyOn(Date, 'now').mockImplementation(() => t++);
+    const { learned } = setup();
+    learned.learn('سد', 'صد', { prev: 'و', next: 'تومان' });
+    expect(learned.size()).toBe(3);
+    learned.forget('سد', { prev: 'و', next: 'تومان' });
+    expect(learned.lookup('سد', 'و', 'تومان')).toBeUndefined();
+    expect(learned.size()).toBe(0);
+  });
+
+  it('keeps another learning step of the same correction from the same millisecond', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1000);
+    const { learned } = setup();
+    learned.learn('سد', 'صد', { prev: 'و', next: 'تومان' });
+    learned.learn('سد', 'صد', { prev: 'این', next: 'دلار' });
+    learned.forget('سد', { prev: 'و', next: 'تومان' });
+    expect(learned.lookup('سد', 'و', 'تومان')).toBeUndefined();
+    expect(learned.lookup('سد', 'این', 'دلار')).toBe('صد');
+    expect(learned.size()).toBe(3);
+  });
+
+  it('forgets a step stored by older versions with split times, nothing else', async () => {
+    const entry = (ctx: { prev?: string; next?: string }, updatedAt: number, value = 'صد') => ({
+      key: 'سد',
+      ...ctx,
+      value,
+      updatedAt,
+      hits: 1,
+    });
+    const stored = [
+      entry({ prev: 'و', next: 'تومان' }, 1000),
+      entry({ prev: 'و' }, 1001),
+      entry({ next: 'تومان' }, 1001),
+      entry({ prev: 'این', next: 'دلار' }, 2000),
+      entry({}, 3000, 'سدّ'),
+    ];
+    const prefs = memoryStore({ [STORAGE_KEY]: JSON.stringify({ version: 1, entries: stored }) });
+    const { learned } = setup(prefs);
+    await learned.ready;
+    learned.forget('سد', { prev: 'و', next: 'تومان' });
+    expect(learned.lookup('سد', 'و', 'تومان')).toBe('سدّ');
+    expect(learned.lookup('سد', 'این', 'دلار')).toBe('صد');
+    expect(learned.size()).toBe(2);
+  });
+
+  it('keeps the step of an entry through export and import', () => {
+    const { learned } = setup();
+    learned.learn('سد', 'صد', { prev: 'و', next: 'تومان' });
+    const json = learned.exportJSON();
+    learned.clear();
+    learned.importJSON(json);
+    learned.forget('سد', { prev: 'و', next: 'تومان' });
     expect(learned.size()).toBe(0);
   });
 
@@ -135,12 +195,11 @@ describe('learning in the editor', () => {
     const { learned, store } = setup();
     const before = 'و سد تومان';
     store.update(before, 0);
-    await wait(20);
+    await offered(store, before, 3);
     const after = 'و صد تومان';
     store.edited(before, after, true);
     store.update(after, 0);
-    await wait(20);
-    expect(learned.lookup('سد', 'و', 'تومان')).toBe('صد');
+    await vi.waitFor(() => expect(learned.lookup('سد', 'و', 'تومان')).toBe('صد'));
     const next = await store.correct('و سد تومان');
     expect(next.text).toBe('و صد تومان');
     expect(next.spans[0]).toMatchObject({
@@ -153,7 +212,7 @@ describe('learning in the editor', () => {
     const { learned, store } = setup();
     const before = 'و سد تومان';
     store.update(before, 0);
-    await wait(20);
+    await offered(store, before, 3);
     const steps = ['و  تومان', 'و ص تومان', 'و صد تومان', 'و صد  تومان', 'و صد ب تومان'];
     let old = before;
     for (const next of steps) {
@@ -170,7 +229,7 @@ describe('learning in the editor', () => {
     store.edited('', correction.text, false);
     store.place(correction, 0);
     store.update(correction.text, 0);
-    await wait(20);
+    await offered(store, correction.text, 3);
     const word = store.at(correction.text, 3)!;
     expect(word.reasons).toEqual(['learned']);
     store.keep(word);
@@ -179,13 +238,15 @@ describe('learning in the editor', () => {
 
   it('learns nothing with learning turned off', async () => {
     const { learned, store } = setup(memoryStore({}), memoryStore({ 'text.learn': 'false' }));
-    await wait(0);
+    await TestBed.inject(AppSettings).ready;
     const before = 'و سد تومان';
     store.update(before, 0);
-    await wait(20);
-    store.edited(before, 'و صد تومان', true);
-    store.update('و صد تومان', 0);
-    await wait(20);
+    await offered(store, before, 3);
+    const after = 'و صد تومان';
+    store.edited(before, after, true);
+    store.update(after, 0);
+    // The pause is over (it would learn here) once the suggestions for the new text are in.
+    await offered(store, after, 3);
     expect(learned.size()).toBe(0);
   });
 });

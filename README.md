@@ -361,8 +361,8 @@ failed attempt leaves nothing behind. The app asks the browser to keep the stora
 on Android and nothing leaving the device. The worker copies the active model from OPFS into the
 engine, builds the recognizer and frees the copy again. Recordings (MediaRecorder) and audio files
 are decoded and resampled to 16 kHz mono by the browser; long audio is cut into pieces of at most
-30 s at the quietest spot near each limit, so words are rarely split (limit 30 minutes, as on
-Android). Measured with Shenava Rizeh on a desktop: the model loads in about 3 s, and 14.5 s of
+28 s where a sentence most likely ends – the longest clear pause in the last 12 s before each
+limit, else the quietest spot – so words are rarely split (limit 1 hour; Android 6 hours). Measured with Shenava Rizeh on a desktop: the model loads in about 3 s, and 14.5 s of
 audio are recognized in about 1.2 s on one thread.
 
 The engine files (`sherpa-onnx-wasm-web.wasm` 16.5 MB, its JS glue and `sherpa-onnx-asr.js`) come
@@ -436,7 +436,7 @@ Android (`plugins/capacitor-offline-asr/android/src/main/java/org/avanegar/offli
 | --------------------- | ----------------------------------------------------------------------------------------- |
 | `OfflineAsrPlugin.kt` | Capacitor methods, file and folder pickers; inference on its own thread                   |
 | `Pcm16Recorder.kt`    | recording with `AudioRecord`, 16 kHz mono PCM16, as WAV                                   |
-| `AudioDecoder.kt`     | all formats (WAV too) through MediaCodec → 16 kHz mono, streamed, max. 30 min             |
+| `AudioDecoder.kt`     | all formats (WAV too) through MediaCodec → 16 kHz mono, streamed, max. 6 h; ADPCM WAV too |
 | `ModelDownloader.kt`  | download with resume (HTTP Range), SHA-256 check                                          |
 | `ModelImporter.kt`    | offline import from a folder (SAF tree URI or path), size and SHA-256 checked on copy     |
 | `SherpaEngine.kt`     | loads/caches `OfflineRecognizer`; decodes the stream in 28 s windows (memory: one window) |
@@ -447,7 +447,7 @@ version can be overridden with `sherpaOnnxVersion` in `android/variables.gradle`
 only the ABIs `arm64-v8a`, `armeabi-v7a` and `x86_64`.
 
 Audio files: "فایل" opens a file picker (Android: system dialog, `content://` URI, no storage
-permission needed). Anything MediaCodec decodes is supported, up to 30 minutes.
+permission needed). Anything MediaCodec decodes is supported, plus ADPCM WAV, up to 6 hours.
 
 Known limits: audio is decoded in fixed 28 s chunks, so a word at a boundary can be cut (better:
 cut at pauses with the sherpa-onnx VAD; the browser engine already cuts at the quietest spot). In the

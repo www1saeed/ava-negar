@@ -1,4 +1,4 @@
-import { downmix, splitAtPauses, startMicrophoneCapture } from './pcm-audio';
+import { downmix, findSentenceEnd, splitAtPauses, startMicrophoneCapture } from './pcm-audio';
 
 const RATE = 100; // tiny sample rate keeps the arrays small
 
@@ -13,16 +13,16 @@ const options = { sampleRate: RATE, maxSeconds: 30, searchSeconds: 5, windowMs: 
 
 describe('splitAtPauses', () => {
   it('keeps short audio in one piece', () => {
-    const pieces = splitAtPauses(speech(12), options);
+    const pieces = [...splitAtPauses(speech(12), options)];
     expect(pieces.map((p) => p.length)).toEqual([12 * RATE]);
   });
 
   it('returns nothing for empty audio', () => {
-    expect(splitAtPauses(new Float32Array(0), options)).toEqual([]);
+    expect([...splitAtPauses(new Float32Array(0), options)]).toEqual([]);
   });
 
-  it('cuts long audio in the pause before the limit', () => {
-    const pieces = splitAtPauses(speech(70, [27, 55]), options);
+  it('cuts long audio in a pause before the limit', () => {
+    const pieces = [...splitAtPauses(speech(70, [27, 55]), options)];
     expect(pieces.length).toBe(3);
     // Each cut lands inside a silent gap, so the piece ends on silence.
     expect(pieces[0].length).toBeGreaterThanOrEqual(27 * RATE);
@@ -31,26 +31,60 @@ describe('splitAtPauses', () => {
     for (const piece of pieces) expect(piece.length).toBeLessThanOrEqual(30 * RATE);
   });
 
+  it('prefers the long pause at the end of a sentence to a short one between words', () => {
+    // A 0.2 s gap between words at 28 s, a 1 s pause after a sentence at 22 s.
+    const audio = new Float32Array(60 * RATE).fill(0.5);
+    audio.fill(0, 28 * RATE, 28 * RATE + 20);
+    audio.fill(0, 22 * RATE, 23 * RATE);
+    const [first] = [...splitAtPauses(audio, { ...options, searchSeconds: 12, minPauseMs: 300 })];
+    expect(first.length).toBeGreaterThan(22 * RATE);
+    expect(first.length).toBeLessThan(23 * RATE);
+  });
+
+  it('finds pauses above a noise floor, not only digital silence', () => {
+    const audio = Float32Array.from({ length: 40 * RATE }, (_, i) =>
+      i >= 25 * RATE && i < 26 * RATE ? 0.01 * Math.sin(i) : 0.5 * Math.sin(i / 3),
+    );
+    const [first] = [...splitAtPauses(audio, { ...options, searchSeconds: 12 })];
+    expect(first.length).toBeGreaterThan(25 * RATE);
+    expect(first.length).toBeLessThan(26 * RATE);
+  });
+
   it('cuts at the limit when there is no pause, and loses no samples', () => {
     const audio = speech(65);
-    const pieces = splitAtPauses(audio, options);
+    const pieces = [...splitAtPauses(audio, options)];
     expect(pieces.every((p) => p.length <= 30 * RATE)).toBe(true);
     expect(pieces.reduce((n, p) => n + p.length, 0)).toBe(audio.length);
   });
 
   it('returns copies that can be transferred on their own', () => {
     const audio = speech(40);
-    const pieces = splitAtPauses(audio, options);
+    const pieces = [...splitAtPauses(audio, options)];
     for (const piece of pieces) expect(piece.buffer).not.toBe(audio.buffer);
   });
 });
 
+describe('findSentenceEnd', () => {
+  // 12 s at 1 kHz: 600 windows of 20 ms, loud except for one silent gap at 5 s.
+  const withGap = (ms: number) => new Float32Array(12_000).fill(0.5).fill(0, 5000, 5000 + ms);
+
+  it('takes a gap of at least 250 ms as a pause and cuts in its middle', () => {
+    expect(findSentenceEnd(withGap(260), { sampleRate: 1000 })).toBe(256 * 20 + 10);
+  });
+
+  it('does not take a 240 ms gap as a pause (rounded up, as on Android)', () => {
+    // Without a pause the cut goes to the quietest window: the last one of the gap.
+    expect(findSentenceEnd(withGap(240), { sampleRate: 1000 })).toBe(261 * 20 + 10);
+  });
+});
+
 describe('downmix', () => {
-  it('averages the channels', () => {
+  it('averages the channels into the first one, without a copy', () => {
     const left = Float32Array.of(1, 0, -1);
     const right = Float32Array.of(0, 0, 1);
     const mono = downmix({ numberOfChannels: 2, getChannelData: (c) => (c === 0 ? left : right) });
     expect([...mono]).toEqual([0.5, 0, 0]);
+    expect(mono).toBe(left);
   });
 
   it('returns mono audio as it is, without a copy', () => {
