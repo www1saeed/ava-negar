@@ -10,13 +10,22 @@ import { DEFAULT_ASR_MODEL } from './asr-models';
 /**
  * SpeechToTextEngine on top of the local `capacitor-offline-asr` plugin (sherpa-onnx).
  * Runs Persian NeMo CTC or Whisper models, depending on the [AsrModelSpec].
+ * Pass a function to follow the model chosen in the settings.
  */
 export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
+  private readonly spec: () => AsrModelSpec;
+
   constructor(
     private readonly plugin: OfflineAsrPlugin,
-    private readonly model: AsrModelSpec = DEFAULT_ASR_MODEL,
+    model: AsrModelSpec | (() => AsrModelSpec) = DEFAULT_ASR_MODEL,
     private readonly threads = 2,
-  ) {}
+  ) {
+    this.spec = typeof model === 'function' ? model : () => model;
+  }
+
+  private get model(): AsrModelSpec {
+    return this.spec();
+  }
 
   async isModelDownloaded(): Promise<boolean> {
     const info = await this.plugin.getModelInfo({ model: this.model });
@@ -25,13 +34,14 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
   }
 
   async downloadModel(onProgress?: DownloadProgressCallback): Promise<void> {
+    const model = this.model;
     const handle = onProgress
       ? await this.plugin.addListener('downloadProgress', (e) => {
-          if (e.modelId === this.model.id) onProgress(e.percent);
+          if (e.modelId === model.id) onProgress(e.percent);
         })
       : undefined;
     try {
-      await this.plugin.downloadModel({ model: this.model });
+      await this.plugin.downloadModel({ model });
       onProgress?.(100);
     } finally {
       await handle?.remove();

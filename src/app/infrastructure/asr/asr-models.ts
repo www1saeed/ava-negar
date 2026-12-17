@@ -1,4 +1,5 @@
 import type { AsrModelSpec } from 'capacitor-offline-asr';
+import type { SpeechModel } from '../../core/domain';
 
 /**
  * Persian NeMo CTC model "Shenava Koochik" (114 M parameters, int8), exported for sherpa-onnx.
@@ -85,5 +86,53 @@ export const WHISPER_SMALL_FA: AsrModelSpec = {
   ],
 };
 
-/** Model the app uses. TODO: make it selectable in the settings (issue #9). */
-export const DEFAULT_ASR_MODEL = FA_SHENAVA_KOOCHIK;
+export interface CatalogEntry {
+  readonly model: SpeechModel;
+  readonly spec: AsrModelSpec;
+}
+
+const total = (spec: AsrModelSpec) => spec.files.reduce((sum, f) => sum + (f.sizeBytes ?? 0), 0);
+
+/** Models offered in the settings, best Persian accuracy first. The first one is the default. */
+export const ASR_MODEL_CATALOG: readonly CatalogEntry[] = [
+  {
+    spec: FA_SHENAVA_KOOCHIK,
+    model: {
+      id: FA_SHENAVA_KOOCHIK.id,
+      name: 'Shenava Koochik',
+      sizeBytes: total(FA_SHENAVA_KOOCHIK),
+      werPercent: 10.6,
+      license: 'cc-by-nc-4.0',
+      commercialUse: false,
+    },
+  },
+  {
+    spec: FA_SHENAVA_RIZEH,
+    model: {
+      id: FA_SHENAVA_RIZEH.id,
+      name: 'Shenava Rizeh',
+      sizeBytes: total(FA_SHENAVA_RIZEH),
+      werPercent: 14.5,
+      license: 'cc-by-nc-4.0',
+      commercialUse: false,
+    },
+  },
+  {
+    spec: WHISPER_SMALL_FA,
+    model: {
+      id: WHISPER_SMALL_FA.id,
+      name: 'Whisper small',
+      sizeBytes: total(WHISPER_SMALL_FA),
+      license: 'MIT',
+      commercialUse: true,
+    },
+  },
+];
+
+export const DEFAULT_ASR_MODEL = ASR_MODEL_CATALOG[0].spec;
+
+export function catalogEntry(id: string): CatalogEntry {
+  const entry = ASR_MODEL_CATALOG.find((e) => e.model.id === id);
+  if (!entry) throw new Error(`Unknown speech model: ${id}`);
+  return entry;
+}

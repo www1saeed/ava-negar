@@ -41,8 +41,16 @@ export interface ModelOptions {
 }
 
 export interface ImportModelOptions extends ModelOptions {
-  /** Directory or content:// tree URI that contains the model files. */
-  sourcePath: string;
+  /**
+   * Folder that contains the model files (same file names as in the spec): an absolute path or
+   * a `content://` tree URI. Omit it to let the user pick the folder in the system dialog.
+   */
+  sourcePath?: string;
+}
+
+export interface ImportModelResult extends ModelInfo {
+  /** True when the user closed the folder picker. */
+  cancelled: boolean;
 }
 
 export interface ModelInfo {
@@ -90,6 +98,7 @@ export interface PickAudioFileResult {
   sizeBytes?: number;
 }
 
+/** Emitted while a model is downloaded or imported. */
 export interface DownloadProgressEvent {
   modelId: string;
   /** 0–100 over all files of the model. */
@@ -105,7 +114,8 @@ export interface OfflineAsrPlugin {
   getModelInfo(options: ModelOptions): Promise<ModelInfo>;
   /** Downloads missing files (resumes partial ones) and verifies checksums. */
   downloadModel(options: ModelOptions): Promise<ModelInfo>;
-  importModel(options: ImportModelOptions): Promise<ModelInfo>;
+  /** Copies the model from a folder on the device (offline install). Verifies size and SHA-256. */
+  importModel(options: ImportModelOptions): Promise<ImportModelResult>;
   deleteModel(options: { modelId: string }): Promise<void>;
   /** Optional warm-up: loads the model into memory so the first transcription is fast. */
   loadModel(options: ModelOptions & { threads?: number }): Promise<void>;

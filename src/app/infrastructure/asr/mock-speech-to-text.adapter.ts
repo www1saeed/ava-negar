@@ -4,6 +4,7 @@ import type {
   SpeechToTextEngine,
   TranscriptionResult,
 } from '../../core/domain';
+import type { MockSpeechModelManager } from './mock-speech-model-manager';
 
 /**
  * Raw outputs as a Persian recognizer typically produces them: Arabic ي/ك,
@@ -22,25 +23,30 @@ export interface MockSpeechToTextOptions {
   readonly delayMs?: number;
   /** Start with the model already "downloaded". */
   readonly modelDownloaded?: boolean;
+  /** Follow the simulated model storage (active model) instead of a single flag. */
+  readonly models?: MockSpeechModelManager;
 }
 
 /** Simulated engine for the browser, the UI and tests. No audio is captured. */
 export class MockSpeechToTextAdapter implements SpeechToTextEngine {
   private readonly delayMs: number;
   private modelReady: boolean;
+  private readonly models?: MockSpeechModelManager;
   private recordingStartedAt: number | null = null;
   private nextIndex = 0;
 
   constructor(options: MockSpeechToTextOptions = {}) {
     this.delayMs = options.delayMs ?? 400;
     this.modelReady = options.modelDownloaded ?? false;
+    this.models = options.models;
   }
 
   async isModelDownloaded(): Promise<boolean> {
-    return this.modelReady;
+    return this.ready();
   }
 
   async downloadModel(onProgress?: DownloadProgressCallback): Promise<void> {
+    if (this.models) return this.models.download(this.models.activeModelId(), onProgress);
     for (let percent = 0; percent <= 100; percent += 10) {
       onProgress?.(percent);
       await this.sleep(this.delayMs / 4);
@@ -75,8 +81,12 @@ export class MockSpeechToTextAdapter implements SpeechToTextEngine {
     return text;
   }
 
+  private ready(): boolean {
+    return this.models ? this.models.isInstalled(this.models.activeModelId()) : this.modelReady;
+  }
+
   private assertModel(): void {
-    if (!this.modelReady) throw new Error('The speech model is not downloaded yet.');
+    if (!this.ready()) throw new Error('The speech model is not downloaded yet.');
   }
 
   private sleep(ms: number): Promise<void> {

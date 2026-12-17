@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { ShareService } from '../../infrastructure/platform/share.service';
+import { ModelSettingsPanel } from '../settings/model-settings.panel';
 import { TranscriberStore } from './transcriber.store';
 
 const STATUS_LABEL = {
@@ -17,6 +18,7 @@ const STATUS_LABEL = {
 
 @Component({
   selector: 'app-transcriber',
+  imports: [ModelSettingsPanel],
   templateUrl: './transcriber.page.html',
   providers: [TranscriberStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,6 +28,10 @@ export class TranscriberPage implements OnInit {
   private readonly shareService = inject(ShareService);
 
   protected readonly showDiff = signal(false);
+  protected readonly showSettings = signal(false);
+  protected readonly busy = computed(
+    () => this.store.recordingStatus() !== 'idle' || this.store.pendingAction() !== null,
+  );
   protected readonly toast = signal<string | null>(null);
   protected readonly statusLabel = computed(() => STATUS_LABEL[this.store.recordingStatus()]);
 
@@ -49,6 +55,12 @@ export class TranscriberPage implements OnInit {
   protected async share(): Promise<void> {
     const shared = await this.shareService.share(this.store.text());
     if (!shared) this.flash('اشتراک‌گذاری در دسترس نیست؛ متن کپی شد');
+  }
+
+  protected closeSettings(): void {
+    this.showSettings.set(false);
+    // The active model or its files may have changed.
+    void this.store.init();
   }
 
   protected clear(): void {
