@@ -1,9 +1,9 @@
 <section
   class="rounded-2xl border border-slate-200 bg-slate-100 p-2 select-none"
-  aria-label="صفحه‌کلید فارسی"
+  [attr.aria-label]="t().keyboard.label"
   dir="ltr"
 >
-  <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 text-sm" dir="rtl">
+  <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 text-sm" [dir]="dir()">
     <label class="flex cursor-pointer items-center gap-2">
       <input
         type="checkbox"
@@ -11,7 +11,7 @@
         [checked]="settings.physicalPersian()"
         (change)="settings.setPhysicalPersian($any($event.target).checked)"
       />
-      صفحه‌کلید رایانه هم فارسی بنویسد
+      {{ t().keyboard.physical }}
     </label>
     <button
       type="button"
@@ -19,7 +19,7 @@
       (mousedown)="keepFocus($event)"
       (click)="settings.setKeyboardVisible(false)"
     >
-      بستن صفحه‌کلید
+      {{ t().keyboard.close }}
     </button>
   </div>
 
@@ -45,7 +45,7 @@
       class="kbd-key px-3"
       [class.bg-brand-100]="shift()"
       [attr.aria-pressed]="shift()"
-      aria-label="شیفت"
+      [attr.aria-label]="t().keyboard.shift"
       (mousedown)="keepFocus($event)"
       (click)="shift.set(!shift())"
     >
@@ -55,7 +55,7 @@
       type="button"
       class="kbd-key px-3"
       [attr.aria-pressed]="latinDigits()"
-      [attr.aria-label]="latinDigits() ? 'ارقام فارسی' : 'ارقام لاتین'"
+      [attr.aria-label]="latinDigits() ? t().keyboard.persianDigits : t().keyboard.latinDigits"
       (mousedown)="keepFocus($event)"
       (click)="latinDigits.set(!latinDigits())"
     >
@@ -64,16 +64,16 @@
     <button
       type="button"
       class="kbd-key bg-amber-100 px-4 font-bold text-amber-900"
-      aria-label="نیم‌فاصله"
+      [attr.aria-label]="t().keyboard.halfSpace"
       (mousedown)="keepFocus($event)"
       (click)="type(zwnj)"
     >
-      نیم‌فاصله
+      {{ t().keyboard.halfSpace }}
     </button>
     <button
       type="button"
       class="kbd-key flex-1"
-      aria-label="فاصله"
+      [attr.aria-label]="t().keyboard.space"
       (mousedown)="keepFocus($event)"
       (click)="type(' ')"
     >
@@ -82,7 +82,7 @@
     <button
       type="button"
       class="kbd-key px-3"
-      aria-label="خط تازه"
+      [attr.aria-label]="t().keyboard.newline"
       (mousedown)="keepFocus($event)"
       (click)="type('\n')"
     >
@@ -91,7 +91,7 @@
     <button
       type="button"
       class="kbd-key px-3"
-      aria-label="پاک کردن نویسهٔ پیشین"
+      [attr.aria-label]="t().keyboard.backspace"
       (mousedown)="keepFocus($event)"
       (click)="backspace()"
     >

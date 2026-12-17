@@ -96,6 +96,7 @@ export const EN: SiteContent = {
             '“Auto-edit with Negar” is on by default and cleans the text as it comes in.',
             '“Compare raw and edited text” shows every change Negar made.',
             'Edit freely, then copy or share the text.',
+            'The interface speaks Persian, English or German (menu in the header); “About” shows the version and links back to this website. The editor always stays Persian.',
           ],
         },
         {

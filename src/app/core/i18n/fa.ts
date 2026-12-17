@@ -1,0 +1,146 @@
+/**
+ * Persian interface texts: the reference for every language. Functions take the values they
+ * show, already formatted for the language (digits, units).
+ */
+export const FA = {
+  appName: 'آوا نگار',
+  tagline: 'تبدیل گفتار به نوشتار، بدون اینترنت',
+  header: { models: 'مدل‌ها', info: 'درباره', language: 'زبان' },
+  model: {
+    checking: 'در حال بررسی مدل گفتار…',
+    missing: 'مدل فارسی هنوز روی دستگاه نیست. فقط یک بار دانلود می‌شود.',
+    importOffline: 'وارد کردن بدون اینترنت',
+    download: 'دانلود مدل',
+    downloading: 'در حال دانلود مدل…',
+    downloadProgress: 'پیشرفت دانلود مدل',
+    ready: 'مدل فارسی آماده است ✓',
+    unavailable: 'مدل در دسترس نیست.',
+    retry: 'تلاش دوباره',
+  },
+  editor: {
+    label: 'متن',
+    placeholder: 'برای شروع، دکمهٔ میکروفون را بزنید و صحبت کنید…',
+    negar: 'ویرایش خودکار با نگار',
+    openKeyboard: 'صفحه‌کلید فارسی',
+    closeKeyboard: 'بستن صفحه‌کلید',
+    characterBar: 'نوار نیم‌فاصله و نشانه‌ها',
+    compare: 'مقایسهٔ متن خام و ویرایش‌شده',
+    closeCompare: 'بستن مقایسه',
+    comparison: 'مقایسه',
+    raw: 'خروجی خام',
+    edited: 'پس از ویرایش نگار',
+    transcribingFile: (name: string) => `در حال تبدیل فایل «${name}» روی دستگاه…`,
+  },
+  actions: {
+    copy: 'کپی',
+    share: 'اشتراک',
+    file: 'فایل',
+    transcribeFile: 'تبدیل فایل صوتی',
+    clear: 'پاک کردن',
+    startRecording: 'شروع ضبط',
+    stopRecording: 'توقف ضبط',
+    copied: 'کپی شد',
+    shareUnavailable: 'اشتراک‌گذاری در دسترس نیست؛ متن کپی شد',
+  },
+  status: {
+    idle: 'آماده',
+    recording: 'در حال ضبط…',
+    transcribing: 'در حال تبدیل روی دستگاه…',
+  },
+  settings: {
+    title: 'مدل‌های گفتار',
+    close: 'بستن',
+    intro:
+      'مدل فعال برای ضبط و تبدیل فایل استفاده می‌شود. بدون اینترنت می‌توانید فایل‌های مدل را از یک پوشه روی دستگاه وارد کنید.',
+    busy: 'تا پایان ضبط یا تبدیل نمی‌توان مدل را تغییر داد.',
+    megabytes: (n: string) => `${n} مگابایت`,
+    wer: (n: string) => `خطای واژه ${n}٪`,
+    license: 'مجوز',
+    nonCommercial: 'فقط برای استفادهٔ غیرتجاری',
+    installed: 'روی دستگاه',
+    notInstalled: 'نصب نشده',
+    downloading: 'در حال دانلود…',
+    importing: 'در حال وارد کردن…',
+    progress: (name: string) => `پیشرفت ${name}`,
+    delete: 'حذف',
+    confirmDelete: 'حذف قطعی؟',
+    download: 'دانلود',
+    importFolder: 'وارد کردن از پوشه',
+    guideLink: 'راهنما و دربارهٔ آوا نگار',
+    negarLink: 'نگار: تبدیل پینگلیش به فارسی',
+  },
+  errors: {
+    missingFiles: (files: string) => `پوشهٔ انتخاب‌شده همهٔ فایل‌های مدل را ندارد (${files}).`,
+    checksum: 'فایل‌های مدل ناقص یا خراب‌اند (بررسی SHA-256 ناموفق بود).',
+    noSpace: (mb: string) => `فضای کافی برای مدل نیست (${mb} مگابایت لازم است).`,
+    downloadFailed: 'دانلود مدل ناموفق بود. اتصال اینترنت را بررسی کنید و دوباره امتحان کنید.',
+    opfsUnsupported:
+      'این مرورگر ذخیرهٔ مدل را پشتیبانی نمی‌کند. لطفاً از نسخهٔ تازهٔ Chrome، Edge یا Firefox استفاده کنید.',
+  },
+  keyboard: {
+    label: 'صفحه‌کلید فارسی',
+    physical: 'صفحه‌کلید رایانه هم فارسی بنویسد',
+    close: 'بستن صفحه‌کلید',
+    shift: 'شیفت',
+    persianDigits: 'ارقام فارسی',
+    latinDigits: 'ارقام لاتین',
+    halfSpace: 'نیم‌فاصله',
+    space: 'فاصله',
+    newline: 'خط تازه',
+    backspace: 'پاک کردن نویسهٔ پیشین',
+    bar: 'نویسه‌های فارسی',
+    convertDigits: 'تبدیل ارقام فارسی و لاتین در متن برگزیده',
+    keys: {
+      openQuote: 'گیومهٔ باز',
+      closeQuote: 'گیومهٔ بسته',
+      question: 'نشانهٔ پرسش',
+      comma: 'ویرگول',
+      semicolon: 'نقطه‌ویرگول',
+      tatweel: 'کشیده',
+      sukun: 'سکون',
+      dammatan: 'تنوین ضم',
+      kasratan: 'تنوین کسر',
+      fathatan: 'تنوین فتح',
+      damma: 'ضمه',
+      kasra: 'کسره',
+      fatha: 'فتحه',
+      shadda: 'تشدید',
+      madda: 'مد',
+      superscriptAlef: 'الف کوچک',
+      hamzaAbove: 'همزهٔ بالا',
+    },
+  },
+  info: {
+    title: 'دربارهٔ آوا نگار',
+    close: 'بستن',
+    version: (v: string) => `نسخهٔ ${v}`,
+    about:
+      'آوا نگار گفتار فارسی را روی همین دستگاه به متن تبدیل می‌کند و نگار آن را ویرایش می‌کند. صدای شما هرگز از دستگاه بیرون نمی‌رود؛ پس از یک بار دانلود مدل، برنامه بدون اینترنت کار می‌کند.',
+    website: 'وب‌سایت',
+    guide: 'راهنما',
+    how: 'چگونه کار می‌کند',
+    download: 'دانلود',
+    more: 'بیشتر',
+    negar: 'نگار: تبدیل پینگلیش به فارسی',
+    source: 'کد منبع',
+    issues: 'گزارش اشکال و پیشنهاد',
+    licenses: 'مجوزها',
+    licenseList: [
+      'sherpa-onnx: Apache-2.0',
+      'مدل‌های شنوا: cc-by-nc-4.0 (غیرتجاری)',
+      'Whisper: MIT',
+      'قلم وزیرمتن: SIL Open Font License',
+    ],
+  },
+};
+
+type Widen<T> = T extends string
+  ? string
+  : T extends (...args: infer A) => string
+    ? (...args: A) => string
+    : T extends readonly (infer U)[]
+      ? readonly Widen<U>[]
+      : { readonly [K in keyof T]: Widen<T[K]> };
+
+/** The shape every language fills completely. */
+export type Messages = Widen<typeof FA>;

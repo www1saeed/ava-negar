@@ -1,16 +1,22 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { provideAvaNegar } from './core/di/providers';
+import { I18N_PREFS, I18n } from './core/i18n/i18n';
+import { memoryStore } from './infrastructure/platform/key-value-store';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideAvaNegar({ asr: 'mock' })],
+      providers: [
+        provideAvaNegar({ asr: 'mock' }),
+        { provide: I18N_PREFS, useValue: memoryStore({ 'app.language': 'fa' }) },
+      ],
     }).compileComponents();
   });
 
   it('renders the Persian transcriber screen', async () => {
+    await TestBed.inject(I18n).ready;
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
@@ -19,5 +25,46 @@ describe('App', () => {
     expect(textarea?.getAttribute('dir')).toBe('rtl');
     expect(textarea?.getAttribute('lang')).toBe('fa');
     expect(el.textContent).toContain('دانلود مدل');
+    expect(document.documentElement.dir).toBe('rtl');
+  });
+
+  it('switches the interface to English and back, while the editor stays Persian', async () => {
+    const i18n = TestBed.inject(I18n);
+    await i18n.ready;
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const select = el.querySelector('select') as HTMLSelectElement;
+    select.value = 'en';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(el.querySelector('h1')?.textContent).toContain('AVA Negar');
+    expect(el.textContent).toContain('Download model');
+    expect(document.documentElement.dir).toBe('ltr');
+    const textarea = el.querySelector('textarea');
+    expect(textarea?.getAttribute('dir')).toBe('rtl');
+    expect(textarea?.getAttribute('lang')).toBe('fa');
+    i18n.setLanguage('fa');
+    await fixture.whenStable();
+    expect(el.querySelector('h1')?.textContent).toContain('آوا نگار');
+  });
+
+  it('opens the info page with the version and the website in the current language', async () => {
+    const i18n = TestBed.inject(I18n);
+    await i18n.ready;
+    i18n.setLanguage('de');
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const info = Array.from(el.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Über',
+    );
+    info!.click();
+    await fixture.whenStable();
+    const dialog = el.querySelector('app-info-panel') as HTMLElement;
+    expect(dialog.textContent).toMatch(/Version \d+\.\d+\.\d+/);
+    const hrefs = Array.from(dialog.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain('https://ava.1irani.com/de/guide');
+    expect(hrefs).toContain('https://negar.1irani.com/');
   });
 });

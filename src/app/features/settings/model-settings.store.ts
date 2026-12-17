@@ -111,26 +111,7 @@ export class ModelSettingsStore {
 
   private fail(e: unknown): void {
     const message = e instanceof Error ? e.message : String(e);
-    this.error.set(errorText(message));
+    // The raw message or error code; the panel shows it in the interface language.
+    this.error.set(message);
   }
-}
-
-/** Persian message for the plugin's error codes; unknown errors keep their text. */
-export function errorText(message: string): string {
-  if (message.startsWith('MISSING_FILES')) {
-    return `پوشهٔ انتخاب‌شده همهٔ فایل‌های مدل را ندارد (${message.slice('MISSING_FILES: '.length)}).`;
-  }
-  if (message.startsWith('CHECKSUM_MISMATCH')) {
-    return 'فایل‌های مدل ناقص یا خراب‌اند (بررسی SHA-256 ناموفق بود).';
-  }
-  if (message.startsWith('NO_SPACE')) {
-    return `فضای کافی برای مدل نیست (${message.slice('NO_SPACE: '.length).replace('MB', 'مگابایت')} لازم است).`;
-  }
-  if (message.startsWith('DOWNLOAD_FAILED')) {
-    return 'دانلود مدل ناموفق بود. اتصال اینترنت را بررسی کنید و دوباره امتحان کنید.';
-  }
-  if (message.startsWith('OPFS_UNSUPPORTED')) {
-    return 'این مرورگر ذخیرهٔ مدل را پشتیبانی نمی‌کند. لطفاً از نسخهٔ تازهٔ Chrome، Edge یا Firefox استفاده کنید.';
-  }
-  return message;
 }

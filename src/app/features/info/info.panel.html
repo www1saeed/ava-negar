@@ -1,0 +1,94 @@
+<!-- Native modal dialog: background inert, focus inside, Esc closes. -->
+<dialog
+  #dialog
+  class="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-slate-50 p-0 backdrop:bg-slate-900/40"
+  aria-labelledby="info-title"
+  (close)="onClose()"
+>
+  <div class="mx-auto flex max-w-xl flex-col gap-4 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+    <header class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <img src="icons/icon-192x192.png" alt="" width="48" height="48" class="rounded-xl" />
+        <div>
+          <h2 id="info-title" class="text-xl font-bold text-brand-800">{{ t().info.title }}</h2>
+          <span class="text-sm text-slate-500">{{ t().info.version(version) }}</span>
+        </div>
+      </div>
+      <button type="button" class="btn-secondary" autofocus (click)="dialog.close()">
+        {{ t().info.close }}
+      </button>
+    </header>
+
+    <p class="leading-7 text-slate-700">{{ t().info.about }}</p>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <h3 class="mb-2 font-bold text-slate-800">
+        <a [href]="website().home" target="_blank" rel="noopener" class="hover:text-brand-700">
+          {{ t().info.website }} ↗
+        </a>
+      </h3>
+      <ul class="flex flex-wrap gap-2">
+        <li>
+          <a
+            [href]="website().guide"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary inline-flex items-center"
+          >
+            {{ t().info.guide }}
+          </a>
+        </li>
+        <li>
+          <a
+            [href]="website().how"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary inline-flex items-center"
+          >
+            {{ t().info.how }}
+          </a>
+        </li>
+        <li>
+          <a
+            [href]="website().download"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary inline-flex items-center"
+          >
+            {{ t().info.download }}
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <h3 class="mb-2 font-bold text-slate-800">{{ t().info.more }}</h3>
+      <ul class="space-y-2">
+        <li>
+          <a [href]="links.negar" target="_blank" rel="noopener" class="text-emerald-700 underline">
+            {{ t().info.negar }} ↗
+          </a>
+        </li>
+        <li>
+          <a [href]="links.repo" target="_blank" rel="noopener" class="text-brand-700 underline">
+            {{ t().info.source }} ↗
+          </a>
+        </li>
+        <li>
+          <a [href]="links.issues" target="_blank" rel="noopener" class="text-brand-700 underline">
+            {{ t().info.issues }} ↗
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <h3 class="mb-2 font-bold text-slate-800">{{ t().info.licenses }}</h3>
+      <ul class="list-disc space-y-1 ps-5 text-sm text-slate-700">
+        @for (license of t().info.licenseList; track license) {
+          <li>{{ license }}</li>
+        }
+      </ul>
+    </section>
+  </div>
+</dialog>

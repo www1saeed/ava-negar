@@ -4,7 +4,7 @@ import { ASR_MODEL_CATALOG } from '../../infrastructure/asr/asr-models';
 import { MockSpeechModelManager } from '../../infrastructure/asr/mock-speech-model-manager';
 import { MockSpeechToTextAdapter } from '../../infrastructure/asr/mock-speech-to-text.adapter';
 import { memoryStore } from '../../infrastructure/platform/key-value-store';
-import { errorText, ModelSettingsStore } from './model-settings.store';
+import { ModelSettingsStore } from './model-settings.store';
 
 const [KOOCHIK, RIZEH] = ASR_MODEL_CATALOG.map((e) => e.model.id);
 
@@ -49,10 +49,11 @@ describe('ModelSettingsStore', () => {
     expect(manager.isInstalled(KOOCHIK)).toBe(true);
   });
 
-  it('shows a Persian message when the folder lacks model files', async () => {
+  it('reports the error code when the folder lacks model files', async () => {
     const { store } = setup({ importOutcome: 'missing-files' });
     await store.importFromFolder(KOOCHIK);
-    expect(store.error()).toContain('همهٔ فایل‌های مدل');
+    // The panel turns the code into a text of the interface language (I18n.errorText).
+    expect(store.error()).toContain('MISSING_FILES');
     expect(store.job()).toBeNull();
   });
 
@@ -110,13 +111,5 @@ describe('ModelSettingsStore revision', () => {
     await store.remove(RIZEH); // asks only
     await store.remove(RIZEH);
     expect(store.revision()).toBe(4);
-  });
-});
-
-describe('errorText', () => {
-  it('maps plugin codes and keeps other messages', () => {
-    expect(errorText('CHECKSUM_MISMATCH: model.onnx')).toContain('SHA-256');
-    expect(errorText('MISSING_FILES: a.onnx, b.txt')).toContain('a.onnx, b.txt');
-    expect(errorText('boom')).toBe('boom');
   });
 });
