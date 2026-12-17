@@ -57,6 +57,10 @@
       </label>
     </fieldset>
 
+    @if (settings.negar() && settings.suggestions()) {
+      <app-learned-panel />
+    }
+
     <fieldset class="settings-group">
       <legend class="settings-legend">{{ t().prefs.input }}</legend>
       @if (keyboard.mode() === 'keyboard') {

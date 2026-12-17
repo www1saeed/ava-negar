@@ -1,7 +1,16 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { WORD_SUGGESTER } from '../../core/di/tokens';
-import type { WordSuggestion } from '../../core/domain';
-import { addQuiet, editedWords, shiftSpans, type Span, textEdit } from './edit-tracking';
+import type { LearnedLookup, SuggestionReason, WordSuggestion } from '../../core/domain';
+import { AppSettings } from '../../core/settings/app-settings';
+import { type Context, LearnedCorrections } from '../learning/learned-corrections';
+import {
+  addQuiet,
+  editedWords,
+  shiftSpans,
+  type Span,
+  type TextEdit,
+  textEdit,
+} from './edit-tracking';
 
 /** How a word is marked in the editor: in doubt, or changed by the app. */
 export type MarkKind = 'uncertain' | 'corrected';
@@ -32,6 +41,15 @@ const unique = (values: readonly string[], except: string) =>
 @Injectable()
 export class SuggestionsStore {
   private readonly suggester = inject(WORD_SUGGESTER);
+  private readonly learned = inject(LearnedCorrections);
+  private readonly settings = inject(AppSettings);
+  /** The text the suggestions belong to. */
+  private text = '';
+  /**
+   * A marked or corrected word the user is changing: what the recognizer wrote, its neighbours and
+   * where it is now. Learned after a pause in typing (with the next suggestions).
+   */
+  private pending: { key: string; context: Context; start: number; end: number } | null = null;
   private readonly raw = signal<readonly WordSuggestion[]>([]);
   private readonly spans = signal<readonly Span[]>([]);
   private version = 0;
@@ -45,10 +63,11 @@ export class SuggestionsStore {
       );
       const quiet = spans.some((s) => s.kind === 'quiet' && s.start < w.end && s.end > w.start);
       const options = unique([...(correction?.originals ?? []), w.best, ...w.candidates], w.text);
+      const reasons: readonly SuggestionReason[] = correction?.learned ? ['learned'] : w.reasons;
       const doubtful = correction ? !!correction.uncertain : w.uncertain || w.best !== w.text;
       const kind: MarkKind | null =
         quiet || !options.length ? null : doubtful ? 'uncertain' : correction ? 'corrected' : null;
-      return { ...w, kind, corrected: !!correction, options };
+      return { ...w, reasons, kind, corrected: !!correction, options };
     });
   });
   readonly uncertainCount = computed(
@@ -62,7 +81,7 @@ export class SuggestionsStore {
   async correct(text: string): Promise<Correction> {
     let words: readonly WordSuggestion[];
     try {
-      words = await this.suggester.suggest(text);
+      words = await this.suggester.suggest(text, this.lookup());
     } catch {
       return { text, spans: [] };
     }
@@ -78,6 +97,7 @@ export class SuggestionsStore {
         kind: 'corrected',
         originals: unique([w.text, ...w.candidates], w.best),
         uncertain: w.uncertain,
+        learned: w.reasons.includes('learned'),
       });
       out += w.best;
       at = w.end;
@@ -103,6 +123,8 @@ export class SuggestionsStore {
   edited(old: string, next: string, byUser: boolean): void {
     const edit = textEdit(old, next);
     if (!edit) return;
+    if (byUser) this.track(old, edit);
+    this.movePending(edit, next);
     let spans = shiftSpans(this.spans(), edit, next);
     const typed = byUser ? editedWords(edit, next, old) : null;
     if (typed) spans = addQuiet(spans, typed);
@@ -112,14 +134,16 @@ export class SuggestionsStore {
   /** Recomputes the suggestions for the text after a short pause; older results are dropped. */
   update(text: string, delay = 300): void {
     clearTimeout(this.timer);
+    this.text = text;
     const version = ++this.version;
     if (!text.trim()) {
       this.raw.set([]);
       return;
     }
     this.timer = setTimeout(async () => {
+      this.learnPending();
       try {
-        const words = await this.suggester.suggest(text);
+        const words = await this.suggester.suggest(text, this.lookup());
         if (version === this.version) this.raw.set(words);
       } catch {
         if (version === this.version) this.raw.set([]);
@@ -140,8 +164,18 @@ export class SuggestionsStore {
     );
   }
 
-  /** The user keeps this word as it is, at this place: no longer marked. */
+  /**
+   * The user keeps this word as it is, at this place: no longer marked. If it came from a learned
+   * correction, that correction is forgotten.
+   */
   keep(word: Pick<WordSuggestion, 'start' | 'end'>): void {
+    const context = neighbours(this.text, word.start, word.end);
+    const span = this.spans().find(
+      (s) => s.kind === 'corrected' && s.start === word.start && s.end === word.end,
+    );
+    const raw = this.raw().find((w) => w.start === word.start && w.end === word.end);
+    if (span?.learned && span.originals?.[0]) this.learned.forget(span.originals[0], context);
+    else if (raw?.reasons.includes('learned')) this.learned.forget(raw.text, context);
     this.spans.update((s) => addQuiet(s, word));
   }
 
@@ -157,9 +191,81 @@ export class SuggestionsStore {
    * of Clear, together with the text they belong to).
    */
   reset(): () => void {
+    this.pending = null;
     const spans = this.spans();
     this.pause();
     this.spans.set([]);
     return () => this.spans.set(spans);
   }
+
+  private lookup(): LearnedLookup | undefined {
+    return this.settings.learn() ? this.learned.lookup : undefined;
+  }
+
+  /** The user starts changing a word: remember which, if it was marked or corrected. */
+  private track(old: string, edit: TextEdit): void {
+    if (!this.settings.learn()) return;
+    const inside = (s: { start: number; end: number }) =>
+      s.start <= edit.start && edit.oldEnd <= s.end;
+    const p = this.pending;
+    if (p && inside(p)) return;
+    // Leaving the word: learn it from the text as it is now (its place follows every edit).
+    if (p) this.learnPending(old.slice(p.start, p.end));
+    this.pending = null;
+    const correction = this.spans().find((s) => s.kind === 'corrected' && inside(s));
+    const word = this.words().find(
+      (w) => inside(w) && old.slice(w.start, w.end) === w.text && (w.kind || w.corrected),
+    );
+    const at = correction ?? word;
+    if (!at) return;
+    const key = correction?.originals?.[0] ?? word!.text;
+    this.pending = {
+      key,
+      context: neighbours(old, at.start, at.end),
+      start: at.start,
+      end: at.end,
+    };
+  }
+
+  /**
+   * Keeps the place of the word being changed in step with the edit. A space or punctuation typed
+   * right after it finishes the word: it is learned at once, without the separator.
+   */
+  private movePending(edit: TextEdit, next: string): void {
+    const p = this.pending;
+    if (!p) return;
+    const delta = edit.newEnd - edit.oldEnd;
+    const inserted = next.slice(edit.start, edit.newEnd);
+    if (edit.start === p.end && edit.oldEnd === p.end && inserted && !WORD_START.test(inserted)) {
+      this.learnPending(next.slice(p.start, p.end));
+      this.pending = null;
+      return;
+    }
+    if (edit.oldEnd <= p.start && edit.start < p.start) {
+      this.pending = { ...p, start: p.start + delta, end: p.end + delta };
+    } else if (edit.start <= p.end) {
+      this.pending = { ...p, end: Math.max(p.start, p.end + delta) };
+    }
+  }
+
+  /** Learns the word being changed, if it is now one other word. Stays for further typing. */
+  private learnPending(word?: string): void {
+    const p = this.pending;
+    if (!p || !this.settings.learn()) return;
+    const value = word ?? this.text.slice(p.start, p.end);
+    if (!value || /\s/.test(value)) return;
+    this.learned.learn(p.key, value, p.context);
+  }
+}
+
+const WORD = '[\\p{L}\\p{M}\\u200c]+';
+const WORD_START = /^[\p{L}\p{M}\p{N}\u200c]/u;
+const BEFORE = new RegExp(`(${WORD})[ \\t\\u200c]+$`, 'u');
+const AFTER = new RegExp(`^[ \\t\\u200c]+(${WORD})`, 'u');
+
+/** The words right before and after a place, across spaces only (as Negar uses them). */
+export function neighbours(text: string, start: number, end: number): Context {
+  const prev = BEFORE.exec(text.slice(0, start))?.[1];
+  const next = AFTER.exec(text.slice(end))?.[1];
+  return { ...(prev ? { prev } : {}), ...(next ? { next } : {}) };
 }

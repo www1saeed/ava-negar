@@ -22,6 +22,10 @@ export interface WordSuggestion {
   readonly uncertain: boolean;
 }
 
+/** A learned correction for a word, with the neighbouring words as context (as in Negar). */
+export type LearnedLookup = (word: string, prev?: string, next?: string) => string | undefined;
+
 export interface WordSuggester {
-  suggest(text: string): Promise<readonly WordSuggestion[]>;
+  /** `learned`: the user's own corrections, which win over everything else (reason "learned"). */
+  suggest(text: string, learned?: LearnedLookup): Promise<readonly WordSuggestion[]>;
 }

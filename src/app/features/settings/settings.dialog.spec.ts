@@ -4,6 +4,7 @@ import { I18N_PREFS, I18n } from '../../core/i18n/i18n';
 import { APP_PREFS, AppSettings } from '../../core/settings/app-settings';
 import { memoryStore } from '../../infrastructure/platform/key-value-store';
 import { KEYBOARD_PREFS } from '../keyboard/keyboard-settings';
+import { LearnedCorrections } from '../learning/learned-corrections';
 import { TranscriberPage } from '../transcriber/transcriber.page';
 import { TranscriberStore } from '../transcriber/transcriber.store';
 
@@ -84,7 +85,7 @@ describe('settings dialog', () => {
     const dialog = await open();
     expect(dialog.querySelector('dialog')!.getAttribute('aria-labelledby')).toBe('settings-title');
     const legends = Array.from(dialog.querySelectorAll('legend')).map((l) => l.textContent?.trim());
-    expect(legends).toEqual(['Text', 'Input', 'Speech model', 'App']);
+    expect(legends).toEqual(['Text', 'Learned corrections', 'Input', 'Speech model', 'App']);
     expect(dialog.querySelector('select#settings-language')).not.toBeNull();
     expect(dialog.textContent).toMatch(/Manage models/);
     // The title names the switch; the hint only describes it.
@@ -127,6 +128,36 @@ describe('settings dialog', () => {
     await TestBed.inject(AppSettings).ready;
     await store['append']('این موزوع');
     expect(store.text()).toBe('این موزوع');
+  });
+
+  it('lists learned corrections, imports a file and deletes all after a second click', async () => {
+    const { fixture, open } = await setup();
+    const learned = TestBed.inject(LearnedCorrections);
+    learned.learn('موزوع', 'موضوع', { prev: 'این' });
+    const dialog = await open();
+    const panel = dialog.querySelector('app-learned-panel') as HTMLElement;
+    expect(panel.textContent).toContain('learned correction');
+    const button = (label: string) =>
+      Array.from(panel.querySelectorAll('button')).find((b) => b.textContent?.trim() === label)!;
+    button('Show list').click();
+    await fixture.whenStable();
+    expect(panel.textContent).toContain('after “\u2068این\u2069”');
+
+    const input = panel.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File([JSON.stringify({ salam: 'سلام' })], 'c.json');
+    Object.defineProperty(input, 'files', { value: [file] });
+    input.dispatchEvent(new Event('change'));
+    await new Promise((r) => setTimeout(r, 20));
+    await fixture.whenStable();
+    expect(learned.size()).toBe(2);
+    expect(panel.textContent).toContain('corrections imported');
+
+    button('Delete all').click();
+    await fixture.whenStable();
+    expect(learned.size()).toBe(2);
+    button('Really delete all?').click();
+    await fixture.whenStable();
+    expect(learned.size()).toBe(0);
   });
 
   it('turns the update check off', async () => {
