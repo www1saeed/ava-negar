@@ -103,4 +103,39 @@ describe('quick review of uncertain words', () => {
     await fixture.whenStable();
     expect(editor.selectionStart).toBe(17);
   });
+
+  it('ignores ranges that no longer match the text right after an edit', async () => {
+    const { fixture, editor, key, next } = await setup();
+    // A new line above, typed: the suggestions are not recomputed yet.
+    editor.value = 'سلام\n' + editor.value;
+    editor.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    editor.focus();
+    editor.setSelectionRange(0, 0);
+    expect((await key({ key: 'ArrowDown', altKey: true })).defaultPrevented).toBe(false);
+    expect(editor.selectionStart).toBe(0);
+    expect(next()).toBeUndefined();
+    await wait(400);
+    await fixture.whenStable();
+    await key({ key: 'ArrowDown', altKey: true });
+    expect(editor.value.slice(editor.selectionStart - 2, editor.selectionStart)).toBe('سد');
+  });
+
+  it('leaves the keys to an input method while it composes', async () => {
+    const { fixture, root, editor, key, next } = await setup();
+    next().click();
+    await fixture.whenStable();
+    expect((await key({ key: 'Escape', isComposing: true })).defaultPrevented).toBe(false);
+    expect(root.querySelector('.mark-uncertain')).not.toBeNull();
+    expect(editor.selectionStart).toBe(2);
+  });
+
+  it('claims sideways swipes on the bar only while its variants fit', async () => {
+    const { fixture, root, next } = await setup();
+    next().click();
+    await fixture.whenStable();
+    const toolbar = root.querySelector('app-suggestion-bar [role="toolbar"]') as HTMLElement;
+    expect(toolbar.classList).toContain('touch-pan-y');
+    expect(toolbar.querySelector('[data-swipe]')?.classList).toContain('touch-pan-y');
+  });
 });

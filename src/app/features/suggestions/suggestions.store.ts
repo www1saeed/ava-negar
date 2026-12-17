@@ -120,10 +120,19 @@ export class SuggestionsStore {
   readonly uncertainCount = computed(() => this.uncertainWords().length);
 
   /**
-   * The next (or previous) word in doubt after a cursor position, starting again at the other end.
+   * The words in doubt that still stand where they were found in this text: right after an edit
+   * (before the suggestions are recomputed) older ranges may point at other text.
    */
-  nextUncertain(offset: number, direction: 1 | -1 = 1): EditorWord | null {
-    const list = this.uncertainWords();
+  uncertainIn(text: string): readonly EditorWord[] {
+    return this.uncertainWords().filter((w) => text.slice(w.start, w.end) === w.text);
+  }
+
+  /**
+   * The next (or previous) word in doubt in this text after a cursor position, starting again at
+   * the other end.
+   */
+  nextUncertain(text: string, offset: number, direction: 1 | -1 = 1): EditorWord | null {
+    const list = this.uncertainIn(text);
     if (!list.length) return null;
     if (direction === 1) return list.find((w) => w.start > offset) ?? list[0];
     return [...list].reverse().find((w) => w.end < offset) ?? list[list.length - 1];

@@ -216,7 +216,7 @@
     </div>
     <p class="sr-only" role="status" aria-live="polite">{{ uncertainLabel() }}</p>
 
-    @if (suggestions.uncertainCount() && store.suggestionsEnabled()) {
+    @if (reviewWords().length && store.suggestionsEnabled()) {
       <div class="flex justify-end">
         <button
           type="button"
