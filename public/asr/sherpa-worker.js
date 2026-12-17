@@ -32,6 +32,10 @@ function engine() {
     locateFile: (path) => new URL(path, ENGINE_DIR).href,
     print: () => undefined,
     printErr: (text) => console.warn('[sherpa-onnx]', text),
+  }).catch((e) => {
+    // A failed start (e.g. the .wasm request dropped) is retried on the next request.
+    modulePromise = null;
+    throw e;
   });
   return modulePromise;
 }

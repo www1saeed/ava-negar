@@ -1,4 +1,4 @@
-import { splitAtPauses } from './pcm-audio';
+import { downmix, splitAtPauses, startMicrophoneCapture } from './pcm-audio';
 
 const RATE = 100; // tiny sample rate keeps the arrays small
 
@@ -42,5 +42,81 @@ describe('splitAtPauses', () => {
     const audio = speech(40);
     const pieces = splitAtPauses(audio, options);
     for (const piece of pieces) expect(piece.buffer).not.toBe(audio.buffer);
+  });
+});
+
+describe('downmix', () => {
+  it('averages the channels', () => {
+    const left = Float32Array.of(1, 0, -1);
+    const right = Float32Array.of(0, 0, 1);
+    const mono = downmix({ numberOfChannels: 2, getChannelData: (c) => (c === 0 ? left : right) });
+    expect([...mono]).toEqual([0.5, 0, 0]);
+  });
+
+  it('returns mono audio as it is, without a copy', () => {
+    const only = Float32Array.of(0.1, 0.2);
+    expect(downmix({ numberOfChannels: 1, getChannelData: () => only })).toBe(only);
+  });
+});
+
+describe('startMicrophoneCapture', () => {
+  /** A fake microphone stream and MediaRecorder, as jsdom has neither. */
+  function fakeDevices(options: { startThrows?: boolean } = {}) {
+    const track = { stop: vi.fn() };
+    const stream = { getTracks: () => [track] };
+    const listeners: Record<string, ((e: unknown) => void)[]> = {};
+    const recorder = {
+      state: 'inactive',
+      mimeType: 'audio/webm',
+      addEventListener: (type: string, l: (e: unknown) => void) => {
+        (listeners[type] ??= []).push(l);
+      },
+      start: vi.fn(() => {
+        if (options.startThrows) throw new DOMException('busy', 'NotSupportedError');
+        recorder.state = 'recording';
+      }),
+      stop: vi.fn(() => {
+        recorder.state = 'inactive';
+        listeners['dataavailable']?.forEach((l) => l({ data: new Blob(['abc']) }));
+        listeners['stop']?.forEach((l) => l({}));
+      }),
+      emit: (type: string, e: unknown) => listeners[type]?.forEach((l) => l(e)),
+    };
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: vi.fn(async () => stream) },
+    });
+    vi.stubGlobal(
+      'MediaRecorder',
+      vi.fn(function () {
+        return recorder;
+      }),
+    );
+    return { track, recorder };
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('records and frees the microphone on stop', async () => {
+    const { track } = fakeDevices();
+    const capture = await startMicrophoneCapture();
+    const { bytes } = await capture.stop();
+    expect(bytes.byteLength).toBe(3);
+    expect(track.stop).toHaveBeenCalled();
+  });
+
+  it('frees the microphone when the recorder cannot start', async () => {
+    const { track } = fakeDevices({ startThrows: true });
+    await expect(startMicrophoneCapture()).rejects.toThrow('busy');
+    expect(track.stop).toHaveBeenCalled();
+  });
+
+  it('frees the microphone on a recorder error and reports it on stop', async () => {
+    const { track, recorder } = fakeDevices();
+    const capture = await startMicrophoneCapture();
+    recorder.state = 'inactive';
+    recorder.emit('error', { error: new Error('device lost') });
+    expect(track.stop).toHaveBeenCalled();
+    await expect(capture.stop()).rejects.toThrow('device lost');
   });
 });

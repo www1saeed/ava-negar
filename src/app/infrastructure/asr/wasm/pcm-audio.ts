@@ -4,11 +4,14 @@ export const ASR_SAMPLE_RATE = 16_000;
 export const MAX_AUDIO_SECONDS = 30 * 60;
 
 /**
- * Decodes any audio the browser understands (WAV, MP3, M4A, OGG, FLAC, WebM …) and renders it
- * as 16 kHz mono samples in [-1, 1]. Resampling and down-mixing are done by the browser.
+ * Decodes any audio the browser understands (WAV, MP3, M4A, OGG, FLAC, WebM …) into 16 kHz mono
+ * samples in [-1, 1].
+ *
+ * The audio context runs at 16 kHz, so the browser resamples while decoding: the decoded buffer
+ * never exists at 44.1/48 kHz. A 30-minute stereo file then needs about 230 MB instead of 660 MB.
  */
 export async function decodeToPcm16k(bytes: ArrayBuffer): Promise<Float32Array> {
-  const context = new AudioContext();
+  const context = new AudioContext({ sampleRate: ASR_SAMPLE_RATE });
   let decoded: AudioBuffer;
   try {
     decoded = await context.decodeAudioData(bytes);
@@ -20,13 +23,20 @@ export async function decodeToPcm16k(bytes: ArrayBuffer): Promise<Float32Array> 
       `Audio is ${Math.floor(decoded.duration / 60)} min long; the limit is ${MAX_AUDIO_SECONDS / 60} min`,
     );
   }
-  const length = Math.max(1, Math.ceil(decoded.duration * ASR_SAMPLE_RATE));
-  const offline = new OfflineAudioContext(1, length, ASR_SAMPLE_RATE);
-  const source = offline.createBufferSource();
-  source.buffer = decoded;
-  source.connect(offline.destination);
-  source.start();
-  return (await offline.startRendering()).getChannelData(0);
+  return downmix(decoded);
+}
+
+/** Averages all channels into one (in place for mono, which needs no copy). */
+export function downmix(buffer: Pick<AudioBuffer, 'numberOfChannels' | 'getChannelData'>) {
+  const first = buffer.getChannelData(0);
+  if (buffer.numberOfChannels === 1) return first;
+  const mono = new Float32Array(first.length);
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const channel = buffer.getChannelData(c);
+    for (let i = 0; i < mono.length; i++) mono[i] += channel[i];
+  }
+  for (let i = 0; i < mono.length; i++) mono[i] /= buffer.numberOfChannels;
+  return mono;
 }
 
 export interface SplitOptions {
@@ -95,28 +105,55 @@ export async function startMicrophoneCapture(): Promise<AudioCapture> {
     }
     throw e;
   }
-  const recorder = new MediaRecorder(stream);
+  const releaseMicrophone = () => {
+    for (const track of stream.getTracks()) track.stop();
+  };
+  let recorder: MediaRecorder;
+  try {
+    recorder = new MediaRecorder(stream);
+    recorder.start();
+  } catch (e) {
+    // Never leave the microphone on when recording could not even start.
+    releaseMicrophone();
+    throw e;
+  }
   const chunks: Blob[] = [];
+  let failure: unknown = null;
   recorder.addEventListener('dataavailable', (e) => {
     if (e.data.size > 0) chunks.push(e.data);
   });
+  // A recorder error (e.g. the device disappears) ends the recording: free the microphone now and
+  // report the error from stop().
+  recorder.addEventListener('error', (e) => {
+    failure = (e as ErrorEvent).error ?? new Error('Recording failed.');
+    releaseMicrophone();
+  });
   const startedAt = performance.now();
-  recorder.start();
   return {
     stop: () =>
       new Promise<RecordedAudio>((resolve, reject) => {
-        recorder.addEventListener(
-          'stop',
-          () => {
-            for (const track of stream.getTracks()) track.stop();
-            const durationMs = Math.round(performance.now() - startedAt);
-            new Blob(chunks, { type: recorder.mimeType })
-              .arrayBuffer()
-              .then((bytes) => resolve({ bytes, durationMs }), reject);
-          },
-          { once: true },
-        );
-        recorder.stop();
+        const finish = () => {
+          releaseMicrophone();
+          if (failure) {
+            reject(failure);
+            return;
+          }
+          const durationMs = Math.round(performance.now() - startedAt);
+          new Blob(chunks, { type: recorder.mimeType })
+            .arrayBuffer()
+            .then((bytes) => resolve({ bytes, durationMs }), reject);
+        };
+        if (recorder.state === 'inactive') {
+          finish();
+          return;
+        }
+        recorder.addEventListener('stop', finish, { once: true });
+        try {
+          recorder.stop();
+        } catch (e) {
+          releaseMicrophone();
+          reject(e);
+        }
       }),
   };
 }

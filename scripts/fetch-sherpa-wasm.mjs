@@ -43,9 +43,17 @@ const cacheFile = join(root, 'node_modules', '.cache', 'sherpa-onnx', `web-${VER
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
+/** True only when every file is there and still matches its pinned hash. */
 async function upToDate() {
   if (!existsSync(stamp) || (await readFile(stamp, 'utf8')).trim() !== VERSION) return false;
-  return Object.values(FILES).every(([name]) => existsSync(join(outDir, name)));
+  for (const [name, expected] of Object.values(FILES)) {
+    const path = join(outDir, name);
+    if (!existsSync(path) || sha256(await readFile(path)) !== expected) {
+      console.log(`sherpa-onnx: ${name} is missing or changed, restoring it`);
+      return false;
+    }
+  }
+  return true;
 }
 
 async function archive() {
