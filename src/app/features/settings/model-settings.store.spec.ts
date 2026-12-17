@@ -99,6 +99,20 @@ describe('ModelSettingsStore', () => {
   });
 });
 
+describe('ModelSettingsStore revision', () => {
+  it('counts every finished change, also failed jobs', async () => {
+    const { manager, store } = setup({ importOutcome: 'missing-files' });
+    expect(store.revision()).toBe(0);
+    await store.select(RIZEH);
+    await store.download(RIZEH);
+    await store.importFromFolder(KOOCHIK);
+    manager.importOutcome = 'ok';
+    await store.remove(RIZEH); // asks only
+    await store.remove(RIZEH);
+    expect(store.revision()).toBe(4);
+  });
+});
+
 describe('errorText', () => {
   it('maps plugin codes and keeps other messages', () => {
     expect(errorText('CHECKSUM_MISMATCH: model.onnx')).toContain('SHA-256');

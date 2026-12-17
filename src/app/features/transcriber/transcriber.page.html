@@ -38,7 +38,12 @@
             وارد کردن بدون اینترنت
           </button>
         </span>
-        <button type="button" class="btn-primary shrink-0" (click)="store.downloadModel()">
+        <button
+          type="button"
+          class="btn-primary shrink-0"
+          [disabled]="settings.job() !== null"
+          (click)="store.downloadModel()"
+        >
           دانلود مدل
         </button>
       </div>
@@ -75,7 +80,12 @@
         role="alert"
       >
         <span>مدل در دسترس نیست.</span>
-        <button type="button" class="btn-primary shrink-0" (click)="store.downloadModel()">
+        <button
+          type="button"
+          class="btn-primary shrink-0"
+          [disabled]="settings.job() !== null"
+          (click)="store.downloadModel()"
+        >
           تلاش دوباره
         </button>
       </div>

@@ -1,13 +1,14 @@
-<section
-  class="fixed inset-0 z-10 overflow-y-auto bg-slate-50"
-  role="dialog"
-  aria-modal="true"
+<!-- Native modal dialog: background inert, focus inside, Esc closes (cancel → close). -->
+<dialog
+  #dialog
+  class="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-slate-50 p-0 backdrop:bg-slate-900/40"
   aria-labelledby="model-settings-title"
+  (close)="onClose()"
 >
   <div class="mx-auto flex max-w-xl flex-col gap-3 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
     <header class="flex items-center justify-between">
       <h2 id="model-settings-title" class="text-xl font-bold text-brand-800">مدل‌های گفتار</h2>
-      <button type="button" class="btn-secondary" (click)="closed.emit()">بستن</button>
+      <button type="button" class="btn-secondary" autofocus (click)="dialog.close()">بستن</button>
     </header>
 
     <p class="text-sm text-slate-600">
@@ -126,4 +127,4 @@
       }
     </ul>
   </div>
-</section>
+</dialog>

@@ -14,7 +14,10 @@ export interface ModelJob {
   readonly percent: number;
 }
 
-/** Use cases of the model settings: choose, download, import (offline) and delete models. */
+/**
+ * Use cases of the model settings: choose, download, import (offline) and delete models.
+ * Provided by the page, not the panel, so a running job outlives closing the panel.
+ */
 @Injectable()
 export class ModelSettingsStore {
   private readonly manager = inject(SPEECH_MODEL_MANAGER);
@@ -26,6 +29,11 @@ export class ModelSettingsStore {
   /** Id whose deletion waits for confirmation. */
   readonly confirmDelete = signal<string | null>(null);
   readonly error = signal<string | null>(null);
+  /**
+   * Counts finished changes (choice, download, import, delete). The page re-checks the active
+   * model on every change, also when the panel was closed while a job was still running.
+   */
+  readonly revision = signal(0);
 
   readonly rows = computed<ModelRow[]>(() =>
     this.manager.models.map((model) => ({
@@ -51,6 +59,7 @@ export class ModelSettingsStore {
     try {
       await this.manager.setActiveModel(id);
       this.activeId.set(id);
+      this.revision.update((r) => r + 1);
     } catch (e) {
       this.fail(e);
     }
@@ -77,6 +86,7 @@ export class ModelSettingsStore {
       this.fail(e);
     }
     await this.refresh();
+    this.revision.update((r) => r + 1);
   }
 
   private async runJob(
@@ -96,6 +106,7 @@ export class ModelSettingsStore {
       this.job.set(null);
     }
     await this.refresh();
+    this.revision.update((r) => r + 1);
   }
 
   private fail(e: unknown): void {

@@ -2,12 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   type OnInit,
   signal,
+  untracked,
 } from '@angular/core';
 import { ShareService } from '../../infrastructure/platform/share.service';
 import { ModelSettingsPanel } from '../settings/model-settings.panel';
+import { ModelSettingsStore } from '../settings/model-settings.store';
 import { TranscriberStore } from './transcriber.store';
 
 const STATUS_LABEL = {
@@ -20,7 +23,7 @@ const STATUS_LABEL = {
   selector: 'app-transcriber',
   imports: [ModelSettingsPanel],
   templateUrl: './transcriber.page.html',
-  providers: [TranscriberStore],
+  providers: [TranscriberStore, ModelSettingsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TranscriberPage implements OnInit {
@@ -29,9 +32,22 @@ export class TranscriberPage implements OnInit {
 
   protected readonly showDiff = signal(false);
   protected readonly showSettings = signal(false);
+  protected readonly settings = inject(ModelSettingsStore);
+  /** Blocks model changes in the panel: recording, transcription or a main-screen download. */
   protected readonly busy = computed(
-    () => this.store.recordingStatus() !== 'idle' || this.store.pendingAction() !== null,
+    () =>
+      this.store.recordingStatus() !== 'idle' ||
+      this.store.pendingAction() !== null ||
+      this.store.modelStatus() === 'downloading',
   );
+
+  constructor() {
+    // Re-check the active model after every change in the settings, even when it finishes
+    // after the panel was closed.
+    effect(() => {
+      if (this.settings.revision() > 0) untracked(() => void this.store.init());
+    });
+  }
   protected readonly toast = signal<string | null>(null);
   protected readonly statusLabel = computed(() => STATUS_LABEL[this.store.recordingStatus()]);
 
@@ -59,8 +75,6 @@ export class TranscriberPage implements OnInit {
 
   protected closeSettings(): void {
     this.showSettings.set(false);
-    // The active model or its files may have changed.
-    void this.store.init();
   }
 
   protected clear(): void {

@@ -199,4 +199,30 @@ describe('TranscriberStore', () => {
       expect(store.pendingAction()).toBeNull();
     });
   });
+
+  it('re-checks the active model when a download ends instead of assuming ready', async () => {
+    const store = setup(false);
+    await store.init();
+    const engine = fakes.engine;
+    // The user switched to another, still missing model while the download ran.
+    vi.spyOn(engine, 'isModelDownloaded').mockResolvedValue(false);
+    await store.downloadModel();
+    expect(store.modelStatus()).toBe('missing');
+  });
+
+  it('does not overwrite a running download with a re-check', async () => {
+    const store = setup(false);
+    await store.init();
+    let finish!: () => void;
+    vi.spyOn(fakes.engine, 'downloadModel').mockReturnValue(
+      new Promise<void>((resolve) => (finish = resolve)),
+    );
+    const download = store.downloadModel();
+    await store.init();
+    expect(store.modelStatus()).toBe('downloading');
+    vi.spyOn(fakes.engine, 'isModelDownloaded').mockResolvedValue(true);
+    finish();
+    await download;
+    expect(store.modelStatus()).toBe('ready');
+  });
 });

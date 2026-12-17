@@ -42,7 +42,9 @@ export class TranscriberStore {
   readonly canTranscribeFile = this.canRecord;
   readonly hasText = computed(() => this.text().trim().length > 0);
 
+  /** (Re)checks the active model. A running download re-checks itself when it ends. */
   async init(): Promise<void> {
+    if (this.modelStatus() === 'downloading') return;
     try {
       this.modelStatus.set((await this.engine.isModelDownloaded()) ? 'ready' : 'missing');
     } catch (e) {
@@ -56,7 +58,8 @@ export class TranscriberStore {
     this.modelStatus.set('downloading');
     try {
       await this.engine.downloadModel((p) => this.downloadPercent.set(Math.round(p)));
-      this.modelStatus.set('ready');
+      // The active model may have changed meanwhile: ask again instead of assuming "ready".
+      this.modelStatus.set((await this.engine.isModelDownloaded()) ? 'ready' : 'missing');
     } catch (e) {
       this.fail(e);
     }
