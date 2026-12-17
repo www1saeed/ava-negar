@@ -22,9 +22,12 @@ export class NegarWordSuggesterAdapter implements WordSuggester {
     });
     const { suggest } = await this.module;
     const mode = request.colloquial ?? 'offer';
-    return suggest(text, {
+    const words = suggest(text, {
       learned: request.learned,
-      colloquial: mode === 'keep' ? 'off' : mode,
+      colloquial: mode === 'keep' ? 'offer' : mode,
     });
+    // Keep as spoken: Negar still recognizes its colloquial words, and they are left alone
+    // entirely (its generic spelling rules would otherwise change میخوام or offer دیگر for دیگه).
+    return mode === 'keep' ? words.filter((w) => !w.reasons.includes('colloquial')) : words;
   }
 }

@@ -11,6 +11,7 @@ import { NegarWordSuggesterAdapter } from '../../infrastructure/negar/negar-word
 import { memoryStore } from '../../infrastructure/platform/key-value-store';
 import { NegarNormalizerAdapter } from '../../infrastructure/negar/negar-normalizer.adapter';
 import { TranscriberStore } from '../transcriber/transcriber.store';
+import { LearnedCorrections, LEARNED_PREFS } from '../learning/learned-corrections';
 import { SuggestionsStore } from './suggestions.store';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -26,6 +27,7 @@ function setup(prefs: Record<string, string> = {}) {
       TranscriberStore,
       { provide: WORD_SUGGESTER, useValue: suggester },
       { provide: APP_PREFS, useValue: memoryStore(prefs) },
+      { provide: LEARNED_PREFS, useValue: memoryStore({}) },
       { provide: TEXT_NORMALIZER, useValue: new NegarNormalizerAdapter() },
       { provide: SPEECH_TO_TEXT_ENGINE, useValue: new MockSpeechToTextAdapter({ delayMs: 0 }) },
       { provide: AUDIO_FILE_PICKER, useValue: { pickAudioFile: async () => null } },
@@ -103,6 +105,40 @@ describe('colloquial to written', () => {
     transcriber.editText(transcriber.text() + ' است');
     expect(undo!()).toBe(false);
     expect(transcriber.text()).toBe('دیگر نیامدی است');
+  });
+
+  it('leaves known colloquial words entirely alone in Keep mode', async () => {
+    const { store, settings } = setup();
+    settings.setColloquial('keep');
+    expect((await store.correct('من میخوام')).text).toBe('من میخوام');
+    store.update('من دیگه میخوام', 0);
+    await wait(20);
+    expect(store.words().some((w) => w.text === 'دیگه' || w.text === 'میخوام')).toBe(false);
+  });
+
+  it('offers the spoken form for a conversion that became two words', async () => {
+    const { store, transcriber } = setup();
+    transcriber.load('این حقیقتیه', 'این حقیقتیه');
+    await transcriber.toWritten();
+    const text = transcriber.text();
+    expect(text).toBe('این حقیقتی است');
+    store.update(text, 0);
+    await wait(20);
+    const phrase = store.at(text, 12)!;
+    expect(phrase).toMatchObject({ start: 4, end: 14, text: 'حقیقتی است', corrected: true });
+    expect(phrase.options).toContain('حقیقتیه');
+    expect(store.at(text, 6)).toEqual(phrase);
+  });
+
+  it('converts colloquial words that have a learned correction too', async () => {
+    const { store, transcriber } = setup();
+    TestBed.inject(LearnedCorrections).learn('دیگه', 'همچنان');
+    transcriber.load('دیگه', 'دیگه');
+    store.update('دیگه', 0);
+    await wait(20);
+    expect(store.colloquialCount()).toBe(1);
+    await transcriber.toWritten();
+    expect(transcriber.text()).toBe('دیگر');
   });
 
   it('does nothing without colloquial words', async () => {
