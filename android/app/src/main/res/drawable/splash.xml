@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AVA Negar splash: the blue gradient of the app icon, with the آوا mark and the tagline centred.
+     A vector background instead of full-screen PNGs: tiny, and never stretched on any aspect ratio. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="290"
+                android:startColor="#FF2563EB"
+                android:centerColor="#FF1E40AF"
+                android:endColor="#FF1E3A8A" />
+        </shape>
+    </item>
+    <item>
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/splash_mark" />
+    </item>
+</layer-list>
