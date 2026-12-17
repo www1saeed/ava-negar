@@ -6,6 +6,8 @@ export const TOOLTIP_DELAY = 400;
 export const LONG_PRESS = 500;
 /** How long a tooltip from a long press stays after the finger lifts (ms). */
 const TOUCH_LINGER = 1500;
+/** How long after lifting the finger the click of a long press may still arrive (ms). */
+const CLICK_AFTER_PRESS = 400;
 const GAP = 8;
 const MARGIN = 8;
 
@@ -26,7 +28,7 @@ const MARGIN = 8;
     '(click)': 'onClick()',
     '(pointerdown)': 'onPointerDown($event)',
     '(pointerup)': 'onPointerUp($event)',
-    '(pointercancel)': 'pressing = false; hide()',
+    '(pointercancel)': 'onPointerCancel()',
     '(contextmenu)': 'onContextMenu($event)',
   },
 })
@@ -60,9 +62,17 @@ export class Tooltip implements OnDestroy {
     }, LONG_PRESS);
   }
 
+  protected onPointerCancel(): void {
+    this.pressing = false;
+    this.shownByPress = false;
+    this.hide();
+  }
+
   protected onPointerUp(event: PointerEvent): void {
     if (event.pointerType !== 'touch') return;
     this.pressing = false;
+    // The click of this press follows right away; a later click is the user's again.
+    if (this.shownByPress) setTimeout(() => (this.shownByPress = false), CLICK_AFTER_PRESS);
     clearTimeout(this.timer);
     if (this.tip) this.timer = setTimeout(() => this.hide(), TOUCH_LINGER);
   }
@@ -76,7 +86,10 @@ export class Tooltip implements OnDestroy {
    * capturing, before any click handler of the control runs.
    */
   private readonly swallowClick = (event: MouseEvent) => {
-    if (!this.shownByPress || !this.host.contains(event.target as Node)) return;
+    // detail 0: activated by the keyboard, never part of a press.
+    if (!this.shownByPress || event.detail === 0 || !this.host.contains(event.target as Node)) {
+      return;
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
     this.shownByPress = false;

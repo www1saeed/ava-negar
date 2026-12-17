@@ -94,6 +94,10 @@ export class TranscriberPage implements OnInit {
   });
 
   constructor() {
+    // New text after Clear (a finished transcription, typing): no undo that could replace it.
+    effect(() => {
+      if (this.store.hasText() && untracked(this.toast)?.undo) this.toast.set(null);
+    });
     // Suggestions follow the text; with Negar off nothing is marked.
     effect(() => {
       const text = this.store.text();
@@ -106,7 +110,7 @@ export class TranscriberPage implements OnInit {
       if (this.settings.revision() > 0) untracked(() => void this.store.init());
     });
   }
-  protected readonly toast = signal<{ message: string; undo?: () => void } | null>(null);
+  protected readonly toast = signal<{ message: string; undo?: () => boolean } | null>(null);
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly statusLabel = computed(() => this.t().status[this.store.recordingStatus()]);
 
@@ -167,7 +171,7 @@ export class TranscriberPage implements OnInit {
     this.toast.set(null);
   }
 
-  private flash(message: string, undo?: () => void): void {
+  private flash(message: string, undo?: () => boolean): void {
     clearTimeout(this.toastTimer);
     this.toast.set({ message, undo });
     this.toastTimer = setTimeout(() => this.toast.set(null), undo ? 6000 : 2000);

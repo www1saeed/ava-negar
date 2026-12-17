@@ -25,6 +25,9 @@ function setup() {
   return { fixture, button };
 }
 
+/** A click from a finger or mouse (detail 1); a keyboard activation has detail 0. */
+const tap = (el: HTMLElement) =>
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
 const tip = () => document.querySelector<HTMLElement>('.tooltip');
 const pointer = (type: string, pointerType = 'touch') =>
   new PointerEvent(type, { pointerType, bubbles: true, cancelable: true });
@@ -94,7 +97,7 @@ describe('Tooltip', () => {
     button.dispatchEvent(menu);
     expect(menu.defaultPrevented).toBe(true);
     button.dispatchEvent(pointer('pointerup'));
-    button.click();
+    tap(button);
     expect(fixture.componentInstance.clicks()).toBe(0);
     vi.advanceTimersByTime(2000);
     expect(tip()).toBeNull();
@@ -102,9 +105,34 @@ describe('Tooltip', () => {
     button.dispatchEvent(pointer('pointerdown'));
     vi.advanceTimersByTime(100);
     button.dispatchEvent(pointer('pointerup'));
-    button.click();
+    tap(button);
     expect(fixture.componentInstance.clicks()).toBe(1);
     expect(tip()).toBeNull();
+  });
+
+  it('swallows only the click of the press itself', () => {
+    const { fixture, button } = setup();
+    const clicks = () => fixture.componentInstance.clicks();
+    // The browser cancels the press and sends no click: the next click counts.
+    button.dispatchEvent(pointer('pointerdown'));
+    vi.advanceTimersByTime(LONG_PRESS);
+    button.dispatchEvent(pointer('pointercancel'));
+    expect(tip()).toBeNull();
+    tap(button);
+    expect(clicks()).toBe(1);
+    // No click right after lifting the finger: a later one counts.
+    button.dispatchEvent(pointer('pointerdown'));
+    vi.advanceTimersByTime(LONG_PRESS);
+    button.dispatchEvent(pointer('pointerup'));
+    vi.advanceTimersByTime(500);
+    tap(button);
+    expect(clicks()).toBe(2);
+    // The keyboard is never part of a press.
+    button.dispatchEvent(pointer('pointerdown'));
+    vi.advanceTimersByTime(LONG_PRESS);
+    button.dispatchEvent(pointer('pointerup'));
+    button.click();
+    expect(clicks()).toBe(3);
   });
 
   it('removes the tooltip with the control', () => {

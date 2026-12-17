@@ -87,8 +87,23 @@ describe('TranscriberStore', () => {
     const undo = store.clear();
     expect(store.text()).toBe('');
     expect(store.hasText()).toBe(false);
-    undo();
+    expect(undo()).toBe(true);
     expect([store.text(), store.rawText()]).toEqual(before);
+  });
+
+  it('does not let an undo of Clear overwrite text that came in after it', async () => {
+    const store = setup();
+    await store.init();
+    await record(store);
+    const undo = store.clear();
+    await record(store);
+    const after = [store.text(), store.rawText()];
+    expect(undo()).toBe(false);
+    expect([store.text(), store.rawText()]).toEqual(after);
+    const typed = store.clear();
+    store.editText('سلام');
+    expect(typed()).toBe(false);
+    expect(store.text()).toBe('سلام');
   });
 
   describe('transcribe from file', () => {

@@ -137,6 +137,15 @@ describe('word suggestions in the editor', () => {
     undo.click();
     await fixture.whenStable();
     expect(editor.value).toBe('سد تومان');
+    // Typing after Clear takes the undo away, so it cannot replace the new text.
+    root.querySelector<HTMLButtonElement>('button[aria-label="پاک کردن"]')!.click();
+    await fixture.whenStable();
+    editor.value = 'سلام';
+    editor.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(
+      Array.from(root.querySelectorAll('button')).some((b) => b.textContent?.includes('برگرداندن')),
+    ).toBe(false);
   });
 
   it('marks nothing with Negar turned off', async () => {
