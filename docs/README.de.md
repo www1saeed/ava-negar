@@ -24,6 +24,7 @@ der Pinglish-zu-Persisch-Konverter.
 | Sprache         | TypeScript 6 (`strict`)                                                    |
 | UI              | Angular 22 (Standalone, zoneless, Signals, `@if`/`@for`, `inject()`)       |
 | Styling         | Tailwind CSS 4, RTL, Schrift Vazirmatn lokal aus `@fontsource/vazirmatn`   |
+| Icons           | Lucide-Umrisse aus dem Paket `lucide`, mitgeliefert (nur die genutzten)    |
 | Mobile          | Capacitor 9 (Android zuerst, iOS vorbereitet)                              |
 | Spracherkennung | eigenes Plugin `capacitor-offline-asr` mit sherpa-onnx 2.0.4 (Android-AAR) |
 | Tests / Lint    | Vitest (über `ng test`), ESLint Flat Config, Prettier                      |
@@ -46,7 +47,8 @@ src/app/
 │  └─ platform/          Kopieren / Teilen, Audiodatei-Auswahl, Einstellungsspeicher
 ├─ features/transcriber/ Hauptscreen: Store (Signals) + Komponente
 ├─ features/suggestions/ Wortvorschläge: Store, Markierungsebene, Vorschlagsleiste
-└─ features/settings/    Modelleinstellungen: Store + Panel
+├─ features/settings/    Modelleinstellungen: Store + Panel
+└─ shared/              Icons (Lucide, mitgeliefert) und Tooltip-Direktive
 plugins/capacitor-offline-asr/   lokales Capacitor-Plugin (TS-API, Web-Fallback, Android: Aufnahme, Download, sherpa-onnx)
 ```
 

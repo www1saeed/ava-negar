@@ -26,19 +26,21 @@
       </select>
       <button
         type="button"
-        class="btn-secondary"
+        class="btn-icon"
         aria-haspopup="dialog"
-        (click)="showInfo.set(true)"
+        [appTooltip]="t().header.models"
+        (click)="showSettings.set(true)"
       >
-        {{ t().header.info }}
+        <app-icon name="models" />
       </button>
       <button
         type="button"
-        class="btn-secondary"
+        class="btn-icon"
         aria-haspopup="dialog"
-        (click)="showSettings.set(true)"
+        [appTooltip]="t().header.info"
+        (click)="showInfo.set(true)"
       >
-        {{ t().header.models }}
+        <app-icon name="info" />
       </button>
     </div>
   </header>
@@ -187,35 +189,39 @@
       />
       {{ t().editor.negar }}
     </label>
-    @if (keyboard.mode() === 'keyboard') {
+    <div class="flex gap-1.5">
+      @if (keyboard.mode() === 'keyboard') {
+        <button
+          type="button"
+          class="btn-icon"
+          [appTooltip]="t().editor.openKeyboard"
+          [attr.aria-pressed]="keyboard.keyboardVisible()"
+          (click)="keyboard.setKeyboardVisible(!keyboard.keyboardVisible())"
+        >
+          <app-icon name="keyboard" />
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="btn-icon"
+          [appTooltip]="t().editor.characterBar"
+          [attr.aria-pressed]="keyboard.characterBar()"
+          (click)="keyboard.setCharacterBar(!keyboard.characterBar())"
+        >
+          <app-icon name="keyboard" />
+        </button>
+      }
       <button
         type="button"
-        class="text-brand-800 underline underline-offset-4"
-        [attr.aria-expanded]="keyboard.keyboardVisible()"
-        (click)="keyboard.setKeyboardVisible(!keyboard.keyboardVisible())"
+        class="btn-icon"
+        [appTooltip]="t().editor.compare"
+        [disabled]="!store.rawText()"
+        [attr.aria-pressed]="showDiff()"
+        (click)="showDiff.set(!showDiff())"
       >
-        {{ keyboard.keyboardVisible() ? t().editor.closeKeyboard : t().editor.openKeyboard }}
+        <app-icon name="compare" />
       </button>
-    } @else {
-      <label class="flex cursor-pointer items-center gap-2">
-        <input
-          type="checkbox"
-          class="size-5 accent-brand-700"
-          [checked]="keyboard.characterBar()"
-          (change)="keyboard.setCharacterBar($any($event.target).checked)"
-        />
-        {{ t().editor.characterBar }}
-      </label>
-    }
-    <button
-      type="button"
-      class="text-brand-800 underline underline-offset-4 disabled:text-slate-400 disabled:no-underline"
-      [disabled]="!store.rawText()"
-      [attr.aria-expanded]="showDiff()"
-      (click)="showDiff.set(!showDiff())"
-    >
-      {{ showDiff() ? t().editor.closeCompare : t().editor.compare }}
-    </button>
+    </div>
   </div>
 
   @if (showDiff() && store.rawText()) {
@@ -253,11 +259,23 @@
     [class.sticky]="!keyboardOpen()"
   >
     <div class="flex gap-1.5">
-      <button type="button" class="btn-secondary" [disabled]="!store.hasText()" (click)="copy()">
-        {{ t().actions.copy }}
+      <button
+        type="button"
+        class="btn-icon"
+        [appTooltip]="t().actions.copy"
+        [disabled]="!store.hasText()"
+        (click)="copy()"
+      >
+        <app-icon name="copy" />
       </button>
-      <button type="button" class="btn-secondary" [disabled]="!store.hasText()" (click)="share()">
-        {{ t().actions.share }}
+      <button
+        type="button"
+        class="btn-icon"
+        [appTooltip]="t().actions.share"
+        [disabled]="!store.hasText()"
+        (click)="share()"
+      >
+        <app-icon name="share" />
       </button>
     </div>
 
@@ -301,25 +319,41 @@
     <div class="flex gap-1.5">
       <button
         type="button"
-        class="btn-secondary"
-        [attr.aria-label]="t().actions.transcribeFile"
+        class="btn-icon"
+        [appTooltip]="t().actions.transcribeFile"
         [disabled]="!store.canTranscribeFile()"
         (click)="store.transcribeFile()"
       >
-        {{ t().actions.file }}
+        <app-icon name="file" />
       </button>
-      <button type="button" class="btn-secondary" [disabled]="!store.hasText()" (click)="clear()">
-        {{ t().actions.clear }}
+      <button
+        type="button"
+        class="btn-icon"
+        [appTooltip]="t().actions.clear"
+        [disabled]="!store.hasText()"
+        (click)="clear()"
+      >
+        <app-icon name="clear" />
       </button>
     </div>
   </div>
 
-  @if (toast(); as message) {
+  @if (toast(); as toast) {
     <div
-      class="fixed inset-x-0 bottom-28 mx-auto w-fit rounded-full bg-slate-800 px-4 py-2 text-sm text-white"
+      class="fixed inset-x-0 bottom-28 mx-auto flex w-fit items-center gap-3 rounded-full bg-slate-800 px-4 py-2 text-sm text-white shadow-lg"
       role="status"
     >
-      {{ message }}
+      <span>{{ toast.message }}</span>
+      @if (toast.undo) {
+        <button
+          type="button"
+          class="flex min-h-8 items-center gap-1 rounded-full px-2 font-bold text-brand-200 underline underline-offset-4"
+          (click)="undo()"
+        >
+          <app-icon name="undo" [size]="16" />
+          {{ t().actions.undo }}
+        </button>
+      }
     </div>
   }
 

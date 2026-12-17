@@ -83,9 +83,12 @@ describe('TranscriberStore', () => {
     await record(store);
     await record(store);
     expect(store.text().split('\n')).toHaveLength(2);
-    store.clear();
+    const before = [store.text(), store.rawText()];
+    const undo = store.clear();
     expect(store.text()).toBe('');
     expect(store.hasText()).toBe(false);
+    undo();
+    expect([store.text(), store.rawText()]).toEqual(before);
   });
 
   describe('transcribe from file', () => {

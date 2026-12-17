@@ -30,3 +30,8 @@ The word list and verb stems in src/engine/dictionaryData.ts are taken from
 hazm (https://github.com/roshan-research/hazm), licensed under the MIT License,
 Copyright (c) 2013 Alireza Nourian. The full notice is in licenses/hazm.txt and
 is embedded at the top of the JavaScript in both builds.
+
+The interface icons come from Lucide (https://lucide.dev), licensed under the
+ISC License, Copyright (c) 2026 Lucide Icons and Contributors; some icons are
+derived from Feather, MIT License, Copyright (c) 2013-present Cole Bemis. Only the
+icons the app uses are bundled.

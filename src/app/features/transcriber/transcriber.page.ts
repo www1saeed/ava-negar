@@ -22,6 +22,8 @@ import { typeInto } from '../keyboard/text-editing';
 import { markPieces } from '../suggestions/marks';
 import { SuggestionBar } from '../suggestions/suggestion-bar';
 import { type EditorWord, SuggestionsStore } from '../suggestions/suggestions.store';
+import { Icon } from '../../shared/icon';
+import { Tooltip } from '../../shared/tooltip.directive';
 import { TranscriberStore } from './transcriber.store';
 
 @Component({
@@ -34,6 +36,8 @@ import { TranscriberStore } from './transcriber.store';
     PersianTyping,
     FocusWithin,
     SuggestionBar,
+    Icon,
+    Tooltip,
   ],
   templateUrl: './transcriber.page.html',
   providers: [TranscriberStore, ModelSettingsStore, SuggestionsStore],
@@ -102,7 +106,8 @@ export class TranscriberPage implements OnInit {
       if (this.settings.revision() > 0) untracked(() => void this.store.init());
     });
   }
-  protected readonly toast = signal<string | null>(null);
+  protected readonly toast = signal<{ message: string; undo?: () => void } | null>(null);
+  private toastTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly statusLabel = computed(() => this.t().status[this.store.recordingStatus()]);
 
   ngOnInit(): void {
@@ -149,13 +154,22 @@ export class TranscriberPage implements OnInit {
     this.showSettings.set(false);
   }
 
+  /** Clears at once and offers an undo for a few seconds, instead of asking first. */
   protected clear(): void {
-    this.store.clear();
+    const restore = this.store.clear();
     this.showDiff.set(false);
+    this.flash(this.t().actions.cleared, restore);
   }
 
-  private flash(message: string): void {
-    this.toast.set(message);
-    setTimeout(() => this.toast.set(null), 2000);
+  protected undo(): void {
+    this.toast()?.undo?.();
+    clearTimeout(this.toastTimer);
+    this.toast.set(null);
+  }
+
+  private flash(message: string, undo?: () => void): void {
+    clearTimeout(this.toastTimer);
+    this.toast.set({ message, undo });
+    this.toastTimer = setTimeout(() => this.toast.set(null), undo ? 6000 : 2000);
   }
 }

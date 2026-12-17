@@ -120,11 +120,20 @@ export class TranscriberStore {
     this.setText(text, true);
   }
 
-  clear(): void {
+  /**
+   * Empties the editor and returns a function that brings the text back (for an undo right after).
+   */
+  clear(): () => void {
+    const raw = this.rawText();
+    const text = this.text();
     this.rawText.set('');
     this.text.set('');
     this.error.set(null);
     this.suggestions?.reset();
+    return () => {
+      this.rawText.set(raw);
+      this.setText(text, false);
+    };
   }
 
   private async start(): Promise<void> {

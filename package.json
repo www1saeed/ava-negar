@@ -42,6 +42,7 @@
     "@fontsource/vazirmatn": "^5.3.1",
     "@noble/hashes": "^2.5.0",
     "capacitor-offline-asr": "file:plugins/capacitor-offline-asr",
+    "lucide": "^1.94.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

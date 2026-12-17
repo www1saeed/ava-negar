@@ -23,6 +23,7 @@ Pinglish → Persian converter.
 | Language           | TypeScript 6 (`strict`)                                                  |
 | UI                 | Angular 22 (standalone, zoneless, signals, `@if`/`@for`, `inject()`)     |
 | Styling            | Tailwind CSS 4, RTL, Vazirmatn font bundled from `@fontsource/vazirmatn` |
+| Icons              | Lucide outlines from the `lucide` package, bundled (only those used)     |
 | Mobile             | Capacitor 9 (Android first, iOS prepared)                                |
 | Speech recognition | own plugin `capacitor-offline-asr` with sherpa-onnx 2.0.4 (Android AAR)  |
 | Tests / lint       | Vitest (via `ng test`), ESLint flat config, Prettier                     |
@@ -45,7 +46,8 @@ src/app/
 │  └─ platform/          copy / share, audio file picker, settings store
 ├─ features/transcriber/ main screen: store (signals) + component
 ├─ features/suggestions/ word suggestions: store, mark layer, suggestion bar
-└─ features/settings/    model settings: store + panel
+├─ features/settings/    model settings: store + panel
+└─ shared/              icons (Lucide, bundled) and the tooltip directive
 plugins/capacitor-offline-asr/   local Capacitor plugin (TS API, web fallback, Android: recording, download, import, sherpa-onnx)
 ```
 
