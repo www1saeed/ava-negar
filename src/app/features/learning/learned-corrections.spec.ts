@@ -61,6 +61,51 @@ describe('LearnedCorrections', () => {
     expect(learned.size()).toBe(0);
   });
 
+  it('keeps another learning step of the same correction from the same millisecond', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1000);
+    const { learned } = setup();
+    learned.learn('سد', 'صد', { prev: 'و', next: 'تومان' });
+    learned.learn('سد', 'صد', { prev: 'این', next: 'دلار' });
+    learned.forget('سد', { prev: 'و', next: 'تومان' });
+    expect(learned.lookup('سد', 'و', 'تومان')).toBeUndefined();
+    expect(learned.lookup('سد', 'این', 'دلار')).toBe('صد');
+    expect(learned.size()).toBe(3);
+  });
+
+  it('forgets a step stored by older versions with split times, nothing else', async () => {
+    const entry = (ctx: { prev?: string; next?: string }, updatedAt: number, value = 'صد') => ({
+      key: 'سد',
+      ...ctx,
+      value,
+      updatedAt,
+      hits: 1,
+    });
+    const stored = [
+      entry({ prev: 'و', next: 'تومان' }, 1000),
+      entry({ prev: 'و' }, 1001),
+      entry({ next: 'تومان' }, 1001),
+      entry({ prev: 'این', next: 'دلار' }, 2000),
+      entry({}, 3000, 'سدّ'),
+    ];
+    const prefs = memoryStore({ [STORAGE_KEY]: JSON.stringify({ version: 1, entries: stored }) });
+    const { learned } = setup(prefs);
+    await learned.ready;
+    learned.forget('سد', { prev: 'و', next: 'تومان' });
+    expect(learned.lookup('سد', 'و', 'تومان')).toBe('سدّ');
+    expect(learned.lookup('سد', 'این', 'دلار')).toBe('صد');
+    expect(learned.size()).toBe(2);
+  });
+
+  it('keeps the step of an entry through export and import', () => {
+    const { learned } = setup();
+    learned.learn('سد', 'صد', { prev: 'و', next: 'تومان' });
+    const json = learned.exportJSON();
+    learned.clear();
+    learned.importJSON(json);
+    learned.forget('سد', { prev: 'و', next: 'تومان' });
+    expect(learned.size()).toBe(0);
+  });
+
   it('stores on the device and loads again', async () => {
     const prefs = memoryStore({});
     setup(prefs).learned.learn('موزوع', 'موضوع', { prev: 'این' });

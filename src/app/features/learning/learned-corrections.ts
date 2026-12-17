@@ -19,6 +19,11 @@ export interface CorrectionEntry {
   readonly value: string;
   readonly updatedAt: number;
   readonly hits: number;
+  /**
+   * The learning step that stored this entry (AVA only, Negar ignores it): a step stores the word
+   * for both neighbours and for each one alone, and forgetting removes the whole step.
+   */
+  readonly step?: string;
 }
 
 /** Negar's export format. */
@@ -52,6 +57,10 @@ export class LearnedCorrections {
   private readonly prefs = inject(LEARNED_PREFS);
   private readonly entries = signal<ReadonlyMap<string, CorrectionEntry>>(new Map());
   private readonly now = () => Date.now();
+  private steps = 0;
+  /** Unique enough for one device (randomUUID needs a secure context). */
+  private readonly newStep = () =>
+    `${this.now().toString(36)}-${(++this.steps).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   private loaded = false;
   /** Changed before the stored entries were read: write all of them once they are merged. */
   private dirty = false;
@@ -90,8 +99,8 @@ export class LearnedCorrections {
     if (!key || !v) return;
     if (v === key) return this.forget(key, context);
     const next = new Map(this.entries());
-    // One time for the whole step: forget() finds the entries of a step by it.
     const updatedAt = this.now();
+    const step = this.newStep();
     for (const ctx of contexts(context)) {
       const id = entryId(key, ctx.prev, ctx.next);
       const old = next.get(id);
@@ -101,23 +110,22 @@ export class LearnedCorrections {
         value: v,
         updatedAt,
         hits: (old?.hits ?? 0) + (old?.value === v ? 0 : 1),
+        step,
       });
     }
     this.commit(next);
   }
 
   /**
-   * Forgets the correction that applies to `key` in this context, with the entries stored by the
-   * same learning step (same key, value and time). Other rules for the word stay.
+   * Forgets the correction that applies to `key` in this context, with the other entries of the
+   * same learning step. Other rules for the word stay.
    */
   forget(key: string, context: Context = {}): void {
     const winner = this.match(key, context);
     if (!winner) return;
     const next = new Map(this.entries());
     for (const [id, e] of next) {
-      if (e.key === key && e.value === winner.value && e.updatedAt === winner.updatedAt) {
-        next.delete(id);
-      }
+      if (e.key === key && sameStep(e, winner)) next.delete(id);
     }
     this.commit(next);
   }
@@ -162,6 +170,7 @@ export class LearnedCorrections {
           value: e.value.trim(),
           updatedAt: Number.isFinite(e.updatedAt) ? e.updatedAt : t,
           hits: Number.isFinite(e.hits) ? e.hits : 1,
+          ...(typeof e.step === 'string' && e.step ? { step: e.step } : {}),
         });
       }
     } else if (data && typeof data === 'object' && !Array.isArray(data)) {
@@ -235,6 +244,19 @@ export class LearnedCorrections {
 function isExport(data: object): data is CorrectionsExport {
   const e = data as Partial<CorrectionsExport>;
   return e.format === 'pinglish-corrections' && e.version === 1 && Array.isArray(e.entries);
+}
+
+/**
+ * Whether an entry (of the same word) was stored by the winner's learning step. Entries without a
+ * step id (older AVA versions, Negar) count by value and time, and also when they hold one of the
+ * winner's neighbours: older versions could give the entries of one step different times.
+ */
+function sameStep(e: CorrectionEntry, winner: CorrectionEntry): boolean {
+  if (winner.step) return e.step === winner.step;
+  if (e.step || e.value !== winner.value) return false;
+  if (e.updatedAt === winner.updatedAt) return true;
+  const both = !!winner.prev && !!winner.next;
+  return both && ((e.prev === winner.prev && !e.next) || (e.next === winner.next && !e.prev));
 }
 
 /** The contexts a correction is stored for: both neighbours, each one alone, or none. */
