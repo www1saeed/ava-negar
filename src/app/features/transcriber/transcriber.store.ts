@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
-import { SuggestionsStore } from '../suggestions/suggestions.store';
+import { type Correction, SuggestionsStore } from '../suggestions/suggestions.store';
 import { diffWords } from './word-diff';
 
 export type ModelStatus = 'checking' | 'missing' | 'downloading' | 'ready' | 'error';
@@ -112,7 +112,12 @@ export class TranscriberStore {
   setNegarEnabled(enabled: boolean): void {
     this.negarEnabled.set(enabled);
     // Normalizing is idempotent, so applying it to edited text keeps the edits.
-    if (enabled) this.text.update((t) => this.normalizer.normalize(t));
+    if (enabled) this.setText(this.normalizer.normalize(this.text()), false);
+  }
+
+  /** The user edited the text in the editor. */
+  editText(text: string): void {
+    this.setText(text, true);
   }
 
   clear(): void {
@@ -150,13 +155,29 @@ export class TranscriberStore {
   private async append(segment: string): Promise<void> {
     if (!segment.trim()) return;
     let shown = segment;
+    let correction: Correction | null = null;
     if (this.negarEnabled()) {
       shown = this.normalizer.normalize(segment);
       // The most likely spellings (موزوع → موضوع); the original stays one tap away.
-      if (this.suggestions) shown = await this.suggestions.correct(shown);
+      if (this.suggestions) {
+        correction = await this.suggestions.correct(shown);
+        shown = correction.text;
+      }
+      // Negar turned off meanwhile: the recognizer's text, as with Negar off from the start.
+      if (!this.negarEnabled()) {
+        shown = segment;
+        correction = null;
+      }
     }
+    const before = this.text();
     this.rawText.update((t) => join(t, segment));
-    this.text.update((t) => join(t, shown));
+    this.setText(join(before, shown), false);
+    if (correction) this.suggestions?.place(correction, before ? before.length + 1 : 0);
+  }
+
+  private setText(text: string, byUser: boolean): void {
+    this.suggestions?.edited(this.text(), text, byUser);
+    this.text.set(text);
   }
 
   private fail(e: unknown, modelError = true): void {

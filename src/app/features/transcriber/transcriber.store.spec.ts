@@ -259,6 +259,20 @@ describe('TranscriberStore with word suggestions', () => {
     expect(store.rawText()).toBe('این موزوع مهم است');
   });
 
+  it('drops a pending correction when Negar is turned off meanwhile', async () => {
+    const store = setupWithSuggestions('این موزوع');
+    await store.init();
+    const suggestions = TestBed.inject(SuggestionsStore);
+    const correct = suggestions.correct.bind(suggestions);
+    vi.spyOn(suggestions, 'correct').mockImplementation(async (text) => {
+      const result = await correct(text);
+      store.setNegarEnabled(false);
+      return result;
+    });
+    await record(store);
+    expect(store.text()).toBe('این موزوع');
+  });
+
   it('leaves the recognizer output alone with Negar off', async () => {
     const store = setupWithSuggestions('این موزوع');
     await store.init();

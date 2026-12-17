@@ -23,8 +23,8 @@ describe('word suggestions in the editor', () => {
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const editor = root.querySelector('textarea')!;
-    editor.value = text;
-    editor.dispatchEvent(new Event('input'));
+    // As a dictation: text the app inserts, not text the user typed.
+    await fixture.componentRef.injector.get(TranscriberStore)['append'](text);
     await wait(400);
     await fixture.whenStable();
     return { fixture, root, editor };
@@ -78,6 +78,48 @@ describe('word suggestions in the editor', () => {
     expect(editor.value).toBe('سد تومان');
     // Not marked any more, but its variants are still one tap away.
     expect(root.querySelector('app-suggestion-bar')).not.toBeNull();
+  });
+
+  it('does not mark a word the user typed over', async () => {
+    const { fixture, root, editor } = await setup('صد تومان پول داد و سد بزرگ');
+    const before = Array.from(root.querySelectorAll('.mark-uncertain'));
+    expect(before.map((m) => m.textContent)).toEqual(['صد', 'سد']);
+    editor.value = 'سد تومان پول داد و سد بزرگ';
+    editor.dispatchEvent(new Event('input'));
+    await wait(400);
+    await fixture.whenStable();
+    // The typed word stays unmarked; the untouched سد later on still is.
+    const marks = Array.from(root.querySelectorAll('.mark-uncertain'));
+    expect(marks.map((m) => m.textContent)).toEqual(['سد']);
+    expect(editor.value.indexOf('سد بزرگ')).toBeGreaterThan(0);
+  });
+
+  it('moves through the variants with the arrow keys, right to left', async () => {
+    const { fixture, root, editor } = await setup('منوک');
+    editor.focus();
+    editor.setSelectionRange(1, 1);
+    editor.dispatchEvent(new Event('click'));
+    await fixture.whenStable();
+    const bar = root.querySelector('app-suggestion-bar [role="toolbar"]') as HTMLElement;
+    expect(bar.getAttribute('dir')).toBe('rtl');
+    const buttons = Array.from(bar.querySelectorAll('button'));
+    expect(buttons.filter((b) => b.tabIndex === 0)).toEqual([buttons[0]]);
+    buttons[0].focus();
+    const key = (k: string) => {
+      const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true });
+      document.activeElement!.dispatchEvent(e);
+      return e;
+    };
+    expect(key('ArrowLeft').defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(buttons[1]);
+    key('ArrowRight');
+    expect(document.activeElement).toBe(buttons[0]);
+    key('ArrowRight');
+    expect(document.activeElement).toBe(buttons[buttons.length - 1]);
+    key('Home');
+    expect(document.activeElement).toBe(buttons[0]);
+    await fixture.whenStable();
+    expect(buttons[0].tabIndex).toBe(0);
   });
 
   it('marks nothing with Negar turned off', async () => {

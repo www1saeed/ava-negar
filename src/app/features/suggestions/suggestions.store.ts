@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { WORD_SUGGESTER } from '../../core/di/tokens';
 import type { WordSuggestion } from '../../core/domain';
+import { addQuiet, editedWords, shiftSpans, type Span, textEdit } from './edit-tracking';
 
 /** How a word is marked in the editor: in doubt, or changed by the app. */
 export type MarkKind = 'uncertain' | 'corrected';
@@ -13,48 +14,40 @@ export interface EditorWord extends WordSuggestion {
   readonly options: readonly string[];
 }
 
-interface Correction {
-  /** The spellings the recognizer wrote and the other candidates of that moment. */
-  readonly originals: readonly string[];
-  readonly uncertain: boolean;
+/** A corrected transcript piece and where the app changed it (offsets into that piece). */
+export interface Correction {
+  readonly text: string;
+  readonly spans: readonly Span[];
 }
 
 const unique = (values: readonly string[], except: string) =>
   [...new Set(values)].filter((v) => v && v !== except);
 
 /**
- * Word suggestions for the editor: applies the likely spellings to new transcripts, keeps the
- * suggestions for the current text up to date and remembers what it changed, so a changed word
- * still offers what the recognizer wrote.
+ * Word suggestions for the editor: applies the likely spellings to new transcripts and keeps the
+ * suggestions for the current text up to date. Remembers, per place in the text, what it changed
+ * (so a changed word still offers what the recognizer wrote) and which words the user wrote, picked
+ * or kept (those are not marked again). The places follow every edit.
  */
 @Injectable()
 export class SuggestionsStore {
   private readonly suggester = inject(WORD_SUGGESTER);
   private readonly raw = signal<readonly WordSuggestion[]>([]);
-  /** Words the app changed: current spelling → what it was. */
-  private readonly corrections = signal<ReadonlyMap<string, Correction>>(new Map());
-  /** Words the user kept or picked: not marked again in this session. */
-  private readonly dismissed = signal<ReadonlySet<string>>(new Set());
+  private readonly spans = signal<readonly Span[]>([]);
   private version = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   readonly words = computed<readonly EditorWord[]>(() => {
-    const corrections = this.corrections();
-    const dismissed = this.dismissed();
+    const spans = this.spans();
     return this.raw().map((w) => {
-      const correction = corrections.get(w.text);
+      const correction = spans.find(
+        (s) => s.kind === 'corrected' && s.start === w.start && s.end === w.end,
+      );
+      const quiet = spans.some((s) => s.kind === 'quiet' && s.start < w.end && s.end > w.start);
       const options = unique([...(correction?.originals ?? []), w.best, ...w.candidates], w.text);
-      const doubtful = w.uncertain || w.best !== w.text;
+      const doubtful = correction ? !!correction.uncertain : w.uncertain || w.best !== w.text;
       const kind: MarkKind | null =
-        dismissed.has(w.text) || !options.length
-          ? null
-          : correction
-            ? correction.uncertain
-              ? 'uncertain'
-              : 'corrected'
-            : doubtful
-              ? 'uncertain'
-              : null;
+        quiet || !options.length ? null : doubtful ? 'uncertain' : correction ? 'corrected' : null;
       return { ...w, kind, corrected: !!correction, options };
     });
   });
@@ -63,31 +56,57 @@ export class SuggestionsStore {
   );
 
   /**
-   * Applies the most likely spellings to a new piece of transcript and remembers each change.
-   * Colloquial words stay as spoken. Without the word list (it failed to load) the text stays.
+   * The most likely spellings for a new piece of transcript, with the places changed. Colloquial
+   * words stay as spoken. Without the word list (it failed to load) the text stays.
    */
-  async correct(text: string): Promise<string> {
+  async correct(text: string): Promise<Correction> {
     let words: readonly WordSuggestion[];
     try {
       words = await this.suggester.suggest(text);
     } catch {
-      return text;
+      return { text, spans: [] };
     }
-    let out = text;
-    const corrections = new Map(this.corrections());
-    for (const w of [...words].sort((a, b) => b.start - a.start)) {
-      if (w.best === w.text || w.reasons.includes('colloquial')) continue;
-      out = out.slice(0, w.start) + w.best + out.slice(w.end);
-      corrections.set(w.best, {
-        originals: unique(
-          [w.text, ...w.candidates, ...(corrections.get(w.best)?.originals ?? [])],
-          w.best,
-        ),
+    let out = '';
+    let at = 0;
+    const spans: Span[] = [];
+    for (const w of [...words].sort((a, b) => a.start - b.start)) {
+      if (w.best === w.text || w.reasons.includes('colloquial') || w.start < at) continue;
+      out += text.slice(at, w.start);
+      spans.push({
+        start: out.length,
+        end: out.length + w.best.length,
+        kind: 'corrected',
+        originals: unique([w.text, ...w.candidates], w.best),
         uncertain: w.uncertain,
       });
+      out += w.best;
+      at = w.end;
     }
-    this.corrections.set(corrections);
-    return out;
+    return { text: out + text.slice(at), spans };
+  }
+
+  /** Records the corrections of a piece that now starts at `offset` in the editor text. */
+  place(correction: Correction, offset: number): void {
+    if (!correction.spans.length) return;
+    this.spans.update((s) =>
+      [
+        ...s,
+        ...correction.spans.map((c) => ({ ...c, start: c.start + offset, end: c.end + offset })),
+      ].sort((a, b) => a.start - b.start),
+    );
+  }
+
+  /**
+   * The editor text changed. Remembered places follow the edit; words the user typed are not
+   * marked again (the app's own changes, such as a new dictation, do not count as typed).
+   */
+  edited(old: string, next: string, byUser: boolean): void {
+    const edit = textEdit(old, next);
+    if (!edit) return;
+    let spans = shiftSpans(this.spans(), edit, next);
+    const typed = byUser ? editedWords(edit, next, old) : null;
+    if (typed) spans = addQuiet(spans, typed);
+    this.spans.set(spans);
   }
 
   /** Recomputes the suggestions for the text after a short pause; older results are dropped. */
@@ -121,16 +140,9 @@ export class SuggestionsStore {
     );
   }
 
-  /** The user keeps this spelling (or just picked it): no longer marked. */
-  keep(word: string): void {
-    this.dismissed.update((s) => new Set(s).add(word));
-    if (this.corrections().has(word)) {
-      this.corrections.update((m) => {
-        const next = new Map(m);
-        next.delete(word);
-        return next;
-      });
-    }
+  /** The user keeps this word as it is, at this place: no longer marked. */
+  keep(word: Pick<WordSuggestion, 'start' | 'end'>): void {
+    this.spans.update((s) => addQuiet(s, word));
   }
 
   /** Suggestions off (Negar unchecked): nothing is marked. */
@@ -142,7 +154,6 @@ export class SuggestionsStore {
 
   reset(): void {
     this.pause();
-    this.corrections.set(new Map());
-    this.dismissed.set(new Set());
+    this.spans.set([]);
   }
 }

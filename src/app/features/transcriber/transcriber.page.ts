@@ -110,7 +110,7 @@ export class TranscriberPage implements OnInit {
   }
 
   protected onTextInput(event: Event): void {
-    this.store.text.set((event.target as HTMLTextAreaElement).value);
+    this.store.editText((event.target as HTMLTextAreaElement).value);
   }
 
   protected trackCaret(editor: HTMLTextAreaElement): void {
@@ -122,13 +122,13 @@ export class TranscriberPage implements OnInit {
   protected pick(editor: HTMLTextAreaElement, word: EditorWord, value: string): void {
     if (editor.value.slice(word.start, word.end) !== word.text) return;
     editor.setSelectionRange(word.start, word.end);
+    // The input event marks the new word as the user's: it is not marked again.
     typeInto(editor, value);
-    this.suggestions.keep(value);
     this.trackCaret(editor);
   }
 
   protected keep(word: EditorWord): void {
-    this.suggestions.keep(word.text);
+    this.suggestions.keep(word);
   }
 
   protected onNegarToggle(event: Event): void {
