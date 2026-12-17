@@ -1,0 +1,95 @@
+import type {
+  DownloadProgressCallback,
+  FileTranscriptionResult,
+  SpeechToTextEngine,
+  TranscriptionResult,
+} from '../../core/domain';
+import type { CatalogModelManager } from './catalog-model-manager';
+import {
+  type AudioCapture,
+  decodeToPcm16k,
+  splitAtPauses,
+  startMicrophoneCapture,
+} from './wasm/pcm-audio';
+import { SherpaWorkerClient } from './wasm/sherpa-worker-client';
+
+/** Browser audio input; replaced in tests. */
+export interface WasmAudio {
+  decode(bytes: ArrayBuffer): Promise<Float32Array>;
+  startCapture(): Promise<AudioCapture>;
+  /** Reads a picked file (a `blob:` URL from the web file picker). */
+  read(uri: string): Promise<ArrayBuffer>;
+}
+
+export const browserAudio: WasmAudio = {
+  decode: decodeToPcm16k,
+  startCapture: startMicrophoneCapture,
+  read: async (uri) => (await fetch(uri)).arrayBuffer(),
+};
+
+/**
+ * SpeechToTextEngine in the browser: sherpa-onnx compiled to WebAssembly, running in a worker
+ * (public/asr/sherpa-worker.js) with the model the user chose and stored in OPFS. Same models
+ * and same results as the native engine; everything stays on the device.
+ */
+export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
+  private capture: AudioCapture | null = null;
+
+  constructor(
+    private readonly models: CatalogModelManager,
+    private readonly worker = new SherpaWorkerClient(),
+    private readonly audio: WasmAudio = browserAudio,
+  ) {}
+
+  async isModelDownloaded(): Promise<boolean> {
+    const installed = (await this.models.state(this.models.activeModelId())).installed;
+    if (installed) this.warmUp();
+    return installed;
+  }
+
+  async downloadModel(onProgress?: DownloadProgressCallback): Promise<void> {
+    await this.models.download(this.models.activeModelId(), onProgress);
+    this.warmUp();
+  }
+
+  async startRecording(): Promise<void> {
+    if (this.capture) throw new Error('Recording is already running.');
+    await this.assertModel();
+    this.capture = await this.audio.startCapture();
+  }
+
+  async stopAndTranscribe(): Promise<TranscriptionResult> {
+    const capture = this.capture;
+    if (!capture) throw new Error('No recording is running.');
+    this.capture = null;
+    const { bytes, durationMs } = await capture.stop();
+    return { rawText: await this.transcribeBytes(bytes), durationMs };
+  }
+
+  async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {
+    if (!filePath) throw new Error('filePath is empty.');
+    await this.assertModel();
+    return { rawText: await this.transcribeBytes(await this.audio.read(filePath)) };
+  }
+
+  private async transcribeBytes(bytes: ArrayBuffer): Promise<string> {
+    const samples = await this.audio.decode(bytes);
+    await this.worker.load(this.models.activeSpec());
+    const texts: string[] = [];
+    for (const piece of splitAtPauses(samples)) texts.push(await this.worker.transcribe(piece));
+    return texts.filter((t) => t.length > 0).join(' ');
+  }
+
+  private async assertModel(): Promise<void> {
+    if (!(await this.models.state(this.models.activeModelId())).installed) {
+      throw new Error('The speech model is not downloaded yet.');
+    }
+  }
+
+  /** Loads the model in the background so the first transcription does not wait for it. */
+  private warmUp(): void {
+    this.worker.load(this.models.activeSpec()).catch(() => {
+      // A failed warm-up shows up again (with its error) on the first transcription.
+    });
+  }
+}

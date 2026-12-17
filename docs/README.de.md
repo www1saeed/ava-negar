@@ -7,7 +7,7 @@ Offline-Spracherkennung für Persisch: sprechen, auf dem Gerät transkribieren, 
 persische statt arabischer Glyphen, Satzzeichen, Ziffern). Keine Cloud, kein CDN – die App läuft im
 Flugmodus.
 
-Status: **v0.1.0 in Arbeit**. Im Browser läuft die App mit einer simulierten Spracherkennung, auf
+Status: **v0.1.0 in Arbeit**. Im Browser läuft die App mit sherpa-onnx als WebAssembly, auf
 Android mit [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) und einem persischen Modell
 ([#8](https://github.com/www1saeed/ava-negar/issues/8)). Der Android-Teil ist noch nicht auf einem
 Gerät getestet.
@@ -46,7 +46,8 @@ plugins/capacitor-offline-asr/   lokales Capacitor-Plugin (TS-API, Web-Fallback,
 
 DI-Tokens: `SPEECH_TO_TEXT_ENGINE`, `SPEECH_MODEL_MANAGER`, `TEXT_NORMALIZER`, `AUDIO_FILE_PICKER`. Welche Engine läuft, legt
 [`app.config.ts`](../src/app/app.config.ts) fest: `provideAvaNegar({ asr: 'mock' | 'native' | 'auto' })`.
-Eingestellt ist `auto`: nativ auf Android/iOS, simuliert im Browser.
+Eingestellt ist `auto`: nativ auf Android/iOS, WebAssembly im Browser (simuliert, wo dem Browser
+OPFS, Worker oder WebAssembly fehlen); `mock` ist für Tests und UI-Arbeit.
 
 ### Pipeline
 
@@ -77,7 +78,7 @@ Studio mit SDK 37.
 
 ```powershell
 npm install
-npm start            # http://localhost:4200 – mit simulierter Spracherkennung
+npm start            # http://localhost:4200 – holt beim ersten Start den sherpa-onnx-Web-Build
 ```
 
 ## Befehle
@@ -211,8 +212,24 @@ Modelle-Dialog lädt sie einmalig von Hugging Face oder importiert sie offline a
 ihre SHA-256 geprüft (mit [`@noble/hashes`](https://github.com/paulmillr/noble-hashes), große Dateien
 liegen also nie komplett im Speicher). Ein Modell gilt erst als installiert, wenn alle Dateien geprüft
 sind, und ein fehlgeschlagener Versuch hinterlässt nichts. Die App bittet den Browser, den Speicher
-dauerhaft zu behalten. Die Spracherkennung im Browser ist noch simuliert; die sherpa-onnx-WASM-Engine
-folgt.
+dauerhaft zu behalten.
+
+**Die Spracherkennung im Browser** ist sherpa-onnx, kompiliert zu WebAssembly, in einem Web Worker
+([`public/asr/sherpa-worker.js`](../public/asr/sherpa-worker.js)): dieselben Modelle und Ergebnisse
+wie auf Android, nichts verlässt das Gerät. Der Worker kopiert das aktive Modell aus dem OPFS in die
+Engine, baut den Erkenner und gibt die Kopie wieder frei. Aufnahmen (MediaRecorder) und Audiodateien
+dekodiert der Browser und rechnet sie auf 16 kHz mono um; lange Aufnahmen werden in Stücke von höchstens
+30 s geschnitten, jeweils an der leisesten Stelle vor der Grenze, damit Wörter selten zerschnitten
+werden (Grenze 30 Minuten wie auf Android). Gemessen mit Shenava Rizeh auf einem Desktop: Das Modell
+lädt in etwa 3 s, 14,5 s Audio werden in etwa 1,2 s erkannt, mit einem Thread.
+
+Die Engine-Dateien (`sherpa-onnx-wasm-web.wasm` 16,5 MB, sein JS-Glue und `sherpa-onnx-asr.js`)
+stammen aus k2-fsas offiziellem allgemeinem Web-Build `sherpa_onnx_web` 2.0.4 (Apache-2.0, ohne
+Modell). [`scripts/fetch-sherpa-wasm.mjs`](../scripts/fetch-sherpa-wasm.mjs) lädt das Archiv einmal,
+prüft es und jede Datei gegen fest eingetragene SHA-256-Werte und legt sie in das von Git ignorierte
+`public/sherpa-onnx/`; `npm start` und `npm run build` rufen es automatisch auf (`npm run
+fetch:sherpa` holt neu). Der Service Worker lädt die Engine vorab, die Erkennung geht also auch
+offline. Die Android-App lässt diese Dateien aus ihren Assets weg und nutzt weiter die native Engine.
 
 Lokal testen (Service Worker brauchen `localhost` oder https):
 
@@ -225,7 +242,10 @@ python -m http.server 4300 --bind 127.0.0.1 --directory dist/ava/browser
 
 - Keine Laufzeit-Requests nach außen: Schrift und alle Assets werden gebündelt.
 - `index.html` setzt eine Content-Security-Policy mit `default-src 'self'`; `connect-src` erlaubt nur
-  die App selbst und Hugging Face (`huggingface.co` und seine Download-Hosts) für den Modell-Download.
+  die App selbst, `blob:` (gewählte Audiodateien) und Hugging Face (`huggingface.co` und seine
+  Download-Hosts) für den Modell-Download; `worker-src 'self'` für den Sprach-Worker. Ein Server, der
+  einen eigenen CSP-Header sendet, muss in `script-src` auch `'wasm-unsafe-eval'` erlauben, sonst
+  startet die Engine nicht.
 - Einzige Netzwerknutzung: der einmalige Modell-Download (natives Plugin oder Browser, nur https), den
   der Offline-Import vollständig ersetzt.
 
@@ -256,9 +276,9 @@ Audiodateien: Über „فایل“ wählt man eine Datei aus (Android: Systemdia
 keine Speicherberechtigung nötig). Unterstützt wird alles, was MediaCodec dekodiert, bis 30 Minuten.
 
 Bekannte Grenzen: Audio wird in festen 28-s-Stücken dekodiert, ein Wort an der Schnittstelle kann
-zerschnitten werden (besser: Schnitt an Pausen mit dem sherpa-onnx-VAD). Im Browser liefert die
-Dateiauswahl eine `blob:`-URL, die bisher nur die simulierte Erkennung verarbeitet
-([#13](https://github.com/www1saeed/ava-negar/issues/13)).
+zerschnitten werden (besser: Schnitt an Pausen mit dem sherpa-onnx-VAD; die Browser-Engine schneidet
+schon an der leisesten Stelle). Im Browser liefert die Dateiauswahl eine `blob:`-URL, die die
+WebAssembly-Engine direkt liest.
 
 ## Lizenz
 

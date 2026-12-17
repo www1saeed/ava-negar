@@ -7,7 +7,7 @@ automatically with [Negar](https://github.com/www1saeed/negar) (Virastar rules: 
 Persian instead of Arabic glyphs, punctuation, digits). No cloud, no CDN: the app works in airplane
 mode.
 
-Status: **v0.1.0 in progress**. In the browser the app runs with a simulated recognizer; on Android
+Status: **v0.1.0 in progress**. In the browser the app runs sherpa-onnx as WebAssembly; on Android
 it uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) with a Persian model
 ([#8](https://github.com/www1saeed/ava-negar/issues/8)). The Android build compiles in CI but has not
 been tested on a device yet. Plan: [milestones](https://github.com/www1saeed/ava-negar/milestones).
@@ -46,7 +46,8 @@ plugins/capacitor-offline-asr/   local Capacitor plugin (TS API, web fallback, A
 DI tokens: `SPEECH_TO_TEXT_ENGINE`, `SPEECH_MODEL_MANAGER`, `TEXT_NORMALIZER`, `AUDIO_FILE_PICKER`.
 [`app.config.ts`](src/app/app.config.ts) picks the engine:
 `provideAvaNegar({ asr: 'mock' | 'native' | 'auto' })`. The default `auto` uses the native engine on
-Android/iOS and the simulated one in the browser.
+Android/iOS and the WebAssembly engine in the browser (the simulated one where the browser lacks
+OPFS, workers or WebAssembly); `mock` is for tests and UI work.
 
 ### Pipeline
 
@@ -76,7 +77,7 @@ SDK 37.
 
 ```powershell
 npm install
-npm start            # http://localhost:4200 – with the simulated recognizer
+npm start            # http://localhost:4200 – fetches the sherpa-onnx web build on first run
 ```
 
 ## Commands
@@ -205,7 +206,23 @@ picker; file selection where the browser has none). Every file is checked agains
 it streams in (with [`@noble/hashes`](https://github.com/paulmillr/noble-hashes), so large files
 never sit in memory as a whole); a model only counts as installed once all files are verified, and a
 failed attempt leaves nothing behind. The app asks the browser to keep the storage persistent.
-Speech recognition in the browser is still simulated; the sherpa-onnx WASM engine follows.
+
+**Speech recognition in the browser** runs sherpa-onnx compiled to WebAssembly in a Web Worker
+([`public/asr/sherpa-worker.js`](public/asr/sherpa-worker.js)), with the same models and results as
+on Android and nothing leaving the device. The worker copies the active model from OPFS into the
+engine, builds the recognizer and frees the copy again. Recordings (MediaRecorder) and audio files
+are decoded and resampled to 16 kHz mono by the browser; long audio is cut into pieces of at most
+30 s at the quietest spot near each limit, so words are rarely split (limit 30 minutes, as on
+Android). Measured with Shenava Rizeh on a desktop: the model loads in about 3 s, and 14.5 s of
+audio are recognized in about 1.2 s on one thread.
+
+The engine files (`sherpa-onnx-wasm-web.wasm` 16.5 MB, its JS glue and `sherpa-onnx-asr.js`) come
+from k2-fsa's official generic web build `sherpa_onnx_web` 2.0.4 (Apache-2.0, no model inside).
+[`scripts/fetch-sherpa-wasm.mjs`](scripts/fetch-sherpa-wasm.mjs) downloads the archive once,
+checks it and every file against pinned SHA-256 values and puts them into the git-ignored
+`public/sherpa-onnx/`; `npm start` and `npm run build` run it automatically (`npm run fetch:sherpa`
+fetches again). The service worker prefetches the engine, so recognition also works offline. The
+Android app leaves these files out of its assets and keeps using the native engine.
 
 Test locally (service workers need `localhost` or https):
 
@@ -218,7 +235,9 @@ python -m http.server 4300 --bind 127.0.0.1 --directory dist/ava/browser
 
 - No outgoing requests at runtime: the font and all assets are bundled.
 - `index.html` sets a Content Security Policy with `default-src 'self'`; `connect-src` allows only
-  the app itself and Hugging Face (`huggingface.co` and its download hosts) for the model download.
+  the app itself, `blob:` (picked audio files) and Hugging Face (`huggingface.co` and its download
+  hosts) for the model download; `worker-src 'self'` for the speech worker. A server that sends its
+  own CSP header must also allow `'wasm-unsafe-eval'` in `script-src`, or the engine cannot start.
 - The only network use is the one-time model download (native plugin or browser, https only), which
   the offline import replaces completely.
 
@@ -250,9 +269,8 @@ Audio files: "فایل" opens a file picker (Android: system dialog, `content://
 permission needed). Anything MediaCodec decodes is supported, up to 30 minutes.
 
 Known limits: audio is decoded in fixed 28 s chunks, so a word at a boundary can be cut (better:
-cut at pauses with the sherpa-onnx VAD). In the browser the file picker returns a `blob:` URL that
-only the simulated recognizer handles so far
-([#13](https://github.com/www1saeed/ava-negar/issues/13)).
+cut at pauses with the sherpa-onnx VAD; the browser engine already cuts at the quietest spot). In the
+browser the file picker returns a `blob:` URL that the WebAssembly engine reads directly.
 
 ## License
 

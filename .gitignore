@@ -57,3 +57,6 @@ ggml-*.bin
 # Signing keys (never commit)
 *.jks
 *.keystore
+
+# sherpa-onnx web build, fetched by scripts/fetch-sherpa-wasm.mjs
+/public/sherpa-onnx/
