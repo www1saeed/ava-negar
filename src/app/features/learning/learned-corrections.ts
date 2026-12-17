@@ -90,6 +90,8 @@ export class LearnedCorrections {
     if (!key || !v) return;
     if (v === key) return this.forget(key, context);
     const next = new Map(this.entries());
+    // One time for the whole step: forget() finds the entries of a step by it.
+    const updatedAt = this.now();
     for (const ctx of contexts(context)) {
       const id = entryId(key, ctx.prev, ctx.next);
       const old = next.get(id);
@@ -97,7 +99,7 @@ export class LearnedCorrections {
         key,
         ...ctx,
         value: v,
-        updatedAt: this.now(),
+        updatedAt,
         hits: (old?.hits ?? 0) + (old?.value === v ? 0 : 1),
       });
     }
