@@ -16,10 +16,12 @@ export const EN: SiteContent = {
   home: {
     title: 'AVA Negar – Persian speech to text, offline',
     tagline: 'Speak Persian, get clean Persian text. On your device, without the internet.',
+    description:
+      'Free offline Persian speech-to-text for Android, the web, iPhone (PWA) and Chrome/Firefox: dictate or convert audio files, cleaned up with Negar. No cloud, no account.',
     intro:
       'AVA Negar turns Persian speech into text right on your phone or computer. No cloud, no account, no upload: your voice never leaves the device. The text is then cleaned up with Negar, so it comes out with proper Persian letters, half-spaces and punctuation.',
     primary: 'Open the online app',
-    secondary: 'Download for Android',
+    secondary: 'Download: Android, iPhone, add-on',
     featuresTitle: 'Why AVA Negar',
     features: [
       {
@@ -46,15 +48,68 @@ export const EN: SiteContent = {
         title: 'Your choice of model',
         text: 'Pick a fast small model or a more accurate larger one; import models offline from a folder.',
       },
+      {
+        title: 'Smart word suggestions',
+        text: 'Words the recognizer was unsure about are marked; tap one for its variants. Quick review jumps from word to word, Alt+1 … 9 picks a variant.',
+      },
+      {
+        title: 'Learns from you',
+        text: 'Picked variants and retyped words are remembered on the device and applied next time; export and import them in Negar’s format.',
+      },
+      {
+        title: 'Colloquial to written',
+        text: 'Spoken forms such as دیگه or نیومدی get their written form (دیگر, نیامدی), word by word or for the whole text at once.',
+      },
+      {
+        title: 'Persian keyboard',
+        text: 'On-screen Persian keyboard, a character bar for half-spaces and Persian digits, and any physical keyboard types Persian.',
+      },
     ],
     platformsTitle: 'Platforms',
     platforms: [
       {
-        title: 'Web app',
-        text: 'Runs in Chrome, Edge and Firefox, installable as an app, works offline after the first visit.',
+        title: 'Android',
+        text: 'Native app with the same models and recognition on the device; signed APK on GitHub.',
       },
-      { title: 'Android', text: 'Native app with the same models; signed APK on GitHub.' },
-      { title: 'Coming later', text: 'iOS and browser add-ons for dictating into any text field.' },
+      {
+        title: 'Web app (PWA) – also on iPhone and iPad',
+        text: 'Runs in Chrome, Edge, Firefox and Safari on Windows, macOS, Linux, ChromeOS, iPhone and iPad. Install it from the browser; it works offline after the first visit.',
+      },
+      {
+        title: 'Browser add-on',
+        text: 'For Chrome, Edge and Firefox: dictate Persian into the text fields of ordinary websites, with a microphone button or Alt+Shift+A.',
+      },
+    ],
+    faqTitle: 'Frequently asked questions',
+    faq: [
+      {
+        q: 'Does AVA Negar work without the internet?',
+        a: 'Yes. After the one-time download of a speech model, recognition, cleanup and suggestions run entirely on your device, even in flight mode.',
+      },
+      {
+        q: 'Is it free?',
+        a: 'Yes. AVA Negar is free and open source, without ads, accounts or tracking.',
+      },
+      {
+        q: 'Can I use it on an iPhone or iPad?',
+        a: 'Yes, as a web app on iOS / iPadOS 26 or newer: open it in Safari, tap Share and then “Add to Home Screen”. It then starts like an app and dictates offline. Older versions cannot store a speech model.',
+      },
+      {
+        q: 'How accurate is the Persian recognition?',
+        a: 'The default Shenava model reaches a word error rate of about 10 % on the FLEURS-fa benchmark. Uncertain words are marked so you can check them quickly.',
+      },
+      {
+        q: 'Can it convert audio files?',
+        a: 'Yes: WAV, MP3, M4A, OGG and FLAC recordings up to 30 minutes, on Android and in the browser.',
+      },
+      {
+        q: 'Can I dictate into other websites?',
+        a: 'Yes, with the browser add-on for Chrome, Edge and Firefox: it inserts the recognized text into the text field you are typing in.',
+      },
+      {
+        q: 'What happens to my voice?',
+        a: 'Your audio and your text never leave the device: there is no upload and no server of ours. The app only goes online when you ask for it, to download a speech model from Hugging Face, and the Android app checks GitHub for updates (can be turned off). These services see your IP address, as with any download.',
+      },
     ],
   },
   pages: {
@@ -170,7 +225,7 @@ export const EN: SiteContent = {
     },
     download: {
       title: 'Download',
-      lead: 'Use AVA Negar in the browser or install it on Android.',
+      lead: 'Use AVA Negar on Android, in the browser, on iPhone and iPad as a web app, or as a browser add-on.',
       sections: [
         {
           title: 'Android',
@@ -185,9 +240,10 @@ export const EN: SiteContent = {
           ],
         },
         {
-          title: 'iPhone and browser add-ons',
+          title: 'Browser add-on (Chrome, Edge, Firefox)',
           paragraphs: [
-            'An iOS version and add-ons for Chrome and Firefox are planned. Until then the web app works on iPhones too.',
+            'Dictate Persian into the text fields of ordinary websites (text boxes, text areas and editable fields; not password fields): with the microphone button at the field, the shortcut Alt+Shift+A or the toolbar button. Recognition runs on your computer like in the app.',
+            'Store listings will follow; until then the add-on can be built and loaded from the GitHub repository.',
           ],
         },
       ],
@@ -225,6 +281,14 @@ export const EN: SiteContent = {
     apkPending: 'The Android APK comes with the first release. Until then, use the web app.',
     web: 'Open the web app',
     stores: 'Store links will appear here once the app is published.',
+    iosTitle: 'iPhone and iPad: install the web app',
+    iosLead:
+      'AVA Negar runs on iPhone and iPad with iOS / iPadOS 26 or newer as a web app (PWA) – no App Store needed, and it works offline.',
+    iosSteps: [
+      'Make sure the device runs iOS / iPadOS 26 or newer, then open ⁦ava.1irani.com/app/⁩ in Safari.',
+      'Tap the Share button and choose “Add to Home Screen”.',
+      'Start AVA Negar from the home screen and download a speech model once; after that it dictates without the internet.',
+    ],
   },
   footer: {
     sister: 'Sister project: Negar',

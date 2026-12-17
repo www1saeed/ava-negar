@@ -88,3 +88,43 @@ describe('pageOf', () => {
     expect(pageOf('/en/about#main')).toBe('about');
   });
 });
+
+describe('search engines', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(
+          routes,
+          withComponentInputBinding(),
+          withRouterConfig({ paramsInheritanceStrategy: 'always' }),
+        ),
+      ],
+    });
+  });
+
+  it('gives search engines a description, Open Graph tags and structured data', async () => {
+    const harness = await RouterTestingHarness.create('/en');
+    const head = document.head;
+    const content = (selector: string) => head.querySelector(selector)?.getAttribute('content');
+    expect(content('meta[name="description"]')).toBe(CONTENT.en.home.description);
+    expect(content('meta[property="og:url"]')).toBe('https://ava.1irani.com/en/');
+    expect(content('meta[property="og:locale"]')).toBe('en_US');
+    const ld = () =>
+      JSON.parse(head.querySelector('script[type="application/ld+json"]')!.textContent!)[
+        '@graph'
+      ] as { '@type': string | string[]; mainEntity?: unknown[]; step?: unknown[] }[];
+    const faq = ld().find((n) => n['@type'] === 'FAQPage');
+    expect(faq?.mainEntity).toHaveLength(CONTENT.en.home.faq.length);
+    expect(ld().some((n) => [n['@type']].flat().includes('SoftwareApplication'))).toBe(true);
+
+    await harness.navigateByUrl('/download');
+    expect(head.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(1);
+    expect(ld().find((n) => n['@type'] === 'HowTo')?.step).toHaveLength(
+      CONTENT.fa.download.iosSteps.length,
+    );
+    expect(harness.routeNativeElement?.textContent).toContain(CONTENT.fa.download.iosTitle);
+    for (const lang of LANGS) {
+      expect(CONTENT[lang].home.description.length).toBeLessThanOrEqual(170);
+    }
+  });
+});

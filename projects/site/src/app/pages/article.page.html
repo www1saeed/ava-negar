@@ -17,6 +17,17 @@
       }}</a>
     </div>
     <p class="mt-3 text-sm! text-slate-500!">{{ t().download.stores }}</p>
+
+    <section id="ios" class="mt-10 rounded-2xl border-2 border-brand-300 bg-brand-50 p-6">
+      <h2 class="mt-0!">{{ t().download.iosTitle }}</h2>
+      <p>{{ t().download.iosLead }}</p>
+      <ol>
+        @for (step of t().download.iosSteps; track $index) {
+          <li>{{ step }}</li>
+        }
+      </ol>
+      <a [href]="links.app" class="btn-primary mt-2">{{ t().download.web }}</a>
+    </section>
   }
 
   @for (section of article().sections; track section.title) {

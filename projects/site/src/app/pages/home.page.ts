@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CONTENT, LINKS, langPrefix, type Lang } from '../content';
-import { PageMeta } from '../page-meta';
+import { homeData, PageMeta } from '../page-meta';
 
 @Component({
   selector: 'site-home',
@@ -23,8 +23,9 @@ export class HomePage {
         lang: t.lang,
         dir: t.dir,
         title: t.home.title,
-        description: t.home.tagline,
+        description: t.home.description,
         path: '',
+        structuredData: homeData(t),
       });
     });
   }

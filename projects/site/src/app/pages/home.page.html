@@ -51,3 +51,17 @@
     </ul>
   </div>
 </section>
+
+<section class="mx-auto max-w-3xl px-4 py-14">
+  <h2 class="mb-6 text-3xl font-bold">{{ t().home.faqTitle }}</h2>
+  <div class="space-y-3">
+    @for (item of t().home.faq; track item.q) {
+      <details class="group rounded-xl border border-slate-200 bg-white p-4 open:shadow-sm">
+        <summary class="cursor-pointer font-bold text-brand-900 marker:text-brand-600">
+          <h3 class="inline">{{ item.q }}</h3>
+        </summary>
+        <p class="mt-3 leading-7 text-slate-700">{{ item.a }}</p>
+      </details>
+    }
+  </div>
+</section>
