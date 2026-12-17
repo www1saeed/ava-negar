@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+
+/* Vazirmatn, bundled from node_modules into the build output: no CDN at runtime. */
+@import '@fontsource/vazirmatn/arabic-400.css';
+@import '@fontsource/vazirmatn/arabic-700.css';
+@import '@fontsource/vazirmatn/latin-400.css';
+@import '@fontsource/vazirmatn/latin-700.css';
+
+/* Same colours and font as the app. */
+@import '../../../src/brand.css';
+
+@layer base {
+  html {
+    @apply bg-slate-50 font-sans text-slate-900 antialiased;
+    scroll-behavior: smooth;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-xl bg-brand-700 px-5 py-2.5 font-bold text-white shadow-sm hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-bold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700;
+  }
+  .prose-site h2 {
+    @apply mt-10 mb-3 text-2xl font-bold text-slate-900;
+  }
+  .prose-site p {
+    @apply mb-3 leading-8 text-slate-700;
+  }
+  .prose-site ul,
+  .prose-site ol {
+    @apply mb-4 space-y-2 ps-6 leading-8 text-slate-700;
+  }
+  .prose-site ul {
+    @apply list-disc;
+  }
+  .prose-site ol {
+    @apply list-decimal;
+  }
+  .prose-site code {
+    @apply rounded bg-slate-100 px-1 py-0.5 text-sm;
+  }
+}

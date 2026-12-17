@@ -1,0 +1,67 @@
+<div class="flex min-h-dvh flex-col" [attr.dir]="t().dir" [attr.lang]="t().lang">
+  <a
+    href="#main"
+    class="sr-only focus:not-sr-only focus:absolute focus:m-2 focus:rounded focus:bg-white focus:p-2"
+  >
+    {{ t().lang === 'fa' ? 'رفتن به محتوا' : t().lang === 'de' ? 'Zum Inhalt' : 'Skip to content' }}
+  </a>
+  <header class="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
+    <nav class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
+      <a [routerLink]="prefix()" class="flex items-center gap-2 text-lg font-bold text-brand-800">
+        <img src="/icons/icon-192x192.png" alt="" width="32" height="32" class="rounded-lg" />
+        {{ t().siteName }}
+      </a>
+      <ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        @for (page of pages; track page) {
+          <li>
+            <a
+              [routerLink]="prefix() + page"
+              routerLinkActive="font-bold text-brand-700"
+              class="text-slate-600 hover:text-brand-700"
+              >{{ t().nav[page] }}</a
+            >
+          </li>
+        }
+      </ul>
+      <a [href]="links.app" class="btn-primary ms-auto px-4! py-2! text-sm">{{
+        t().nav.openApp
+      }}</a>
+    </nav>
+  </header>
+
+  <main id="main" class="flex-1">
+    <router-outlet />
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white">
+    <div class="mx-auto grid max-w-5xl gap-6 px-4 py-8 text-sm sm:grid-cols-3">
+      <a
+        [href]="links.negar"
+        class="group rounded-xl border border-emerald-200 bg-emerald-50 p-4 hover:border-emerald-400"
+      >
+        <span class="block font-bold text-emerald-900">{{ t().footer.sister }}</span>
+        <span class="text-emerald-800">{{ t().footer.sisterText }} ↗</span>
+      </a>
+      <div class="space-y-1">
+        <a [href]="links.repo" class="block text-slate-700 hover:text-brand-700"
+          >{{ t().footer.source }} ↗</a
+        >
+        <span class="block text-slate-500">{{ t().footer.license }}</span>
+      </div>
+      <ul class="flex gap-3 sm:justify-end" aria-label="Language">
+        @for (language of languages; track language.code) {
+          <li>
+            <a
+              [href]="language.href"
+              [attr.hreflang]="language.code"
+              [attr.lang]="language.code"
+              [class.font-bold]="language.code === t().lang"
+              class="text-slate-700 hover:text-brand-700"
+              >{{ language.name }}</a
+            >
+          </li>
+        }
+      </ul>
+    </div>
+  </footer>
+</div>
