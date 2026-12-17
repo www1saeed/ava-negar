@@ -25,6 +25,8 @@ import { SuggestionBar } from '../suggestions/suggestion-bar';
 import { type EditorWord, SuggestionsStore } from '../suggestions/suggestions.store';
 import { Icon } from '../../shared/icon';
 import { Tooltip } from '../../shared/tooltip.directive';
+import { CARRY_OVER, UpdateStore } from '../update/update.store';
+import type { AvailableUpdate } from '../../core/domain';
 import { TranscriberStore } from './transcriber.store';
 
 @Component({
@@ -48,6 +50,7 @@ import { TranscriberStore } from './transcriber.store';
 export class TranscriberPage implements OnInit {
   protected readonly store = inject(TranscriberStore);
   protected readonly suggestions = inject(SuggestionsStore);
+  protected readonly updates = inject(UpdateStore);
   private readonly shareService = inject(ShareService);
 
   protected readonly showDiff = signal(false);
@@ -117,7 +120,43 @@ export class TranscriberPage implements OnInit {
   protected readonly statusLabel = computed(() => this.t().status[this.store.recordingStatus()]);
 
   ngOnInit(): void {
+    this.takeCarryOver();
     void this.store.init();
+    void this.updates.start();
+  }
+
+  /** Android: open the release page. Web: switch to the new version; the text comes along. */
+  protected async applyUpdate(update: AvailableUpdate): Promise<void> {
+    if (update.action === 'open') {
+      if (update.url) window.open(update.url, '_blank', 'noopener');
+      this.updates.dismiss();
+      return;
+    }
+    this.reload();
+  }
+
+  protected reload(): void {
+    try {
+      sessionStorage.setItem(
+        CARRY_OVER,
+        JSON.stringify({ text: this.store.text(), raw: this.store.rawText() }),
+      );
+    } catch {
+      // Storage blocked: the reload still brings the new version, without the text.
+    }
+    void this.updates.activate().finally(() => location.reload());
+  }
+
+  private takeCarryOver(): void {
+    try {
+      const saved = sessionStorage.getItem(CARRY_OVER);
+      if (!saved) return;
+      sessionStorage.removeItem(CARRY_OVER);
+      const { text, raw } = JSON.parse(saved) as { text?: string; raw?: string };
+      if (text || raw) this.store.load(text ?? '', raw ?? '');
+    } catch {
+      // Nothing to carry over.
+    }
   }
 
   protected onTextInput(event: Event): void {

@@ -20,6 +20,7 @@ import {
   Share2,
   Trash2,
   Undo2,
+  X,
 } from 'lucide';
 
 /**
@@ -38,6 +39,7 @@ const ICONS = {
   models: PackageOpen,
   settings: Settings,
   undo: Undo2,
+  close: X,
 } satisfies Record<string, IconNode>;
 
 export type IconName = keyof typeof ICONS;

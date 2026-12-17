@@ -1,9 +1,11 @@
 import { Capacitor } from '@capacitor/core';
 import {
   type EnvironmentProviders,
+  inject,
   makeEnvironmentProviders,
   provideAppInitializer,
 } from '@angular/core';
+import { SwUpdate } from '@angular/service-worker';
 import { OfflineAsr } from 'capacitor-offline-asr';
 import { CapacitorSherpaOnnxAdapter } from '../../infrastructure/asr/capacitor-sherpa-onnx.adapter';
 import { CapacitorSpeechModelManager } from '../../infrastructure/asr/capacitor-speech-model-manager';
@@ -15,11 +17,15 @@ import { CapacitorAudioFilePicker } from '../../infrastructure/platform/capacito
 import { NegarNormalizerAdapter } from '../../infrastructure/negar/negar-normalizer.adapter';
 import { NegarWordSuggesterAdapter } from '../../infrastructure/negar/negar-word-suggester.adapter';
 import { capacitorPreferences } from '../../infrastructure/platform/key-value-store';
+import { GithubReleaseChecker } from '../../infrastructure/update/github-release-checker';
+import { PwaUpdateChecker } from '../../infrastructure/update/pwa-update-checker';
+import { APP_VERSION } from '../version';
 import {
   AUDIO_FILE_PICKER,
   SPEECH_MODEL_MANAGER,
   SPEECH_TO_TEXT_ENGINE,
   TEXT_NORMALIZER,
+  UPDATE_CHECKER,
   WORD_SUGGESTER,
 } from './tokens';
 
@@ -46,6 +52,14 @@ export function provideAvaNegar(options: { asr: AsrEngineChoice }): EnvironmentP
     // Same picker everywhere: the plugin's web fallback covers the browser.
     { provide: AUDIO_FILE_PICKER, useFactory: () => new CapacitorAudioFilePicker(OfflineAsr) },
     { provide: SPEECH_MODEL_MANAGER, useValue: models },
+    // Android asks GitHub for the latest release; the web app asks its own service worker.
+    {
+      provide: UPDATE_CHECKER,
+      useFactory: () =>
+        native
+          ? new GithubReleaseChecker({ current: APP_VERSION, prefs: capacitorPreferences })
+          : new PwaUpdateChecker(inject(SwUpdate, { optional: true })),
+    },
     // Restore the chosen model before the first screen asks whether it is installed.
     provideAppInitializer(() => models.restore()),
     {

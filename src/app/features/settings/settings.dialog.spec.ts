@@ -129,6 +129,18 @@ describe('settings dialog', () => {
     expect(store.text()).toBe('این موزوع');
   });
 
+  it('turns the update check off', async () => {
+    const prefs = memoryStore({});
+    const { open } = await setup(prefs);
+    const dialog = await open();
+    const updates = checkbox(dialog, 'Check for updates');
+    expect(updates.checked).toBe(true);
+    expect(dialog.textContent).toContain('only its own website');
+    updates.click();
+    expect(TestBed.inject(AppSettings).updates()).toBe(false);
+    expect(await prefs.get('app.updates')).toBe('false');
+  });
+
   it('opens the model management and the About page from the dialog', async () => {
     const { fixture, root, open } = await setup();
     let dialog = await open();
