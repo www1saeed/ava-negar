@@ -1,0 +1,81 @@
+export type Lang = 'fa' | 'en' | 'de';
+export type PageKey = 'guide' | 'how' | 'download' | 'about';
+
+export const LANGS: readonly Lang[] = ['fa', 'en', 'de'];
+export const PAGES: readonly PageKey[] = ['guide', 'how', 'download', 'about'];
+
+/** Path prefix of a language: Persian is the default at the root. */
+export const langPrefix = (lang: Lang) => (lang === 'fa' ? '/' : `/${lang}/`);
+
+export const LINKS = {
+  app: '/app/',
+  repo: 'https://github.com/www1saeed/ava-negar',
+  releases: 'https://github.com/www1saeed/ava-negar/releases/latest',
+  issues: 'https://github.com/www1saeed/ava-negar/issues',
+  negar: 'https://negar.1irani.com/',
+  negarRepo: 'https://github.com/www1saeed/negar',
+  sherpa: 'https://github.com/k2-fsa/sherpa-onnx',
+} as const;
+
+/**
+ * Whether a signed APK is on the releases page. There is no release yet, so the download page says
+ * the APK is coming instead of linking to a missing page. Set to true with the first release (#11).
+ */
+export const APK_RELEASED = false;
+
+/** The page a path shows: one of PAGES, or '' for the home page. */
+export function pageOf(path: string): PageKey | '' {
+  const last = path.split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? '';
+  return (PAGES as readonly string[]).includes(last) ? (last as PageKey) : '';
+}
+
+/** One block of an article: a heading with paragraphs, a list and/or numbered steps. */
+export interface Section {
+  readonly title: string;
+  readonly paragraphs?: readonly string[];
+  readonly list?: readonly string[];
+  readonly steps?: readonly string[];
+}
+
+export interface Feature {
+  readonly title: string;
+  readonly text: string;
+}
+
+/** Everything the website says, in one language. Each language must fill every field. */
+export interface SiteContent {
+  readonly lang: Lang;
+  readonly dir: 'rtl' | 'ltr';
+  readonly languageName: string;
+  readonly siteName: string;
+  readonly nav: Readonly<Record<'home' | PageKey, string>> & { readonly openApp: string };
+  readonly home: {
+    readonly title: string;
+    readonly tagline: string;
+    readonly intro: string;
+    readonly primary: string;
+    readonly secondary: string;
+    readonly featuresTitle: string;
+    readonly features: readonly Feature[];
+    readonly platformsTitle: string;
+    readonly platforms: readonly Feature[];
+  };
+  readonly pages: Readonly<
+    Record<
+      PageKey,
+      { readonly title: string; readonly lead: string; readonly sections: readonly Section[] }
+    >
+  >;
+  readonly download: {
+    readonly apk: string;
+    readonly apkPending: string;
+    readonly web: string;
+    readonly stores: string;
+  };
+  readonly footer: {
+    readonly sister: string;
+    readonly sisterText: string;
+    readonly source: string;
+    readonly license: string;
+  };
+}

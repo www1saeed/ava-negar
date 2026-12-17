@@ -15,6 +15,10 @@
 روی دستگاه واقعی آزموده نشده است. برنامه‌ریزی:
 [milestones](https://github.com/www1saeed/ava-negar/milestones).
 
+وب‌سایت و نسخهٔ برخط: **https://ava.1irani.com** (راهنما، چگونگی کار، دانلود؛ برنامه در
+[`/app/`](https://ava.1irani.com/app/)). پروژهٔ خواهر: [نگار](https://negar.1irani.com/)، مبدل پینگلیش به
+فارسی.
+
 ## فناوری‌ها
 
 | بخش            | انتخاب                                                                          |
@@ -95,16 +99,19 @@ npm start            # http://localhost:4200
 
 ## فرمان‌ها
 
-| فرمان                | کاربرد                                  |
-| -------------------- | --------------------------------------- |
-| `npm start`          | سرور توسعه                              |
-| `npm run build`      | ساخت نسخهٔ نهایی در `dist/ava/browser`   |
-| `npm test`           | اجرای آزمون‌ها (Vitest)                 |
-| `npm run test:watch` | آزمون‌ها در حالت پایش                   |
-| `npm run lint`       | ESLint                                  |
-| `npm run format`     | Prettier                                |
-| `npm run cap:sync`   | ساخت و `npx cap sync android`           |
-| `npm run android`    | مانند بالا، سپس باز کردن Android Studio |
+| فرمان                 | کاربرد                                       |
+| --------------------- | -------------------------------------------- |
+| `npm start`           | سرور توسعه                                   |
+| `npm run build`       | ساخت نسخهٔ نهایی در `dist/ava/browser`        |
+| `npm test`            | اجرای آزمون‌ها (Vitest)                      |
+| `npm run start:site`  | سرور توسعهٔ وب‌سایت (درگاه ۴۲۰۱)              |
+| `npm run build:site`  | ساخت وب‌سایت پیش‌رندرشده در `dist/site`      |
+| `npm run build:pages` | وب‌سایت و برنامه زیر `/app/` در `dist/pages` |
+| `npm run test:watch`  | آزمون‌ها در حالت پایش                        |
+| `npm run lint`        | ESLint                                       |
+| `npm run format`      | Prettier                                     |
+| `npm run cap:sync`    | ساخت و `npx cap sync android`                |
+| `npm run android`     | مانند بالا، سپس باز کردن Android Studio      |
 
 پس از هر تغییر در کد وب یا افزونه‌ها باید `npx cap sync android` را اجرا کنید.
 
@@ -185,6 +192,22 @@ SHA-256 و اندازهٔ هر فایل تعریف شده‌اند. با دکم�
 SHA-256 ثابت بررسی می‌کند و در `public/sherpa-onnx/` می‌گذارد، و `npm start` و `npm run build` آن را
 خودکار اجرا می‌کنند. Service Worker موتور را از پیش ذخیره می‌کند، پس بازشناسی بدون اینترنت هم کار
 می‌کند. برنامهٔ اندروید این فایل‌ها را در خود ندارد و همچنان موتور بومی را به کار می‌برد.
+
+## وب‌سایت (GitHub Pages)
+
+وب‌سایت https://ava.1irani.com دومین برنامهٔ Angular در همین workspace است: `projects/site`. این
+وب‌سایت به HTML ایستا پیش‌رندر می‌شود: فارسی در `/`، انگلیسی در `/en/` و آلمانی در `/de/`، هر کدام با
+صفحه‌های راهنما، «چگونه کار می‌کند»، دانلود و درباره. رنگ‌ها و قلم با برنامه مشترک است
+(`src/brand.css`) و همهٔ متن‌ها در `projects/site/src/app/content/` هستند (یک فایل برای هر زبان؛ نوع
+داده تضمین می‌کند که هیچ زبانی فیلدی کم نداشته باشد).
+
+- `npm run build:pages` وب‌سایت را می‌سازد، برنامه را با base href برابر `/app/` (پیکربندی `pages`)
+  می‌سازد و هر دو را با `CNAME`، `.nojekyll` و `404.html` در `dist/pages` کنار هم می‌گذارد.
+- گردش‌کار `.github/workflows/pages.yml` این کار را با هر push به `main` انجام می‌دهد و روی GitHub
+  Pages منتشر می‌کند. در _Settings → Pages_ منبع باید _GitHub Actions_ باشد؛ دامنهٔ اختصاصی
+  `ava.1irani.com` است (DNS: رکورد CNAME به `www1saeed.github.io`) همراه با _Enforce HTTPS_.
+- Service Worker برنامه فقط `/app/` را پوشش می‌دهد و هرگز صفحه‌های وب‌سایت را نگه نمی‌دارد.
+- وب‌سایت هم چیزی از سرورهای بیگانه بار نمی‌کند و آمارگیری ندارد.
 
 ## تضمین آفلاین بودن
 

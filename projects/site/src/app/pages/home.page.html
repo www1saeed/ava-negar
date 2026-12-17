@@ -1,0 +1,53 @@
+<section class="bg-linear-to-b from-brand-700 to-brand-900 text-white">
+  <div class="mx-auto grid max-w-5xl items-center gap-10 px-4 py-16 md:grid-cols-[1fr_auto]">
+    <div>
+      <h1 class="text-4xl leading-tight font-bold md:text-5xl">{{ t().siteName }}</h1>
+      <p class="mt-4 text-xl leading-9 text-brand-100">{{ t().home.tagline }}</p>
+      <p class="mt-4 max-w-2xl leading-8 text-brand-50/90">{{ t().home.intro }}</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a [href]="links.app" class="btn-primary bg-amber-400! text-slate-900! hover:bg-amber-300!">
+          {{ t().home.primary }}
+        </a>
+        <a
+          [routerLink]="prefix() + 'download'"
+          class="btn-secondary border-white/40! bg-white/10! text-white! hover:bg-white/20!"
+        >
+          {{ t().home.secondary }}
+        </a>
+      </div>
+    </div>
+    <img
+      src="/icons/icon-512x512.png"
+      alt=""
+      width="220"
+      height="220"
+      class="mx-auto rounded-[22%] shadow-2xl ring-1 ring-white/20"
+    />
+  </div>
+</section>
+
+<section class="mx-auto max-w-5xl px-4 py-14">
+  <h2 class="mb-8 text-3xl font-bold">{{ t().home.featuresTitle }}</h2>
+  <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    @for (feature of t().home.features; track feature.title) {
+      <li class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h3 class="mb-2 font-bold text-brand-800">{{ feature.title }}</h3>
+        <p class="leading-7 text-slate-700">{{ feature.text }}</p>
+      </li>
+    }
+  </ul>
+</section>
+
+<section class="bg-white">
+  <div class="mx-auto max-w-5xl px-4 py-14">
+    <h2 class="mb-8 text-3xl font-bold">{{ t().home.platformsTitle }}</h2>
+    <ul class="grid gap-5 sm:grid-cols-3">
+      @for (platform of t().home.platforms; track platform.title) {
+        <li class="rounded-2xl bg-brand-50 p-5">
+          <h3 class="mb-2 font-bold text-brand-900">{{ platform.title }}</h3>
+          <p class="leading-7 text-slate-700">{{ platform.text }}</p>
+        </li>
+      }
+    </ul>
+  </div>
+</section>

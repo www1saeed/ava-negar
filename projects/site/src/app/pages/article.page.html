@@ -1,0 +1,54 @@
+<article class="prose-site mx-auto max-w-3xl px-4 py-12">
+  <h1 class="text-4xl font-bold text-slate-900">{{ article().title }}</h1>
+  <p class="mt-3 text-xl! text-slate-600!">{{ article().lead }}</p>
+
+  @if (page() === 'download') {
+    @if (!apkReleased) {
+      <p class="mt-8 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900!">
+        {{ t().download.apkPending }}
+      </p>
+    }
+    <div class="mt-4 flex flex-wrap gap-3">
+      @if (apkReleased) {
+        <a [href]="links.releases" class="btn-primary">{{ t().download.apk }}</a>
+      }
+      <a [href]="links.app" [class]="apkReleased ? 'btn-secondary' : 'btn-primary'">{{
+        t().download.web
+      }}</a>
+    </div>
+    <p class="mt-3 text-sm! text-slate-500!">{{ t().download.stores }}</p>
+  }
+
+  @for (section of article().sections; track section.title) {
+    <section>
+      <h2>{{ section.title }}</h2>
+      @for (paragraph of section.paragraphs ?? []; track $index) {
+        <p>{{ paragraph }}</p>
+      }
+      @if (section.steps; as steps) {
+        <ol>
+          @for (step of steps; track $index) {
+            <li>{{ step }}</li>
+          }
+        </ol>
+      }
+      @if (section.list; as list) {
+        <ul>
+          @for (item of list; track $index) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  @if (page() === 'about') {
+    <p class="mt-8 flex flex-wrap gap-3">
+      <a [href]="links.negar" class="btn-primary bg-emerald-700! hover:bg-emerald-800!"
+        >{{ t().footer.sister }} ↗</a
+      >
+      <a [href]="links.negarRepo" class="btn-secondary">GitHub: negar ↗</a>
+      <a [href]="links.issues" class="btn-secondary">GitHub Issues ↗</a>
+    </p>
+  }
+</article>

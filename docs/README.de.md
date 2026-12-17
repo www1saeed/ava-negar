@@ -13,6 +13,10 @@ Android mit [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) und einem persi
 Gerät getestet.
 Plan: [Milestones](https://github.com/www1saeed/ava-negar/milestones).
 
+Website und Online-App: **https://ava.1irani.com** (Anleitungen, Funktionsweise, Downloads; die App
+liegt unter [`/app/`](https://ava.1irani.com/app/)). Schwesterprojekt: [Negar](https://negar.1irani.com/),
+der Pinglish-zu-Persisch-Konverter.
+
 ## Tech-Stack
 
 | Bereich         | Wahl                                                                       |
@@ -83,16 +87,19 @@ npm start            # http://localhost:4200 – holt beim ersten Start den sher
 
 ## Befehle
 
-| Befehl               | Zweck                                     |
-| -------------------- | ----------------------------------------- |
-| `npm start`          | Dev-Server                                |
-| `npm run build`      | Produktions-Build nach `dist/ava/browser` |
-| `npm test`           | Unit-Tests einmal (Vitest)                |
-| `npm run test:watch` | Tests im Watch-Modus                      |
-| `npm run lint`       | ESLint                                    |
-| `npm run format`     | Prettier                                  |
-| `npm run cap:sync`   | Build + `npx cap sync android`            |
-| `npm run android`    | wie oben, danach Android Studio öffnen    |
+| Befehl                | Zweck                                         |
+| --------------------- | --------------------------------------------- |
+| `npm start`           | Dev-Server                                    |
+| `npm run build`       | Produktions-Build nach `dist/ava/browser`     |
+| `npm test`            | Unit-Tests einmal (Vitest)                    |
+| `npm run start:site`  | Dev-Server der Website (Port 4201)            |
+| `npm run build:site`  | vorgerenderte Website nach `dist/site`        |
+| `npm run build:pages` | Website + App unter `/app/` nach `dist/pages` |
+| `npm run test:watch`  | Tests im Watch-Modus                          |
+| `npm run lint`        | ESLint                                        |
+| `npm run format`      | Prettier                                      |
+| `npm run cap:sync`    | Build + `npx cap sync android`                |
+| `npm run android`     | wie oben, danach Android Studio öffnen        |
 
 Android manuell:
 
@@ -237,6 +244,23 @@ Lokal testen (Service Worker brauchen `localhost` oder https):
 npm run build
 python -m http.server 4300 --bind 127.0.0.1 --directory dist/ava/browser
 ```
+
+## Website (GitHub Pages)
+
+Die Website unter https://ava.1irani.com ist eine zweite Angular-Anwendung in diesem Workspace,
+`projects/site`. Sie wird zu statischem HTML vorgerendert: Persisch unter `/`, Englisch unter `/en/`,
+Deutsch unter `/de/`, jeweils mit Anleitung, „So funktioniert’s“, Download und „Über“. Farben und
+Schrift teilt sie mit der App (`src/brand.css`); alle Texte liegen in
+`projects/site/src/app/content/` (eine Datei pro Sprache, der Typ stellt sicher, dass keiner Sprache
+ein Feld fehlt).
+
+- `npm run build:pages` baut die Website, baut die App mit Base-Href `/app/` (Konfiguration `pages`)
+  und legt beides in `dist/pages` zusammen, mit `CNAME`, `.nojekyll` und einer `404.html`.
+- Der Workflow `.github/workflows/pages.yml` macht das bei jedem Push auf `main` und veröffentlicht
+  auf GitHub Pages. Unter _Settings → Pages_ muss die Quelle _GitHub Actions_ sein; die eigene Domain
+  ist `ava.1irani.com` (DNS: CNAME auf `www1saeed.github.io`), mit _Enforce HTTPS_.
+- Der Service Worker der App gilt nur für `/app/` und speichert die Website-Seiten daher nie.
+- Auch die Website lädt nichts von fremden Servern und hat keine Statistik.
 
 ## Offline-Garantie
 
