@@ -10,13 +10,31 @@
     }
     <div class="mt-4 flex flex-wrap gap-3">
       @if (apkReleased) {
-        <a [href]="links.releases" class="btn-primary">{{ t().download.apk }}</a>
+        <a [href]="links.apk" class="btn-primary" download>{{ t().download.apk }}</a>
       }
       <a [href]="links.app" [class]="apkReleased ? 'btn-secondary' : 'btn-primary'">{{
         t().download.web
       }}</a>
     </div>
-    <p class="mt-3 text-sm! text-slate-500!">{{ t().download.stores }}</p>
+    <p class="mt-3 text-sm! text-slate-500!">
+      @if (apkReleased) {
+        <a [href]="links.releases">{{ t().download.apkRelease }} ↗</a> ·
+      }
+      {{ t().download.stores }}
+    </p>
+
+    @if (apkReleased) {
+      <section id="android" class="mt-10 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-6">
+        <h2 class="mt-0!">{{ t().download.androidTitle }}</h2>
+        <p>{{ t().download.androidLead }}</p>
+        <ol>
+          @for (step of t().download.androidSteps; track $index) {
+            <li>{{ step }}</li>
+          }
+        </ol>
+        <a [href]="links.apk" class="btn-primary mt-2" download>{{ t().download.apk }}</a>
+      </section>
+    }
 
     <section id="ios" class="mt-10 rounded-2xl border-2 border-brand-300 bg-brand-50 p-6">
       <h2 class="mt-0!">{{ t().download.iosTitle }}</h2>

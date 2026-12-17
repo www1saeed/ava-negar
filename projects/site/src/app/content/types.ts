@@ -20,6 +20,8 @@ export const LINKS = {
   app: '/app/',
   repo: 'https://github.com/www1saeed/ava-negar',
   releases: 'https://github.com/www1saeed/ava-negar/releases/latest',
+  /** The newest stable APK itself (the release workflow attaches it under this fixed name). */
+  apk: 'https://github.com/www1saeed/ava-negar/releases/latest/download/ava-negar.apk',
   issues: 'https://github.com/www1saeed/ava-negar/issues',
   negar: 'https://negar.1irani.com/',
   author: 'https://1saeed.com/',
@@ -87,6 +89,8 @@ export interface SiteContent {
   >;
   readonly download: {
     readonly apk: string;
+    /** Link to the release page: all files, the checksums and the release notes. */
+    readonly apkRelease: string;
     readonly apkPending: string;
     readonly web: string;
     readonly stores: string;
@@ -94,6 +98,10 @@ export interface SiteContent {
     readonly iosTitle: string;
     readonly iosLead: string;
     readonly iosSteps: readonly string[];
+    /** Installing the APK from the website, step by step. */
+    readonly androidTitle: string;
+    readonly androidLead: string;
+    readonly androidSteps: readonly string[];
   };
   readonly footer: {
     readonly privacy: string;
