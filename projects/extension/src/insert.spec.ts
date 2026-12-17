@@ -1,0 +1,62 @@
+import { editableTarget, focusedEditable, insertText } from './insert';
+
+describe('insertText', () => {
+  afterEach(() => (document.body.innerHTML = ''));
+
+  it('inserts at the cursor of a textarea with a space after a word, and fires input', () => {
+    document.body.innerHTML = '<textarea>سلام دنیا</textarea>';
+    const area = document.querySelector('textarea')!;
+    area.setSelectionRange(4, 4);
+    const inputs: string[] = [];
+    area.addEventListener('input', (e) => inputs.push((e as InputEvent).data ?? ''));
+    insertText(area, 'خوب');
+    expect(area.value).toBe('سلام خوب دنیا');
+    expect(inputs).toEqual([' خوب']);
+    expect(area.selectionStart).toBe(8);
+  });
+
+  it('adds no space at the start or after a space', () => {
+    document.body.innerHTML = '<input value="">';
+    const input = document.querySelector('input')!;
+    insertText(input, 'سلام');
+    expect(input.value).toBe('سلام');
+    input.value = 'سلام ';
+    input.setSelectionRange(5, 5);
+    insertText(input, 'دنیا');
+    expect(input.value).toBe('سلام دنیا');
+  });
+
+  it('writes into an editable element at the selection', () => {
+    document.body.innerHTML = '<div contenteditable="true">سلام</div>';
+    const div = document.querySelector('div')!;
+    // jsdom has no isContentEditable: treat the element as editable here.
+    Object.defineProperty(div, 'isContentEditable', { value: true });
+    const range = document.createRange();
+    range.setStart(div.firstChild!, 4);
+    range.collapse(true);
+    document.getSelection()!.removeAllRanges();
+    document.getSelection()!.addRange(range);
+    insertText(div, 'دنیا');
+    expect(div.textContent).toBe('سلام دنیا');
+  });
+});
+
+describe('editableTarget', () => {
+  it('accepts text fields and refuses others', () => {
+    document.body.innerHTML =
+      '<input id="a"><input id="b" type="checkbox"><input id="c" readonly><textarea id="d"></textarea><button id="e"></button>';
+    const ids = ['a', 'b', 'c', 'd', 'e'].filter((id) =>
+      editableTarget(document.getElementById(id)),
+    );
+    expect(ids).toEqual(['a', 'd']);
+  });
+
+  it('finds the focused field inside an open shadow root', () => {
+    document.body.innerHTML = '<x-field></x-field>';
+    const host = document.querySelector('x-field')!;
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<input>';
+    root.querySelector('input')!.focus();
+    expect(focusedEditable(document)).toBe(root.querySelector('input'));
+  });
+});

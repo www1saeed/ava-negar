@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AVA Negar</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      body {
+        padding: 16px;
+        text-align: center;
+      }
+      #stop {
+        min-height: 44px;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <!-- Hidden as an offscreen document (Chrome); shown as a small window in Firefox. -->
+  <body hidden>
+    <p id="status" role="status" aria-live="polite"></p>
+    <button id="stop" type="button" class="primary"></button>
+    <script src="recorder.js"></script>
+  </body>
+</html>
