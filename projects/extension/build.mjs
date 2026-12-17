@@ -1,0 +1,38 @@
+// Builds the browser add-on for Chrome/Edge and Firefox into dist/extension/<browser>/.
+// Usage: node projects/extension/build.mjs
+import { build } from 'esbuild';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { manifest } from './manifest.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = join(here, '..', '..');
+const { version } = JSON.parse(await readFile(join(repo, 'package.json'), 'utf8'));
+const entries = ['background', 'content', 'popup', 'options', 'recorder'];
+
+for (const browser of ['chrome', 'firefox']) {
+  const out = join(repo, 'dist', 'extension', browser);
+  await rm(out, { recursive: true, force: true });
+  await mkdir(out, { recursive: true });
+  await build({
+    entryPoints: Object.fromEntries(entries.map((e) => [e, join(here, 'src', `${e}.ts`)])),
+    outdir: out,
+    bundle: true,
+    format: 'iife',
+    minify: true,
+    target: browser === 'chrome' ? 'chrome116' : 'firefox128',
+    legalComments: 'none',
+    logLevel: 'warning',
+  });
+  await cp(join(here, 'public'), out, { recursive: true });
+  await cp(join(repo, 'public', 'icons'), join(out, 'icons'), { recursive: true });
+  // The recognizer: the worker and the sherpa-onnx WebAssembly build, as in the web app.
+  await cp(join(repo, 'public', 'asr'), join(out, 'asr'), { recursive: true });
+  await cp(join(repo, 'public', 'sherpa-onnx'), join(out, 'sherpa-onnx'), { recursive: true });
+  await writeFile(
+    join(out, 'manifest.json'),
+    JSON.stringify(manifest(browser, version), null, 2) + '\n',
+  );
+  console.log(`Built ${browser}: ${out}`);
+}

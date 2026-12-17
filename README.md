@@ -245,6 +245,32 @@ phones, a panel on wide screens, Esc closes). Changes apply at once and are kept
 The text settings live in `AppSettings` (`core/settings`); keyboard, language and model keep their
 own stores, and the dialog shows them together.
 
+## Browser add-on
+
+`projects/extension` is a Manifest V3 add-on for **Chrome/Edge and Firefox**: Persian dictation
+into any text field, recognized on the device with the same sherpa-onnx WebAssembly engine and
+models as the web app, cleaned up with Negar. Nothing is sent anywhere; the add-on asks for no
+host permissions.
+
+- **Start a dictation:** the microphone button at a focused text field, the shortcut
+  **Alt+Shift+A**, or the toolbar popup (insert the text into the page or copy it).
+- **Settings page:** download, choose and delete the speech model (stored in the add-on's own
+  OPFS), allow the microphone, Negar on/off, the field button on/off.
+- **Chrome/Edge:** the background service worker records in an offscreen document (the model
+  stays loaded). **Firefox:** no offscreen documents and no microphone in the background page, so
+  a small recorder window shows the dictation and closes after it.
+- Plain TypeScript bundled with esbuild (no Angular: popup and content script stay small); the
+  recognizer, model storage and Negar come from `src/app/infrastructure`.
+
+```powershell
+npm run build:extension
+```
+
+The build lands in `dist/extension/chrome` and `dist/extension/firefox`. Chrome/Edge:
+`chrome://extensions` → Developer mode → _Load unpacked_ → `dist/extension/chrome`. Firefox:
+`about:debugging` → This Firefox → _Load Temporary Add-on_ → `dist/extension/firefox/manifest.json`.
+`npm run test:extension` type-checks the add-on and runs its tests (part of `npm test`).
+
 ## Quick review
 
 _Next uncertain word_ below the editor jumps from one word in doubt to the next (starting again at

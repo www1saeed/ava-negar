@@ -254,6 +254,33 @@ nichts.
 Die Text-Einstellungen liegen in `AppSettings` (`core/settings`); Tastatur, Sprache und Modell
 behalten ihre eigenen Stores, der Dialog zeigt sie zusammen.
 
+## Browser-Add-on
+
+`projects/extension` ist ein Manifest-V3-Add-on für **Chrome/Edge und Firefox**: Persisch
+diktieren in jedes Textfeld, auf dem Gerät erkannt mit derselben sherpa-onnx-WebAssembly-Engine und
+denselben Modellen wie die Web-App, mit Negar bereinigt. Nichts wird gesendet; das Add-on verlangt
+keine Host-Berechtigungen.
+
+- **Diktat starten:** die Mikrofon-Taste am fokussierten Textfeld, das Tastenkürzel
+  **Alt+Umschalt+A** oder das Popup in der Symbolleiste (Text in die Seite einfügen oder kopieren).
+- **Einstellungsseite:** Sprachmodell laden, wählen und löschen (im eigenen OPFS des Add-ons),
+  Mikrofon erlauben, Negar an/aus, Feld-Taste an/aus.
+- **Chrome/Edge:** Der Service Worker nimmt in einem Offscreen-Dokument auf (das Modell bleibt
+  geladen). **Firefox:** keine Offscreen-Dokumente und kein Mikrofon in der Hintergrundseite, daher
+  zeigt ein kleines Aufnahmefenster das Diktat und schließt sich danach.
+- Schlichtes TypeScript, mit esbuild gebündelt (kein Angular: Popup und Content-Script bleiben
+  klein); Erkenner, Modellspeicher und Negar kommen aus `src/app/infrastructure`.
+
+```powershell
+npm run build:extension
+```
+
+Der Build liegt in `dist/extension/chrome` und `dist/extension/firefox`. Chrome/Edge:
+`chrome://extensions` → Entwicklermodus → _Entpackte Erweiterung laden_ → `dist/extension/chrome`.
+Firefox: `about:debugging` → Dieser Firefox → _Temporäres Add-on laden_ →
+`dist/extension/firefox/manifest.json`. `npm run test:extension` prüft die Typen und führt die
+Tests des Add-ons aus (Teil von `npm test`).
+
 ## Schnelle Durchsicht
 
 _Nächstes unsicheres Wort_ unter dem Editor springt von einem zweifelhaften Wort zum nächsten (am

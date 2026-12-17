@@ -213,6 +213,31 @@ SHA-256 و اندازهٔ هر فایل تعریف شده‌اند. با دکم�
 تنظیمات متن در `AppSettings` (`core/settings`) هستند؛ صفحه‌کلید، زبان و مدل انبارهای خود را
 دارند و این پنجره همه را با هم نشان می‌دهد.
 
+## افزونهٔ مرورگر
+
+`projects/extension` یک افزونهٔ Manifest V3 برای **Chrome/Edge و Firefox** است: گفتار فارسی در هر
+کادر متنی، بازشناسی روی دستگاه با همان موتور sherpa-onnx (WebAssembly) و همان مدل‌های برنامهٔ وب،
+پاک‌سازی با نگار. چیزی فرستاده نمی‌شود؛ افزونه هیچ مجوز میزبانی نمی‌خواهد.
+
+- **شروع گفتار:** دکمهٔ میکروفون کنار کادر متن فعال، میان‌بر **Alt+Shift+A** یا پنجرهٔ افزونه در
+  نوار ابزار (درج متن در صفحه یا رونوشت).
+- **صفحهٔ تنظیمات:** بارگیری، انتخاب و حذف مدل گفتاری (در OPFS خود افزونه)، اجازهٔ میکروفون، نگار
+  روشن/خاموش، دکمهٔ کادر روشن/خاموش.
+- **Chrome/Edge:** سرویس‌ورکر در یک سند offscreen ضبط می‌کند (مدل بارگذاری‌شده می‌ماند).
+  **Firefox:** سند offscreen و میکروفون در صفحهٔ پس‌زمینه ندارد، پس پنجرهٔ کوچکی گفتار را نشان
+  می‌دهد و پس از آن بسته می‌شود.
+- TypeScript ساده با esbuild (بدون Angular تا popup و content script کوچک بمانند)؛ بازشناس، ذخیرهٔ
+  مدل و نگار از `src/app/infrastructure` می‌آیند.
+
+```powershell
+npm run build:extension
+```
+
+خروجی در `dist/extension/chrome` و `dist/extension/firefox` است. Chrome/Edge: `chrome://extensions`
+← حالت توسعه‌دهنده ← _Load unpacked_ ← `dist/extension/chrome`. Firefox: `about:debugging` ← This
+Firefox ← _Load Temporary Add-on_ ← `dist/extension/firefox/manifest.json`. `npm run test:extension`
+نوع‌ها را بررسی و آزمون‌های افزونه را اجرا می‌کند (بخشی از `npm test`).
+
 ## بازبینی سریع
 
 «واژهٔ نامطمئن بعدی» زیر ویرایشگر از یک واژهٔ نامطمئن به بعدی می‌پرد (در پایان دوباره از آغاز) و نوار

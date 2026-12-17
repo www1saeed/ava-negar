@@ -1,0 +1,11 @@
+{
+  "name": {
+    "message": "AVA Negar – Persisch diktieren"
+  },
+  "description": {
+    "message": "Persische Spracherkennung offline in jedem Textfeld: auf deinem Gerät erkannt, mit Negar bereinigt."
+  },
+  "toggle": {
+    "message": "Diktat starten oder beenden"
+  }
+}

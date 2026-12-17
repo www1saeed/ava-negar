@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AVA Negar</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      body {
+        width: 320px;
+        padding: 12px;
+      }
+      #mic {
+        width: 100%;
+        min-height: 44px;
+        margin-bottom: 8px;
+      }
+      .row {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .row button {
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="mic" type="button" class="primary"></button>
+    <p id="status" class="muted" role="status" aria-live="polite"></p>
+    <textarea id="result" dir="rtl" lang="fa" readonly aria-label="Text"></textarea>
+    <div class="row">
+      <button id="insert" type="button"></button>
+      <button id="copy" type="button"></button>
+    </div>
+    <div class="row">
+      <button id="settings" type="button"></button>
+    </div>
+    <p id="shortcut" class="muted"></p>
+    <script src="popup.js"></script>
+  </body>
+</html>
