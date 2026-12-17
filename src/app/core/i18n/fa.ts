@@ -111,6 +111,22 @@ export const FA = {
       hamzaAbove: 'همزهٔ بالا',
     },
   },
+  suggestions: {
+    bar: (word: string) => `گزینه‌های «\u2068${word}\u2069»`,
+    pick: (option: string) => `به جای آن «\u2068${option}\u2069»`,
+    keep: 'همین بماند',
+    keepLabel: (word: string) => `«\u2068${word}\u2069» همین‌طور بماند`,
+    count: (n: number, shown: string) => (n === 1 ? 'یک واژهٔ نامطمئن' : `${shown} واژهٔ نامطمئن`),
+    reasons: {
+      unknown: 'در واژه‌نامه نیست',
+      homophone: 'هم‌آوای واژه‌های دیگر',
+      split: 'شاید دو واژه',
+      merge: 'شاید یک واژه',
+      colloquial: 'گفتاری',
+      learned: 'آموخته',
+      corrected: 'برنامه آن را تغییر داد',
+    },
+  },
   info: {
     title: 'دربارهٔ آوا نگار',
     close: 'بستن',

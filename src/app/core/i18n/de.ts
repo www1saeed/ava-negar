@@ -110,6 +110,23 @@ export const DE: Messages = {
       hamzaAbove: 'Hamza oben',
     },
   },
+  suggestions: {
+    bar: (word: string) => `Varianten für „\u2068${word}\u2069“`,
+    pick: (option: string) => `„\u2068${option}\u2069“ verwenden`,
+    keep: 'Behalten',
+    keepLabel: (word: string) => `„\u2068${word}\u2069“ behalten`,
+    count: (n: number, shown: string) =>
+      n === 1 ? '1 unsicheres Wort' : `${shown} unsichere Wörter`,
+    reasons: {
+      unknown: 'Nicht im Wörterbuch',
+      homophone: 'Klingt wie andere Wörter',
+      split: 'Vielleicht zwei Wörter',
+      merge: 'Vielleicht ein Wort',
+      colloquial: 'Umgangssprache',
+      learned: 'Gelernt',
+      corrected: 'Von der App geändert',
+    },
+  },
   info: {
     title: 'Über AVA Negar',
     close: 'Schließen',

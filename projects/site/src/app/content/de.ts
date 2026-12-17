@@ -95,6 +95,7 @@ export const DE: SiteContent = {
           list: [
             '„Automatisch mit Negar bearbeiten“ ist eingeschaltet und bereinigt den Text beim Eintreffen.',
             '„Rohtext und bearbeiteten Text vergleichen“ zeigt jede Änderung von Negar.',
+            'Wie bei Negar zeigt AVA Negar für falsch gehörte Wörter die wahrscheinlichste Schreibung; zweifelhafte Wörter sind gepunktet unterstrichen. Ein Tipp auf ein Wort zeigt seine Varianten oder lässt es, wie es ist.',
             'Frei bearbeiten, dann kopieren oder teilen.',
             'Die Oberfläche gibt es auf Persisch, Englisch und Deutsch (Menü in der Kopfzeile); „Über“ zeigt die Version und verlinkt auf diese Website. Der Editor bleibt immer Persisch.',
           ],

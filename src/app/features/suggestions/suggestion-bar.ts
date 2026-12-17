@@ -1,0 +1,110 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { I18n } from '../../core/i18n/i18n';
+import type { EditorWord } from './suggestions.store';
+
+/**
+ * The variants of the word at the cursor, like Negar's candidate bar: tap one to put it in place
+ * of the word, or keep the word as it is. Buttons keep the editor's focus (and the phone keyboard).
+ * One Tab stop; the arrow keys move between the buttons in the order they are shown, right to left
+ * like the Persian words.
+ */
+@Component({
+  selector: 'app-suggestion-bar',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  // Arrow keys on the host: the toolbar itself is no Tab stop, its buttons are.
+  host: { '(keydown)': 'onKeydown($event)' },
+  template: `
+    <div
+      class="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] rounded-xl border border-amber-200 bg-amber-50/95 p-1.5 shadow-sm"
+      role="toolbar"
+      dir="rtl"
+      aria-orientation="horizontal"
+      [attr.aria-label]="t().suggestions.bar(word().text)"
+    >
+      <span class="shrink-0 px-1 text-xs text-amber-900" [attr.dir]="i18n.dir()">{{
+        reason()
+      }}</span>
+      @for (option of word().options; track option; let i = $index) {
+        <button
+          type="button"
+          class="kbd-key shrink-0 gap-1 px-3"
+          lang="fa"
+          [attr.tabindex]="i === focusIndex() ? 0 : -1"
+          [attr.aria-label]="t().suggestions.pick(option)"
+          (mousedown)="$event.preventDefault()"
+          (focus)="focusIndex.set(i)"
+          (click)="picked.emit(option)"
+        >
+          @if (i < 9) {
+            <span class="text-xs text-slate-400" aria-hidden="true">{{ i18n.number(i + 1) }}</span>
+          }
+          {{ option }}
+        </button>
+      }
+      <button
+        type="button"
+        class="shrink-0 px-2 text-sm text-amber-900 underline underline-offset-4"
+        [attr.dir]="i18n.dir()"
+        [attr.tabindex]="focusIndex() === word().options.length ? 0 : -1"
+        [attr.aria-label]="t().suggestions.keepLabel(word().text)"
+        (mousedown)="$event.preventDefault()"
+        (focus)="focusIndex.set(word().options.length)"
+        (click)="kept.emit()"
+      >
+        {{ t().suggestions.keep }}
+      </button>
+    </div>
+  `,
+})
+export class SuggestionBar {
+  readonly word = input.required<EditorWord>();
+  readonly picked = output<string>();
+  readonly kept = output<void>();
+  protected readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
+  /** The button that takes the Tab stop. */
+  protected readonly focusIndex = signal(0);
+  protected readonly reason = computed(() => {
+    const w = this.word();
+    const reasons = this.t().suggestions.reasons;
+    if (w.corrected) return reasons.corrected;
+    return reasons[w.reasons[w.reasons.length - 1] ?? 'homophone'];
+  });
+
+  constructor() {
+    // Another word: start again at its first variant.
+    effect(() => {
+      this.word();
+      this.focusIndex.set(0);
+    });
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    const buttons = Array.from((event.currentTarget as HTMLElement).querySelectorAll('button'));
+    const i = buttons.indexOf(event.target as HTMLButtonElement);
+    if (i < 0) return;
+    const n = buttons.length;
+    // Shown right to left: ArrowLeft goes to the next button.
+    const moves: Record<string, number> = {
+      ArrowLeft: i + 1,
+      ArrowRight: i - 1,
+      Home: 0,
+      End: n - 1,
+    };
+    const target = moves[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    const j = (target + n) % n;
+    this.focusIndex.set(j);
+    buttons[j].focus();
+  }
+}

@@ -41,13 +41,15 @@ src/app/
 │  │  ├─ audio-file-picker.ts       AudioFilePicker
 │  │  ├─ speech-model-manager.ts    SpeechModelManager
 │  │  ├─ speech-to-text-engine.ts   SpeechToTextEngine
-│  │  └─ text-normalizer.ts         TextNormalizer, NegarOptions
+│  │  ├─ text-normalizer.ts         TextNormalizer, NegarOptions
+│  │  └─ word-suggester.ts          WordSuggester, WordSuggestion
 │  └─ di/                InjectionTokens + provideAvaNegar({ asr })
 ├─ infrastructure/
-│  ├─ negar/             NegarNormalizerAdapter (on top of @1irani/negar)
+│  ├─ negar/             NegarNormalizerAdapter, NegarWordSuggesterAdapter (on top of @1irani/negar)
 │  ├─ asr/               model catalog, engines, model management
 │  └─ platform/          copy / share, audio file picker, settings store
 ├─ features/transcriber/ main screen
+├─ features/suggestions/ word suggestions
 └─ features/settings/    model settings
 plugins/capacitor-offline-asr/   local Capacitor plugin
 ```
@@ -56,7 +58,7 @@ plugins/capacitor-offline-asr/   local Capacitor plugin
 
 لایهٔ `core/domain` فقط رابط‌ها (port) را دارد و به Angular و Capacitor وابسته نیست؛ قاعدهٔ ESLint
 این را تضمین می‌کند. توکن‌های DI عبارت‌اند از `SPEECH_TO_TEXT_ENGINE`، `SPEECH_MODEL_MANAGER`،
-`TEXT_NORMALIZER` و `AUDIO_FILE_PICKER`. فایل [`app.config.ts`](../src/app/app.config.ts) موتور را
+`TEXT_NORMALIZER`، `WORD_SUGGESTER` و `AUDIO_FILE_PICKER`. فایل [`app.config.ts`](../src/app/app.config.ts) موتور را
 انتخاب می‌کند؛ مقدار پیش‌فرض `auto` روی اندروید و iOS موتور بومی و در مرورگر موتور WebAssembly را
 به کار می‌گیرد (و اگر مرورگر OPFS، Worker یا WebAssembly نداشته باشد، موتور شبیه‌سازی‌شده را)؛ `mock`
 برای آزمون‌ها و کار روی رابط کاربری است.
@@ -66,7 +68,8 @@ plugins/capacitor-offline-asr/   local Capacitor plugin
 </div>
 
 ```
-microphone (16 kHz, mono, PCM16) → SpeechToTextEngine → raw text → NegarNormalizerAdapter → text
+microphone (16 kHz, mono, PCM16) → SpeechToTextEngine → raw text → NegarNormalizerAdapter
+  → word suggestions → text
 ```
 
 <div dir="rtl" lang="fa">
@@ -165,6 +168,30 @@ SHA-256 و اندازهٔ هر فایل تعریف شده‌اند. با دکم�
 | ------- | -------------------------------------------------------- | ----------------------------- |
 | مدل‌ها  | `/data/data/org.avanegar.app/files/models/<model-id>/`   | `Directory.Data/models/<id>/` |
 | ضبط‌ها  | `/data/data/org.avanegar.app/cache/recordings/rec-*.wav` | `Directory.Cache/recordings/` |
+
+## پیشنهاد واژه
+
+بازشناس‌های گفتار حروف هم‌صدا (ت/ط، س/ص/ث، ز/ذ/ض/ظ، ه/ح، ق/غ، ا/ع) را با هم اشتباه می‌گیرند،
+واژه‌هایی می‌نویسند که در واژه‌نامه نیستند و واژه‌ها را به هم می‌چسبانند. ویرایشگر، مانند نگار،
+محتمل‌ترین املا را نشان می‌دهد و بقیه را پیشنهاد می‌کند:
+
+- **محتمل‌ترین املا اعمال می‌شود**، در هر متن تازه (موزوع ← موضوع). زیر واژهٔ تغییرکرده خط نازکی
+  می‌آید. با زدن روی آن، آنچه بازشناس نوشته بود برمی‌گردد.
+- **زیر واژه‌های نامطمئن خط نقطه‌چین می‌آید**، مثلاً سد وقتی صد هم به همان اندازه محتمل است.
+  صفحه‌خوان تعداد آن‌ها را اعلام می‌کند.
+- **زدن روی یک واژه** نوار پیشنهاد را باز می‌کند: گزینه‌های شماره‌دار و «همین بماند». هر گزینه
+  مانند تایپ جای واژه را می‌گیرد و Ctrl+Z آن را برمی‌گرداند. فوکوس در ویرایشگر و صفحه‌کلید گوشی
+  باز می‌ماند.
+- **واژه‌های گفتاری** (دیگه، نیومدی) همان‌طور که گفته شده‌اند می‌مانند و شکل نوشتاری‌شان گزینه است.
+- اگر «ویرایش خودکار با نگار» خاموش باشد، چیزی تغییر نمی‌کند و علامت نمی‌خورد.
+
+موتور آن [`@1irani/negar/suggest`](https://github.com/www1saeed/negar/tree/main/packages/core) است که
+پشت رابط `WordSuggester` قرار دارد. فهرست واژه‌ها (حدود ۴۳۰ کیلوبایت) بخش جداگانه‌ای است که در
+نخستین نیاز بارگذاری می‌شود و service worker آن را نگه می‌دارد. در اندروید جزو خود برنامه است و
+بدون اینترنت هم کار می‌کند. علامت‌ها در لایه‌ای پشت textarea شفاف هستند، با همان قلم، فاصله و
+شکستن سطر، و همراه آن پیمایش می‌شوند. به این ترتیب ویرایشگر یک textarea ساده برای صفحه‌کلید،
+نوار نویسه‌ها و ورودی سیستم می‌ماند. پیشنهادها ۳۰۰ میلی‌ثانیه پس از آخرین ویرایش دوباره حساب
+می‌شوند.
 
 ## زبان رابط و صفحهٔ درباره
 

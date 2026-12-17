@@ -108,6 +108,23 @@ export const EN: Messages = {
       hamzaAbove: 'Hamza above',
     },
   },
+  suggestions: {
+    bar: (word: string) => `Options for “\u2068${word}\u2069”`,
+    pick: (option: string) => `Use “\u2068${option}\u2069”`,
+    keep: 'Keep',
+    keepLabel: (word: string) => `Keep “\u2068${word}\u2069”`,
+    count: (n: number, shown: string) =>
+      n === 1 ? '1 uncertain word' : `${shown} uncertain words`,
+    reasons: {
+      unknown: 'Not in the dictionary',
+      homophone: 'Sounds like other words',
+      split: 'Maybe two words',
+      merge: 'Maybe one word',
+      colloquial: 'Spoken form',
+      learned: 'Learned',
+      corrected: 'Changed by the app',
+    },
+  },
   info: {
     title: 'About AVA Negar',
     close: 'Close',

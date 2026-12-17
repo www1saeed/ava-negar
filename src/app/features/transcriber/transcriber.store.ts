@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
+import { type Correction, SuggestionsStore } from '../suggestions/suggestions.store';
 import { diffWords } from './word-diff';
 
 export type ModelStatus = 'checking' | 'missing' | 'downloading' | 'ready' | 'error';
@@ -12,6 +13,8 @@ export class TranscriberStore {
   private readonly normalizer = inject(TEXT_NORMALIZER);
   private readonly picker = inject(AUDIO_FILE_PICKER);
   private readonly pendingTasks = inject(PendingTasks);
+  /** Word suggestions, where the screen provides them. */
+  private readonly suggestions = inject(SuggestionsStore, { optional: true });
 
   readonly modelStatus = signal<ModelStatus>('checking');
   readonly downloadPercent = signal(0);
@@ -93,7 +96,7 @@ export class TranscriberStore {
       this.pendingAction.set(null);
       transcribing = true;
       const { rawText } = await this.engine.transcribeAudioFile(file.uri);
-      this.append(rawText);
+      await this.append(rawText);
     } catch (e) {
       this.fail(e, false);
     } finally {
@@ -109,13 +112,19 @@ export class TranscriberStore {
   setNegarEnabled(enabled: boolean): void {
     this.negarEnabled.set(enabled);
     // Normalizing is idempotent, so applying it to edited text keeps the edits.
-    if (enabled) this.text.update((t) => this.normalizer.normalize(t));
+    if (enabled) this.setText(this.normalizer.normalize(this.text()), false);
+  }
+
+  /** The user edited the text in the editor. */
+  editText(text: string): void {
+    this.setText(text, true);
   }
 
   clear(): void {
     this.rawText.set('');
     this.text.set('');
     this.error.set(null);
+    this.suggestions?.reset();
   }
 
   private async start(): Promise<void> {
@@ -135,7 +144,7 @@ export class TranscriberStore {
     this.recordingStatus.set('transcribing');
     try {
       const { rawText } = await this.engine.stopAndTranscribe();
-      this.append(rawText);
+      await this.append(rawText);
     } catch (e) {
       this.fail(e, false);
     } finally {
@@ -143,11 +152,32 @@ export class TranscriberStore {
     }
   }
 
-  private append(segment: string): void {
+  private async append(segment: string): Promise<void> {
     if (!segment.trim()) return;
-    const shown = this.negarEnabled() ? this.normalizer.normalize(segment) : segment;
+    let shown = segment;
+    let correction: Correction | null = null;
+    if (this.negarEnabled()) {
+      shown = this.normalizer.normalize(segment);
+      // The most likely spellings (موزوع → موضوع); the original stays one tap away.
+      if (this.suggestions) {
+        correction = await this.suggestions.correct(shown);
+        shown = correction.text;
+      }
+      // Negar turned off meanwhile: the recognizer's text, as with Negar off from the start.
+      if (!this.negarEnabled()) {
+        shown = segment;
+        correction = null;
+      }
+    }
+    const before = this.text();
     this.rawText.update((t) => join(t, segment));
-    this.text.update((t) => join(t, shown));
+    this.setText(join(before, shown), false);
+    if (correction) this.suggestions?.place(correction, before ? before.length + 1 : 0);
+  }
+
+  private setText(text: string, byUser: boolean): void {
+    this.suggestions?.edited(this.text(), text, byUser);
+    this.text.set(text);
   }
 
   private fail(e: unknown, modelError = true): void {
