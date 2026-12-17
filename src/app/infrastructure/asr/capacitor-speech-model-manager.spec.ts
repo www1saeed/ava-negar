@@ -1,0 +1,82 @@
+import type { DownloadProgressEvent, OfflineAsrPlugin } from 'capacitor-offline-asr';
+import { memoryStore } from '../platform/key-value-store';
+import { ASR_MODEL_CATALOG } from './asr-models';
+import { CapacitorSherpaOnnxAdapter } from './capacitor-sherpa-onnx.adapter';
+import { CapacitorSpeechModelManager } from './capacitor-speech-model-manager';
+
+const [KOOCHIK, RIZEH] = ASR_MODEL_CATALOG;
+
+function fakePlugin() {
+  let listener: ((e: DownloadProgressEvent) => void) | undefined;
+  const remove = vi.fn(async () => undefined);
+  const info = { available: true, path: '/data/models/x', sizeBytes: 42 };
+  const emit = (modelId: string, percent: number) =>
+    listener?.({ modelId, percent, receivedBytes: 1, totalBytes: 2 });
+  const plugin = {
+    getModelInfo: vi.fn(async () => info),
+    downloadModel: vi.fn(async () => {
+      emit(RIZEH.model.id, 99); // other model: ignored
+      emit(KOOCHIK.model.id, 40);
+      return info;
+    }),
+    importModel: vi.fn(async () => ({ ...info, cancelled: false })),
+    deleteModel: vi.fn(async () => undefined),
+    loadModel: vi.fn(async () => undefined),
+    transcribe: vi.fn(async () => ({ text: 'x', elapsedMs: 1, audioMs: 1 })),
+    addListener: vi.fn(async (_n: string, l: (e: DownloadProgressEvent) => void) => {
+      listener = l;
+      return { remove };
+    }),
+  } as unknown as OfflineAsrPlugin;
+  return { plugin, remove };
+}
+
+describe('CapacitorSpeechModelManager', () => {
+  it('maps plugin info to the model state', async () => {
+    const { plugin } = fakePlugin();
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    expect(await manager.state(KOOCHIK.model.id)).toEqual({ installed: true, bytesOnDevice: 42 });
+    expect(plugin.getModelInfo).toHaveBeenCalledWith({ model: KOOCHIK.spec });
+  });
+
+  it('reports progress of the requested model only and removes the listener', async () => {
+    const { plugin, remove } = fakePlugin();
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    const progress = vi.fn();
+    await manager.download(KOOCHIK.model.id, progress);
+    expect(progress.mock.calls).toEqual([[40]]);
+    expect(remove).toHaveBeenCalled();
+  });
+
+  it('imports via the folder picker and reports a cancel', async () => {
+    const { plugin } = fakePlugin();
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    expect(await manager.importFromFolder(KOOCHIK.model.id)).toBe(true);
+    expect(plugin.importModel).toHaveBeenCalledWith({ model: KOOCHIK.spec });
+
+    vi.mocked(plugin.importModel).mockResolvedValueOnce({
+      available: false,
+      path: '',
+      sizeBytes: 0,
+      cancelled: true,
+    });
+    expect(await manager.importFromFolder(KOOCHIK.model.id)).toBe(false);
+  });
+
+  it('deletes by id and rejects unknown ids', async () => {
+    const { plugin } = fakePlugin();
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    await manager.remove(RIZEH.model.id);
+    expect(plugin.deleteModel).toHaveBeenCalledWith({ modelId: RIZEH.model.id });
+    await expect(manager.remove('nope')).rejects.toThrow('Unknown speech model');
+  });
+
+  it('the engine transcribes with the currently active model', async () => {
+    const { plugin } = fakePlugin();
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    const engine = new CapacitorSherpaOnnxAdapter(plugin, () => manager.activeSpec());
+    await manager.setActiveModel(RIZEH.model.id);
+    await engine.transcribeAudioFile('/a.wav');
+    expect(plugin.transcribe).toHaveBeenCalledWith(expect.objectContaining({ model: RIZEH.spec }));
+  });
+});

@@ -3,6 +3,7 @@ package org.avanegar.offlineasr
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSObject
@@ -22,7 +23,8 @@ import java.util.concurrent.Executors
  * On-device Persian speech recognition with sherpa-onnx.
  *
  * Audio: 16 kHz, mono, PCM 16-bit. Models live in `<filesDir>/models/<id>/`
- * (Capacitor: `Directory.Data/models/<id>/`). Only downloadModel touches the network.
+ * (Capacitor: `Directory.Data/models/<id>/`). Only downloadModel touches the network;
+ * importModel installs the same files from a local folder, fully offline.
  */
 @CapacitorPlugin(
     name = "OfflineAsr",
@@ -57,6 +59,23 @@ class OfflineAsrPlugin : Plugin() {
         put("sizeBytes", dir.listFiles()?.sumOf { it.length() } ?: 0L)
     }
 
+    /** Sends "downloadProgress" events (also used for imports), at most once per percent. */
+    private fun progressNotifier(spec: ModelSpec): ModelDownloader.Progress {
+        var lastPercent = -1
+        return ModelDownloader.Progress { received, total ->
+            val percent = if (total > 0) (received * 100 / total).toInt().coerceIn(0, 100) else 0
+            if (percent != lastPercent) {
+                lastPercent = percent
+                notifyListeners("downloadProgress", JSObject().apply {
+                    put("modelId", spec.id)
+                    put("percent", percent)
+                    put("receivedBytes", received)
+                    put("totalBytes", total)
+                })
+            }
+        }
+    }
+
     private fun PluginCall.fail(e: Throwable, code: String? = null) =
         reject(e.message ?: e.javaClass.simpleName, code, e as? Exception)
 
@@ -87,19 +106,7 @@ class OfflineAsrPlugin : Plugin() {
         val spec = spec(call) ?: return
         io.execute {
             try {
-                var lastPercent = -1
-                ModelDownloader(modelsRoot).download(spec) { received, total ->
-                    val percent = if (total > 0) (received * 100 / total).toInt().coerceIn(0, 100) else 0
-                    if (percent != lastPercent) {
-                        lastPercent = percent
-                        notifyListeners("downloadProgress", JSObject().apply {
-                            put("modelId", spec.id)
-                            put("percent", percent)
-                            put("receivedBytes", received)
-                            put("totalBytes", total)
-                        })
-                    }
-                }
+                ModelDownloader(modelsRoot).download(spec, progressNotifier(spec))
                 call.resolve(modelInfo(spec))
             } catch (e: Exception) {
                 call.fail(e, "DOWNLOAD_FAILED")
@@ -110,9 +117,57 @@ class OfflineAsrPlugin : Plugin() {
     @PluginMethod
     fun importModel(call: PluginCall) {
         val spec = spec(call) ?: return
-        // TODO(#9): copy the spec's files from call.getString("sourcePath") (directory or SAF tree
-        //  URI via DocumentFile) into spec.dir(modelsRoot), verify sha256, resolve(modelInfo(spec)).
-        call.unimplemented("importModel is not implemented yet (${spec.id})")
+        val sourcePath = call.getString("sourcePath")
+        if (sourcePath.isNullOrBlank()) {
+            // No folder given: let the user pick one. The result comes back in onModelFolderPicked.
+            try {
+                startActivityForResult(call, Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), "onModelFolderPicked")
+            } catch (e: Exception) {
+                call.fail(e, "PICK_FAILED")
+            }
+            return
+        }
+        val importer = ModelImporter(context, modelsRoot)
+        val source = if (sourcePath.startsWith("content://")) {
+            importer.treeSource(Uri.parse(sourcePath))
+        } else {
+            importer.directorySource(File(sourcePath))
+        }
+        runImport(call, spec, importer, source)
+    }
+
+    @ActivityCallback
+    private fun onModelFolderPicked(call: PluginCall, result: ActivityResult) {
+        val spec = spec(call) ?: return
+        val tree = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || tree == null) {
+            call.resolve(modelInfo(spec).apply { put("cancelled", true) })
+            return
+        }
+        val importer = ModelImporter(context, modelsRoot)
+        val source = try {
+            importer.treeSource(tree)
+        } catch (e: Exception) {
+            return call.fail(e, "IMPORT_FAILED")
+        }
+        runImport(call, spec, importer, source)
+    }
+
+    private fun runImport(call: PluginCall, spec: ModelSpec, importer: ModelImporter, source: ModelImporter.Source) {
+        io.execute {
+            try {
+                importer.import(spec, source, progressNotifier(spec))
+                call.resolve(modelInfo(spec).apply { put("cancelled", false) })
+            } catch (e: Exception) {
+                val msg = e.message ?: ""
+                val code = when {
+                    msg.startsWith("MISSING_FILES") -> "MISSING_FILES"
+                    msg.startsWith("CHECKSUM_MISMATCH") -> "CHECKSUM_MISMATCH"
+                    else -> "IMPORT_FAILED"
+                }
+                call.fail(e, code)
+            }
+        }
     }
 
     @PluginMethod

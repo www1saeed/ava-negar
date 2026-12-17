@@ -1,9 +1,19 @@
 <div
   class="mx-auto flex min-h-dvh max-w-xl flex-col gap-3 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"
 >
-  <header class="flex items-baseline justify-between">
-    <h1 class="text-2xl font-bold text-brand-800">آوا نگار</h1>
-    <span class="text-xs text-slate-500">تبدیل گفتار به نوشتار، بدون اینترنت</span>
+  <header class="flex items-center justify-between gap-2">
+    <div>
+      <h1 class="text-2xl font-bold text-brand-800">آوا نگار</h1>
+      <span class="text-xs text-slate-500">تبدیل گفتار به نوشتار، بدون اینترنت</span>
+    </div>
+    <button
+      type="button"
+      class="btn-secondary"
+      aria-haspopup="dialog"
+      (click)="showSettings.set(true)"
+    >
+      مدل‌ها
+    </button>
   </header>
 
   <!-- Model status banner -->
@@ -18,8 +28,22 @@
         class="flex items-center justify-between gap-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"
         role="status"
       >
-        <span>مدل فارسی هنوز روی دستگاه نیست. فقط یک بار دانلود می‌شود.</span>
-        <button type="button" class="btn-primary shrink-0" (click)="store.downloadModel()">
+        <span>
+          مدل فارسی هنوز روی دستگاه نیست. فقط یک بار دانلود می‌شود.
+          <button
+            type="button"
+            class="underline underline-offset-4"
+            (click)="showSettings.set(true)"
+          >
+            وارد کردن بدون اینترنت
+          </button>
+        </span>
+        <button
+          type="button"
+          class="btn-primary shrink-0"
+          [disabled]="settings.job() !== null"
+          (click)="store.downloadModel()"
+        >
           دانلود مدل
         </button>
       </div>
@@ -56,7 +80,12 @@
         role="alert"
       >
         <span>مدل در دسترس نیست.</span>
-        <button type="button" class="btn-primary shrink-0" (click)="store.downloadModel()">
+        <button
+          type="button"
+          class="btn-primary shrink-0"
+          [disabled]="settings.job() !== null"
+          (click)="store.downloadModel()"
+        >
           تلاش دوباره
         </button>
       </div>
@@ -195,5 +224,9 @@
     >
       {{ message }}
     </div>
+  }
+
+  @if (showSettings()) {
+    <app-model-settings [busy]="busy()" (closed)="closeSettings()" />
   }
 </div>

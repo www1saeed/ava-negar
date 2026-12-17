@@ -1,5 +1,6 @@
 import { WebPlugin } from '@capacitor/core';
 import type {
+  ImportModelResult,
   MicrophonePermissionStatus,
   ModelInfo,
   OfflineAsrPlugin,
@@ -34,7 +35,7 @@ export class OfflineAsrWeb extends WebPlugin implements OfflineAsrPlugin {
     throw this.unimplemented('downloadModel is not available on web yet.');
   }
 
-  async importModel(): Promise<ModelInfo> {
+  async importModel(): Promise<ImportModelResult> {
     throw this.unimplemented('importModel is not available on web yet.');
   }
 

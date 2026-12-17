@@ -1,95 +1,98 @@
 # آوا نگار – AVA Negar
 
-Offline-Spracherkennung für Persisch: sprechen, auf dem Gerät transkribieren, automatisch mit
-[Negar](https://github.com/www1saeed/negar) typografisch bereinigen (Virastar: Halbleerzeichen,
-persische statt arabischer Glyphen, Satzzeichen, Ziffern). Keine Cloud, kein CDN – die App läuft im
-Flugmodus.
+**English** · [Deutsch](docs/README.de.md) · [فارسی](docs/README.fa.md)
 
-Status: **v0.1.0 in Arbeit**. Im Browser läuft die App mit einer simulierten Spracherkennung, auf
-Android mit [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) und einem persischen Modell
-([#8](https://github.com/www1saeed/ava-negar/issues/8)). Der Android-Teil ist noch nicht auf einem
-Gerät getestet.
-Plan: [Milestones](https://github.com/www1saeed/ava-negar/milestones).
+Offline speech recognition for Persian: speak, transcribe on the device, and clean up the text
+automatically with [Negar](https://github.com/www1saeed/negar) (Virastar rules: half-spaces,
+Persian instead of Arabic glyphs, punctuation, digits). No cloud, no CDN: the app works in airplane
+mode.
 
-## Tech-Stack
+Status: **v0.1.0 in progress**. In the browser the app runs with a simulated recognizer; on Android
+it uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) with a Persian model
+([#8](https://github.com/www1saeed/ava-negar/issues/8)). The Android build compiles in CI but has not
+been tested on a device yet. Plan: [milestones](https://github.com/www1saeed/ava-negar/milestones).
 
-| Bereich         | Wahl                                                                       |
-| --------------- | -------------------------------------------------------------------------- |
-| Sprache         | TypeScript 6 (`strict`)                                                    |
-| UI              | Angular 22 (Standalone, zoneless, Signals, `@if`/`@for`, `inject()`)       |
-| Styling         | Tailwind CSS 4, RTL, Schrift Vazirmatn lokal aus `@fontsource/vazirmatn`   |
-| Mobile          | Capacitor 9 (Android zuerst, iOS vorbereitet)                              |
-| Spracherkennung | eigenes Plugin `capacitor-offline-asr` mit sherpa-onnx 2.0.4 (Android-AAR) |
-| Tests / Lint    | Vitest (über `ng test`), ESLint Flat Config, Prettier                      |
+## Tech stack
 
-## Architektur (hexagonal)
+| Area               | Choice                                                                   |
+| ------------------ | ------------------------------------------------------------------------ |
+| Language           | TypeScript 6 (`strict`)                                                  |
+| UI                 | Angular 22 (standalone, zoneless, signals, `@if`/`@for`, `inject()`)     |
+| Styling            | Tailwind CSS 4, RTL, Vazirmatn font bundled from `@fontsource/vazirmatn` |
+| Mobile             | Capacitor 9 (Android first, iOS prepared)                                |
+| Speech recognition | own plugin `capacitor-offline-asr` with sherpa-onnx 2.0.4 (Android AAR)  |
+| Tests / lint       | Vitest (via `ng test`), ESLint flat config, Prettier                     |
+
+## Architecture (hexagonal)
 
 ```
 src/app/
 ├─ core/
-│  ├─ domain/            Ports, framework-frei (per ESLint-Regel erzwungen)
+│  ├─ domain/            ports, framework-free (enforced by an ESLint rule)
 │  │  ├─ audio-file-picker.ts       AudioFilePicker
+│  │  ├─ speech-model-manager.ts    SpeechModelManager (choose, download, import, delete models)
 │  │  ├─ speech-to-text-engine.ts   SpeechToTextEngine
 │  │  └─ text-normalizer.ts         TextNormalizer, NegarOptions
 │  └─ di/                InjectionTokens + provideAvaNegar({ asr })
 ├─ infrastructure/
-│  ├─ negar/             NegarNormalizerAdapter, Virastar-Regeln, vendor/ (Negar-Orthografie, MIT)
-│  ├─ asr/               MockSpeechToTextAdapter, CapacitorSherpaOnnxAdapter
-│  └─ platform/          Kopieren / Teilen, Audiodatei-Auswahl
-└─ features/transcriber/ Hauptscreen: Store (Signals) + Komponente
-plugins/capacitor-offline-asr/   lokales Capacitor-Plugin (TS-API, Web-Fallback, Android: Aufnahme, Download, sherpa-onnx)
+│  ├─ negar/             NegarNormalizerAdapter, Virastar rules, vendor/ (Negar orthography, MIT)
+│  ├─ asr/               model catalog, engines and model management (native + mock)
+│  └─ platform/          copy / share, audio file picker, settings store
+├─ features/transcriber/ main screen: store (signals) + component
+└─ features/settings/    model settings: store + panel
+plugins/capacitor-offline-asr/   local Capacitor plugin (TS API, web fallback, Android: recording, download, import, sherpa-onnx)
 ```
 
-DI-Tokens: `SPEECH_TO_TEXT_ENGINE`, `TEXT_NORMALIZER`, `AUDIO_FILE_PICKER`. Welche Engine läuft, legt
-[`app.config.ts`](src/app/app.config.ts) fest: `provideAvaNegar({ asr: 'mock' | 'native' | 'auto' })`.
-Eingestellt ist `auto`: nativ auf Android/iOS, simuliert im Browser.
+DI tokens: `SPEECH_TO_TEXT_ENGINE`, `SPEECH_MODEL_MANAGER`, `TEXT_NORMALIZER`, `AUDIO_FILE_PICKER`.
+[`app.config.ts`](src/app/app.config.ts) picks the engine:
+`provideAvaNegar({ asr: 'mock' | 'native' | 'auto' })`. The default `auto` uses the native engine on
+Android/iOS and the simulated one in the browser.
 
 ### Pipeline
 
 ```
-Mikrofon (16 kHz, mono, PCM16) → SpeechToTextEngine → Rohtext → NegarNormalizerAdapter → Text
+microphone (16 kHz, mono, PCM16) → SpeechToTextEngine → raw text → NegarNormalizerAdapter → text
 ```
 
-`NegarNormalizerAdapter` (synchron, idempotent) wendet in dieser Reihenfolge an, jeder Schritt per
-`NegarOptions` abschaltbar:
+`NegarNormalizerAdapter` (synchronous, idempotent) applies these steps in order; each one can be
+switched off in `NegarOptions`:
 
-1. `fixCharacters` – ي→ی, ك→ک, ة→ه, arabisch-indische → persische Ziffern (Negar)
-2. `fixSpacing` – doppelte Leerzeichen, Zeilen trimmen
-3. `fixDigits` – 0–9 → ۰–۹, Dezimal- `٫` und Tausendertrennzeichen `٬` (Negar)
-4. `fixHalfSpaces` – می/نمی‌، ‌ها/‌های…، ‌تر/‌ترین، ‌ام/‌ای nach stummem ه
-5. `fixPunctuation` – `, ; ? %` → `، ؛ ؟ ٪` nach persischem Text, Abstände um Satzzeichen
-6. ZWNJ-Bereinigung (Negar) – entfernt Halbleerzeichen nach nicht verbindenden Buchstaben
-   (`دیوار‌ها` → `دیوارها`)
+1. `fixCharacters`: ي→ی, ك→ک, ة→ه, Arabic-Indic → Persian digits (Negar)
+2. `fixSpacing`: double spaces, trimmed lines
+3. `fixDigits`: 0–9 → ۰–۹, decimal `٫` and thousands separator `٬` (Negar)
+4. `fixHalfSpaces`: می/نمی‌, ‌ها/‌های…, ‌تر/‌ترین, ‌ام/‌ای after silent ه
+5. `fixPunctuation`: `, ; ? %` → `، ؛ ؟ ٪` after Persian text, spacing around punctuation
+6. ZWNJ cleanup (Negar): removes half-spaces after non-joining letters (`دیوار‌ها` → `دیوارها`)
 
-Die Orthografie stammt aus Negar (`src/engine/orthography.ts`) und liegt unverändert in
-`infrastructure/negar/vendor/`, weil Negar noch nicht als Paket veröffentlicht ist
-([#12](https://github.com/www1saeed/ava-negar/issues/12)). Die Virastar-Regeln, die Negar nicht
-hat, stehen in `virastar-rules.ts`.
+The orthography comes unchanged from Negar (`src/engine/orthography.ts`) and lives in
+`infrastructure/negar/vendor/`, because Negar is not published as a package yet
+([#12](https://github.com/www1saeed/ava-negar/issues/12)). The Virastar rules Negar lacks are in
+`virastar-rules.ts`.
 
 ## Setup
 
-Voraussetzungen: Node.js 22+ (getestet mit 24), npm 11. Für Android zusätzlich JDK 21 und Android
-Studio mit SDK 37 und NDK (für #8).
+Requirements: Node.js 22+ (tested with 24), npm 11. For Android also JDK 21 and Android Studio with
+SDK 37.
 
 ```powershell
 npm install
-npm start            # http://localhost:4200 – mit simulierter Spracherkennung
+npm start            # http://localhost:4200 – with the simulated recognizer
 ```
 
-## Befehle
+## Commands
 
-| Befehl               | Zweck                                     |
-| -------------------- | ----------------------------------------- |
-| `npm start`          | Dev-Server                                |
-| `npm run build`      | Produktions-Build nach `dist/ava/browser` |
-| `npm test`           | Unit-Tests einmal (Vitest)                |
-| `npm run test:watch` | Tests im Watch-Modus                      |
-| `npm run lint`       | ESLint                                    |
-| `npm run format`     | Prettier                                  |
-| `npm run cap:sync`   | Build + `npx cap sync android`            |
-| `npm run android`    | wie oben, danach Android Studio öffnen    |
+| Command              | Purpose                                  |
+| -------------------- | ---------------------------------------- |
+| `npm start`          | dev server                               |
+| `npm run build`      | production build into `dist/ava/browser` |
+| `npm test`           | unit tests once (Vitest)                 |
+| `npm run test:watch` | tests in watch mode                      |
+| `npm run lint`       | ESLint                                   |
+| `npm run format`     | Prettier                                 |
+| `npm run cap:sync`   | build + `npx cap sync android`           |
+| `npm run android`    | as above, then open Android Studio       |
 
-Android manuell:
+Android by hand:
 
 ```powershell
 npm run build
@@ -97,28 +100,28 @@ npx cap sync android
 npx cap open android
 ```
 
-`npx cap sync android` ist nach jeder Änderung am Web-Code, an Capacitor-Plugins oder am lokalen
-Plugin nötig.
+Run `npx cap sync android` after every change to the web code, to Capacitor plugins or to the local
+plugin.
 
-## CI und Release
+## CI and releases
 
-**CI** ([`ci.yml`](.github/workflows/ci.yml)) läuft bei jedem Pull Request auf dem Merge-Stand mit dem Zielbranch, bei Pushes auf `main` und manuell (`workflow_dispatch`):
+**CI** ([`ci.yml`](.github/workflows/ci.yml)) runs on every pull request (on the merge result with
+the target branch), on pushes to `main` and manually (`workflow_dispatch`):
 
-- Web: `npm ci`, Lint, Prettier-Check, Tests, Build
-- Android: `npx cap sync android`, `./gradlew assembleDebug`; die Debug-APK liegt 14 Tage als
-  Artefakt `ava-negar-debug-apk` am Workflow-Lauf
+- Web: `npm ci`, lint, Prettier check, tests, build
+- Android: `npx cap sync android`, `./gradlew assembleDebug`; the debug APK is kept for 14 days as
+  the artifact `ava-negar-debug-apk` of the workflow run
 
-**Release** ([`release.yml`](.github/workflows/release.yml)): ein Tag `vMAJOR.MINOR.PATCH` (z. B.
-`v0.1.0`, Vorabversion `v0.1.0-rc.1`) baut eine signierte APK und AAB und hängt sie mit
-`SHA256SUMS.txt` an ein GitHub-Release.
+**Release** ([`release.yml`](.github/workflows/release.yml)): a tag `vMAJOR.MINOR.PATCH` (e.g.
+`v0.1.0`, pre-release `v0.1.0-rc.1`) builds a signed APK and AAB and attaches them with
+`SHA256SUMS.txt` to a GitHub release.
 
-- `versionName` = Tag ohne `v`, `versionCode` = `MAJOR·10000 + MINOR·100 + PATCH`
-  (Vorabversion und finale Version haben denselben `versionCode`)
-- Lokal ohne Keystore bleibt `assembleRelease` unsigniert
+- `versionName` = tag without `v`, `versionCode` = `MAJOR·10000 + MINOR·100 + PATCH`
+  (a pre-release and its final version share the same `versionCode`)
+- Locally, without a keystore, `assembleRelease` stays unsigned
 
-Einmalig einen Upload-Keystore anlegen und als Repository-Secrets hinterlegen (Settings → Secrets
-and variables → Actions). Den Keystore sicher aufbewahren: ohne ihn lassen sich keine Updates mehr
-signieren.
+Create an upload keystore once and store it as repository secrets (Settings → Secrets and variables
+→ Actions). Keep the keystore safe: without it you cannot sign updates.
 
 ```powershell
 keytool -genkeypair -v -keystore ava-negar-upload.jks -keyalg RSA -keysize 4096 -validity 10000 -alias upload
@@ -140,7 +143,7 @@ gh secret set ANDROID_KEY_ALIAS --body upload
 gh secret set ANDROID_KEY_PASSWORD
 ```
 
-Release auslösen:
+Trigger a release:
 
 ```powershell
 git tag v0.1.0
@@ -150,78 +153,81 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-## Modelle
+## Models
 
-Die Spracherkennung läuft mit [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Die Modelle sind
-in [`asr-models.ts`](src/app/infrastructure/asr/asr-models.ts) definiert, jeweils mit URL, SHA-256
-und Größe jeder Datei. `DEFAULT_ASR_MODEL` legt fest, welches Modell die App nutzt.
+Recognition runs with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). The models are defined
+in [`asr-models.ts`](src/app/infrastructure/asr/asr-models.ts) (`ASR_MODEL_CATALOG`), each with the
+URL, SHA-256 and size of every file. Tap **"مدل‌ها"** (top right) to choose the active model (the
+choice is saved), download it, import it offline from a folder, or delete it. The first catalog
+entry is the default.
 
-| Preset                          | Typ      | Größe   | WER (golden / FLEURS-fa)        | Lizenz                   |
-| ------------------------------- | -------- | ------- | ------------------------------- | ------------------------ |
-| `FA_SHENAVA_KOOCHIK` (Standard) | NeMo CTC | ~132 MB | 7,5 % / 10,6 %                  | **cc-by-nc-4.0** (s. u.) |
-| `FA_SHENAVA_RIZEH`              | NeMo CTC | ~38 MB  | 12,1 % / 14,5 %                 | **cc-by-nc-4.0** (s. u.) |
-| `WHISPER_SMALL_FA`              | Whisper  | ~375 MB | für Persisch deutlich schwächer | MIT                      |
+| Preset                         | Type     | Size    | WER (golden / FLEURS-fa)   | License                  |
+| ------------------------------ | -------- | ------- | -------------------------- | ------------------------ |
+| `FA_SHENAVA_KOOCHIK` (default) | NeMo CTC | ~132 MB | 7.5 % / 10.6 %             | **cc-by-nc-4.0** (below) |
+| `FA_SHENAVA_RIZEH`             | NeMo CTC | ~38 MB  | 12.1 % / 14.5 %            | **cc-by-nc-4.0** (below) |
+| `WHISPER_SMALL_FA`             | Whisper  | ~375 MB | clearly weaker for Persian | MIT                      |
 
-**Lizenzhinweis:** Die sherpa-onnx-Exporte der Shenava-Modelle (`mah92/…` auf Hugging Face) sind als
-cc-by-nc-4.0 (nicht kommerziell) markiert, das Basismodell `Reza2kn/Shenava-Koochik-v1.0` als
-apache-2.0. Vor einer kommerziellen Veröffentlichung klären oder auf Whisper wechseln.
+**License note:** the sherpa-onnx exports of the Shenava models (`mah92/…` on Hugging Face) are
+tagged cc-by-nc-4.0 (non-commercial); the base model `Reza2kn/Shenava-Koochik-v1.0` is apache-2.0.
+Clarify this before a commercial release, or switch to Whisper. The settings mark non-commercial
+models.
 
-### Ablagepfade
+### Installing, importing and deleting
 
-Das Modell wird einmalig heruntergeladen (abgebrochene Downloads werden fortgesetzt, Prüfsummen
-geprüft) und danach nur lokal gelesen. Import aus einer Datei folgt in
-[#9](https://github.com/www1saeed/ava-negar/issues/9).
+- **Download:** one time; interrupted downloads resume, size and SHA-256 are checked.
+- **Offline import:** "وارد کردن از پوشه" opens the system folder picker. The folder must contain
+  the files with exactly the names from the catalog (e.g. `model.int8.onnx` and `tokens.txt`).
+  Every file is checked for size and SHA-256 while it is copied; if a file is missing or a checksum
+  does not match, nothing is installed.
+- **Delete:** tap twice ("حذف", then "حذف قطعی؟"). While recording or transcribing, the model
+  choice is locked.
 
-| Was       | Android                                                  | Capacitor-Sicht               |
-| --------- | -------------------------------------------------------- | ----------------------------- |
-| Modelle   | `/data/data/org.avanegar.app/files/models/<model-id>/`   | `Directory.Data/models/<id>/` |
-| Aufnahmen | `/data/data/org.avanegar.app/cache/recordings/rec-*.wav` | `Directory.Cache/recordings/` |
+| What       | Android                                                  | Capacitor view                |
+| ---------- | -------------------------------------------------------- | ----------------------------- |
+| Models     | `/data/data/org.avanegar.app/files/models/<model-id>/`   | `Directory.Data/models/<id>/` |
+| Recordings | `/data/data/org.avanegar.app/cache/recordings/rec-*.wav` | `Directory.Cache/recordings/` |
 
-Modelldateien (`*.onnx`, `*.bin`, `*.gguf`) gehören nicht ins Repository (`.gitignore`).
+Model files (`*.onnx`, `*.bin`, `*.gguf`) do not belong in the repository (`.gitignore`).
 
-Zum Testen ohne Download ein Modell direkt ablegen (Debug-Build, Dateinamen wie im Preset):
+## Offline guarantee
 
-```powershell
-adb push model.int8.onnx tokens.txt /data/local/tmp/
-adb shell "run-as org.avanegar.app sh -c 'mkdir -p files/models/fa-shenava-koochik-v1.0-int8 && cp /data/local/tmp/model.int8.onnx /data/local/tmp/tokens.txt files/models/fa-shenava-koochik-v1.0-int8/'"
-```
-
-## Offline-Garantie
-
-- Keine Laufzeit-Requests nach außen: Schrift und alle Assets werden gebündelt.
-- `index.html` setzt eine Content-Security-Policy mit `default-src 'self'` und `connect-src 'self'`.
-- Einzige Netzwerknutzung: der einmalige Modell-Download im nativen Plugin (nur https).
+- No outgoing requests at runtime: the font and all assets are bundled.
+- `index.html` sets a Content Security Policy with `default-src 'self'` and `connect-src 'self'`.
+- The only network use is the one-time model download in the native plugin (https only), which
+  the offline import replaces completely.
 
 ## Plugin `capacitor-offline-asr`
 
-API: [`definitions.ts`](plugins/capacitor-offline-asr/src/definitions.ts) –
-`getModelInfo`, `downloadModel` (+ Event `downloadProgress`), `importModel`, `deleteModel`,
-`loadModel`, `startRecording`, `stopRecording`, `transcribe`, `pickAudioFile`, Mikrofon-Berechtigung. Ein Modell
-wird als `AsrModelSpec` übergeben (Typ `nemo_ctc` oder `whisper` und seine Dateien).
+API: [`definitions.ts`](plugins/capacitor-offline-asr/src/definitions.ts):
+`getModelInfo`, `downloadModel` (+ event `downloadProgress`), `importModel` (folder path or folder
+picker), `deleteModel`, `loadModel`, `startRecording`, `stopRecording`, `transcribe`,
+`pickAudioFile`, microphone permission. A model is passed as `AsrModelSpec` (type `nemo_ctc` or
+`whisper` and its files).
 
 Android (`plugins/capacitor-offline-asr/android/src/main/java/org/avanegar/offlineasr/`):
 
-| Datei                 | Aufgabe                                                                                                    |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `OfflineAsrPlugin.kt` | Capacitor-Methoden, Dateiauswahl (`ACTION_OPEN_DOCUMENT`); Inferenz auf eigenem Thread                     |
-| `Pcm16Recorder.kt`    | Aufnahme mit `AudioRecord`, 16 kHz mono PCM16, als WAV                                                     |
-| `AudioDecoder.kt`     | alle Formate (auch WAV) über MediaCodec → 16 kHz mono, gestreamt, max. 30 min                              |
-| `ModelDownloader.kt`  | Download mit Fortsetzen (HTTP Range), SHA-256-Prüfung                                                      |
-| `SherpaEngine.kt`     | `OfflineRecognizer` laden/cachen; dekodiert direkt aus dem Stream in 28-s-Fenstern (Speicher: ein Fenster) |
-| `ModelSpec.kt`        | Modellbeschreibung prüfen (sichere Dateinamen, nur https)                                                  |
+| File                  | Job                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| `OfflineAsrPlugin.kt` | Capacitor methods, file and folder pickers; inference on its own thread                   |
+| `Pcm16Recorder.kt`    | recording with `AudioRecord`, 16 kHz mono PCM16, as WAV                                   |
+| `AudioDecoder.kt`     | all formats (WAV too) through MediaCodec → 16 kHz mono, streamed, max. 30 min             |
+| `ModelDownloader.kt`  | download with resume (HTTP Range), SHA-256 check                                          |
+| `ModelImporter.kt`    | offline import from a folder (SAF tree URI or path), size and SHA-256 checked on copy     |
+| `SherpaEngine.kt`     | loads/caches `OfflineRecognizer`; decodes the stream in 28 s windows (memory: one window) |
+| `ModelSpec.kt`        | validates the model description (safe file names, https only)                             |
 
-sherpa-onnx kommt als AAR von JitPack (`com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4`, Version
-über `sherpaOnnxVersion` in `android/variables.gradle` überschreibbar). Die App packt nur die ABIs
-`arm64-v8a`, `armeabi-v7a` und `x86_64`.
+sherpa-onnx comes as an AAR from JitPack (`com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4`; the
+version can be overridden with `sherpaOnnxVersion` in `android/variables.gradle`). The app packages
+only the ABIs `arm64-v8a`, `armeabi-v7a` and `x86_64`.
 
-Audiodateien: Über „فایل“ wählt man eine Datei aus (Android: Systemdialog, `content://`-URI,
-keine Speicherberechtigung nötig). Unterstützt wird alles, was MediaCodec dekodiert, bis 30 Minuten.
+Audio files: "فایل" opens a file picker (Android: system dialog, `content://` URI, no storage
+permission needed). Anything MediaCodec decodes is supported, up to 30 minutes.
 
-Bekannte Grenzen: Audio wird in festen 28-s-Stücken dekodiert, ein Wort an der Schnittstelle kann
-zerschnitten werden (besser: Schnitt an Pausen mit dem sherpa-onnx-VAD). Im Browser liefert die
-Dateiauswahl eine `blob:`-URL, die bisher nur die simulierte Erkennung verarbeitet
+Known limits: audio is decoded in fixed 28 s chunks, so a word at a boundary can be cut (better:
+cut at pauses with the sherpa-onnx VAD). In the browser the file picker returns a `blob:` URL that
+only the simulated recognizer handles so far
 ([#13](https://github.com/www1saeed/ava-negar/issues/13)).
 
-## Lizenz
+## License
 
-MIT. `src/app/infrastructure/negar/vendor/` stammt aus Negar (MIT, siehe `vendor/LICENSE`).
+MIT. `src/app/infrastructure/negar/vendor/` comes from Negar (MIT, see `vendor/LICENSE`).

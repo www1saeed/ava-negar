@@ -1,0 +1,122 @@
+import { TestBed } from '@angular/core/testing';
+import { SPEECH_MODEL_MANAGER } from '../../core/di/tokens';
+import { ASR_MODEL_CATALOG } from '../../infrastructure/asr/asr-models';
+import { MockSpeechModelManager } from '../../infrastructure/asr/mock-speech-model-manager';
+import { MockSpeechToTextAdapter } from '../../infrastructure/asr/mock-speech-to-text.adapter';
+import { memoryStore } from '../../infrastructure/platform/key-value-store';
+import { errorText, ModelSettingsStore } from './model-settings.store';
+
+const [KOOCHIK, RIZEH] = ASR_MODEL_CATALOG.map((e) => e.model.id);
+
+function setup(options: ConstructorParameters<typeof MockSpeechModelManager>[0] = {}) {
+  const manager = new MockSpeechModelManager({ delayMs: 0, ...options });
+  TestBed.configureTestingModule({
+    providers: [ModelSettingsStore, { provide: SPEECH_MODEL_MANAGER, useValue: manager }],
+  });
+  return { manager, store: TestBed.inject(ModelSettingsStore) };
+}
+
+describe('ModelSettingsStore', () => {
+  it('lists the catalog with the default model active', async () => {
+    const { store } = setup({ installed: [RIZEH] });
+    await store.refresh();
+    const rows = store.rows();
+    expect(rows.map((r) => r.model.id)).toEqual(ASR_MODEL_CATALOG.map((e) => e.model.id));
+    expect(rows[0].active).toBe(true);
+    expect(rows.find((r) => r.model.id === RIZEH)?.state?.installed).toBe(true);
+    expect(rows[0].state?.installed).toBe(false);
+  });
+
+  it('downloads a model with progress and marks it installed', async () => {
+    const { store } = setup();
+    const seen: number[] = [];
+    const download = store.download(KOOCHIK);
+    seen.push(store.job()?.percent ?? -1);
+    await download;
+    expect(seen[0]).toBeGreaterThanOrEqual(0);
+    expect(store.job()).toBeNull();
+    expect(store.rows()[0].state?.installed).toBe(true);
+  });
+
+  it('imports from a folder, and a cancelled picker changes nothing', async () => {
+    const { manager, store } = setup({ importOutcome: 'cancel' });
+    await store.importFromFolder(KOOCHIK);
+    expect(manager.isInstalled(KOOCHIK)).toBe(false);
+    expect(store.error()).toBeNull();
+
+    manager.importOutcome = 'ok';
+    await store.importFromFolder(KOOCHIK);
+    expect(manager.isInstalled(KOOCHIK)).toBe(true);
+  });
+
+  it('shows a Persian message when the folder lacks model files', async () => {
+    const { store } = setup({ importOutcome: 'missing-files' });
+    await store.importFromFolder(KOOCHIK);
+    expect(store.error()).toContain('همهٔ فایل‌های مدل');
+    expect(store.job()).toBeNull();
+  });
+
+  it('deletes only after a second tap', async () => {
+    const { manager, store } = setup({ installed: [KOOCHIK] });
+    await store.remove(KOOCHIK);
+    expect(store.confirmDelete()).toBe(KOOCHIK);
+    expect(manager.isInstalled(KOOCHIK)).toBe(true);
+    await store.remove(KOOCHIK);
+    expect(manager.isInstalled(KOOCHIK)).toBe(false);
+    expect(store.confirmDelete()).toBeNull();
+  });
+
+  it('persists the active model and the engine follows it', async () => {
+    const prefs = memoryStore();
+    const { manager, store } = setup({ installed: [RIZEH], prefs });
+    const engine = new MockSpeechToTextAdapter({ delayMs: 0, models: manager });
+    expect(await engine.isModelDownloaded()).toBe(false);
+
+    await store.select(RIZEH);
+    expect(store.activeId()).toBe(RIZEH);
+    expect(await engine.isModelDownloaded()).toBe(true);
+
+    const restored = new MockSpeechModelManager({ prefs });
+    await restored.restore();
+    expect(restored.activeModelId()).toBe(RIZEH);
+  });
+
+  it('ignores a persisted id that is no longer offered', async () => {
+    const restored = new MockSpeechModelManager({
+      prefs: memoryStore({ 'asr.activeModel': 'removed-model' }),
+    });
+    await restored.restore();
+    expect(restored.activeModelId()).toBe(KOOCHIK);
+  });
+
+  it('runs one job at a time', async () => {
+    const { manager, store } = setup();
+    const first = store.download(KOOCHIK);
+    await store.download(RIZEH); // ignored while the first one runs
+    await first;
+    expect(manager.isInstalled(KOOCHIK)).toBe(true);
+    expect(manager.isInstalled(RIZEH)).toBe(false);
+  });
+});
+
+describe('ModelSettingsStore revision', () => {
+  it('counts every finished change, also failed jobs', async () => {
+    const { manager, store } = setup({ importOutcome: 'missing-files' });
+    expect(store.revision()).toBe(0);
+    await store.select(RIZEH);
+    await store.download(RIZEH);
+    await store.importFromFolder(KOOCHIK);
+    manager.importOutcome = 'ok';
+    await store.remove(RIZEH); // asks only
+    await store.remove(RIZEH);
+    expect(store.revision()).toBe(4);
+  });
+});
+
+describe('errorText', () => {
+  it('maps plugin codes and keeps other messages', () => {
+    expect(errorText('CHECKSUM_MISMATCH: model.onnx')).toContain('SHA-256');
+    expect(errorText('MISSING_FILES: a.onnx, b.txt')).toContain('a.onnx, b.txt');
+    expect(errorText('boom')).toBe('boom');
+  });
+});
