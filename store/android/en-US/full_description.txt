@@ -17,7 +17,7 @@ AVA Negar turns Persian speech into clean Persian text – right on your phone, 
 
 <b>Recordings and files</b>
 • Dictate with the microphone; further recordings are added on a new line.
-• Convert audio files (WAV, MP3, M4A, OGG, FLAC) up to 30 minutes.
+• Convert audio files (WAV, MP3, M4A, OGG, FLAC, also old ADPCM WAV), even hours long: long recordings are split where a sentence ends.
 • Copy or share the text into any app.
 
 <b>Made for Persian</b>

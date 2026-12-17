@@ -17,7 +17,7 @@ AVA Negar wandelt persische Sprache in sauberen persischen Text um – direkt au
 
 <b>Aufnahmen und Dateien</b>
 • Mit dem Mikrofon diktieren; weitere Aufnahmen kommen in eine neue Zeile.
-• Audiodateien (WAV, MP3, M4A, OGG, FLAC) bis 30 Minuten umwandeln.
+• Audiodateien (WAV, MP3, M4A, OGG, FLAC, auch alte ADPCM-WAV) umwandeln, auch stundenlange: lange Aufnahmen werden am Satzende geteilt.
 • Den Text kopieren oder in jede App teilen.
 
 <b>Für Persisch gemacht</b>
