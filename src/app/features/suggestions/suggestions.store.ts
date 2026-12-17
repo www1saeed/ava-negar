@@ -115,9 +115,28 @@ export class SuggestionsStore {
    * corrections (a learned word reports only "learned", but Written language converts it too).
    */
   readonly colloquialCount = computed(() => this.colloquial().filter(isColloquial).length);
-  readonly uncertainCount = computed(
-    () => this.words().filter((w) => w.kind === 'uncertain').length,
-  );
+  /** The marked words in doubt, in text order. */
+  readonly uncertainWords = computed(() => this.words().filter((w) => w.kind === 'uncertain'));
+  readonly uncertainCount = computed(() => this.uncertainWords().length);
+
+  /**
+   * The words in doubt that still stand where they were found in this text: right after an edit
+   * (before the suggestions are recomputed) older ranges may point at other text.
+   */
+  uncertainIn(text: string): readonly EditorWord[] {
+    return this.uncertainWords().filter((w) => text.slice(w.start, w.end) === w.text);
+  }
+
+  /**
+   * The next (or previous) word in doubt in this text after a cursor position, starting again at
+   * the other end.
+   */
+  nextUncertain(text: string, offset: number, direction: 1 | -1 = 1): EditorWord | null {
+    const list = this.uncertainIn(text);
+    if (!list.length) return null;
+    if (direction === 1) return list.find((w) => w.start > offset) ?? list[0];
+    return [...list].reverse().find((w) => w.end < offset) ?? list[list.length - 1];
+  }
 
   /**
    * The most likely spellings for a new piece of transcript, with the places changed. Colloquial

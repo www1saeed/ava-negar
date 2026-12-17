@@ -254,6 +254,17 @@ nichts.
 Die Text-Einstellungen liegen in `AppSettings` (`core/settings`); Tastatur, Sprache und Modell
 behalten ihre eigenen Stores, der Dialog zeigt sie zusammen.
 
+## Schnelle Durchsicht
+
+_Nächstes unsicheres Wort_ unter dem Editor springt von einem zweifelhaften Wort zum nächsten (am
+Ende wieder von vorn) und öffnet seine Vorschlagsleiste; der Zähler zeigt „3 von 7“ und wird
+Screenreadern angesagt.
+
+- Tastatur (wie in Negar): **Alt+1 … Alt+9** wählt eine Variante, **Alt+↓** / **Alt+↑** gehen zum
+  nächsten / vorigen zweifelhaften Wort, **Esc** behält das Wort und geht weiter.
+- Touch: seitlich über die Vorschlagsleiste wischen (links: nächstes Wort, rechts: voriges), wenn die
+  Leiste selbst nicht scrollt.
+
 ## Umgangssprache → Schriftsprache
 
 Gesprochenes ist oft umgangssprachlich (دیگه, نیومدی, میخوام). Die Einstellung _Umgangssprachliche

@@ -245,6 +245,16 @@ phones, a panel on wide screens, Esc closes). Changes apply at once and are kept
 The text settings live in `AppSettings` (`core/settings`); keyboard, language and model keep their
 own stores, and the dialog shows them together.
 
+## Quick review
+
+_Next uncertain word_ below the editor jumps from one word in doubt to the next (starting again at
+the top) and opens its suggestion bar; its counter reads "3 of 7" and is announced to screen readers.
+
+- Keyboard (as in Negar): **Alt+1 … Alt+9** picks a variant, **Alt+↓** / **Alt+↑** go to the next /
+  previous word in doubt, **Esc** keeps the word and moves on.
+- Touch: swipe sideways across the suggestion bar (left: next word, right: previous) when the bar
+  itself does not scroll.
+
 ## Colloquial to written
 
 Speech is often colloquial (دیگه, نیومدی, میخوام). The setting _Colloquial words_ decides what new

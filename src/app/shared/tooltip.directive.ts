@@ -15,12 +15,13 @@ const MARGIN = 8;
  * Names a control and shows the name as a tooltip: on hover and keyboard focus after a short delay,
  * and on touch screens on a long press (the tap itself still works). Escape, leaving, blur and
  * scrolling hide it. The name is the control's `aria-label`, so screen readers read it once; the
- * tooltip itself is hidden from them.
+ * tooltip itself is hidden from them. With `tooltipLabel` the name is that instead (for a tooltip
+ * that adds a hint to a control with visible text).
  */
 @Directive({
   selector: '[appTooltip]',
   host: {
-    '[attr.aria-label]': 'appTooltip()',
+    '[attr.aria-label]': 'tooltipLabel() ?? appTooltip()',
     '(mouseenter)': 'schedule(delay)',
     '(mouseleave)': 'hide()',
     '(focus)': 'onFocus()',
@@ -34,6 +35,7 @@ const MARGIN = 8;
 })
 export class Tooltip implements OnDestroy {
   readonly appTooltip = input.required<string>();
+  readonly tooltipLabel = input<string | null>(null);
   protected readonly delay = TOOLTIP_DELAY;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document = inject(DOCUMENT);
