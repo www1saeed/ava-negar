@@ -3,7 +3,7 @@ import type { Messages } from './fa';
 export const EN: Messages = {
   appName: 'AVA Negar',
   tagline: 'Speech to text, offline',
-  header: { models: 'Models', info: 'About', language: 'Language' },
+  header: { models: 'Models', info: 'About', settings: 'Settings' },
   model: {
     checking: 'Checking the speech model…',
     missing: 'The Persian model is not on this device yet. It is downloaded only once.',
@@ -123,6 +123,26 @@ export const EN: Messages = {
       learned: 'Learned',
       corrected: 'Changed by the app',
     },
+  },
+  prefs: {
+    title: 'Settings',
+    close: 'Close',
+    text: 'Text',
+    negar: 'Clean up with Negar',
+    negarHint: 'Fixes spaces, half-spaces, punctuation and Arabic letters in new text.',
+    suggestions: 'Word suggestions',
+    suggestionsHint:
+      'New text gets the most likely spelling; words in doubt are marked and offer variants on tap. Needs Negar.',
+    input: 'Input',
+    keyboard: 'Show the Persian on-screen keyboard',
+    characterBar: 'Half-space and punctuation bar above the keyboard',
+    model: 'Speech model',
+    noModel: 'No model chosen yet',
+    manageModels: 'Manage models',
+    app: 'App',
+    language: 'Interface language',
+    about: 'About AVA Negar',
+    saved: 'Changes apply at once and are kept on this device.',
   },
   info: {
     title: 'About AVA Negar',

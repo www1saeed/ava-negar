@@ -38,6 +38,7 @@
 ```
 src/app/
 ├─ core/
+│  ├─ settings/          AppSettings: text settings
 │  ├─ domain/            ports, framework-free (enforced by an ESLint rule)
 │  │  ├─ audio-file-picker.ts       AudioFilePicker
 │  │  ├─ speech-model-manager.ts    SpeechModelManager
@@ -51,7 +52,7 @@ src/app/
 │  └─ platform/          copy / share, audio file picker, settings store
 ├─ features/transcriber/ main screen
 ├─ features/suggestions/ word suggestions
-├─ features/settings/    model settings
+├─ features/settings/    settings dialog, model settings
 └─ shared/              icons (Lucide, bundled), tooltip
 plugins/capacitor-offline-asr/   local Capacitor plugin
 ```
@@ -195,9 +196,25 @@ SHA-256 و اندازهٔ هر فایل تعریف شده‌اند. با دکم�
 نوار نویسه‌ها و ورودی سیستم می‌ماند. پیشنهادها ۳۰۰ میلی‌ثانیه پس از آخرین ویرایش دوباره حساب
 می‌شوند.
 
+## تنظیمات
+
+دکمهٔ چرخ‌دنده در سرصفحه همهٔ تنظیمات را در یک پنجره باز می‌کند (`<dialog>` بومی: روی گوشی تمام‌صفحه،
+روی صفحه‌های پهن یک پنجره؛ Esc آن را می‌بندد). تغییرها فوراً اعمال و روی دستگاه نگه داشته می‌شوند
+(Capacitor Preferences)؛ نیازی به ذخیره نیست.
+
+- **متن:** ویرایش با نگار؛ پیشنهاد واژه (به نگار نیاز دارد). هر دو اکنون به خاطر سپرده می‌شوند؛
+  کلید نگار زیر ویرایشگر میان‌بُری به همین تنظیم است.
+- **ورودی:** روی رایانه صفحه‌کلید فارسی روی صفحه و این‌که صفحه‌کلید رایانه فارسی بنویسد؛ روی
+  دستگاه‌های لمسی نوار نویسه‌ها.
+- **مدل گفتار:** مدل فعال و دکمه‌ای برای مدیریت مدل‌ها.
+- **برنامه:** زبان رابط و صفحهٔ درباره.
+
+تنظیمات متن در `AppSettings` (`core/settings`) هستند؛ صفحه‌کلید، زبان و مدل انبارهای خود را
+دارند و این پنجره همه را با هم نشان می‌دهد.
+
 ## زبان رابط و صفحهٔ درباره
 
-رابط برنامه به فارسی (پیش‌فرض)، انگلیسی و آلمانی در دسترس است؛ فهرست زبان در سرصفحه است. در نخستین
+رابط برنامه به فارسی (پیش‌فرض)، انگلیسی و آلمانی در دسترس است؛ فهرست زبان در پنجرهٔ تنظیمات است. در نخستین
 اجرا برنامه از زبان مرورگر یا سیستم پیروی می‌کند (اگر هیچ‌کدام از این سه نبود، فارسی) و سپس انتخاب
 شما ذخیره می‌شود (Capacitor Preferences).
 

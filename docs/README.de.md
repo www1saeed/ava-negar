@@ -34,6 +34,7 @@ der Pinglish-zu-Persisch-Konverter.
 ```
 src/app/
 ├─ core/
+│  ├─ settings/          AppSettings: Text-Einstellungen (Negar, Wortvorschläge)
 │  ├─ domain/            Ports, framework-frei (per ESLint-Regel erzwungen)
 │  │  ├─ audio-file-picker.ts       AudioFilePicker
 │  │  ├─ speech-model-manager.ts    SpeechModelManager (Modelle wählen, laden, importieren, löschen)
@@ -47,7 +48,7 @@ src/app/
 │  └─ platform/          Kopieren / Teilen, Audiodatei-Auswahl, Einstellungsspeicher
 ├─ features/transcriber/ Hauptscreen: Store (Signals) + Komponente
 ├─ features/suggestions/ Wortvorschläge: Store, Markierungsebene, Vorschlagsleiste
-├─ features/settings/    Modelleinstellungen: Store + Panel
+├─ features/settings/    Einstellungsdialog, Modelleinstellungen: Store + Panel
 └─ shared/              Icons (Lucide, mitgeliefert) und Tooltip-Direktive
 plugins/capacitor-offline-asr/   lokales Capacitor-Plugin (TS-API, Web-Fallback, Android: Aufnahme, Download, sherpa-onnx)
 ```
@@ -235,10 +236,27 @@ Textfeld, mit gleicher Schrift, gleichem Innenabstand und gleichem Umbruch, und 
 bleibt der Editor ein normales Textfeld für Tastatur, Zeichenleiste und Systemeingabe. Die
 Vorschläge werden 300 ms nach der letzten Änderung neu berechnet.
 
+## Einstellungen
+
+Der Zahnrad-Button in der Kopfzeile öffnet alle Einstellungen in einem Dialog (natives `<dialog>`:
+auf dem Handy bildschirmfüllend, auf breiten Bildschirmen ein Fenster, Esc schließt). Änderungen
+gelten sofort und bleiben auf dem Gerät gespeichert (Capacitor Preferences); speichern muss man
+nichts.
+
+- **Text:** mit Negar bereinigen; Wortvorschläge (brauchen Negar). Beides wird jetzt gespeichert; der
+  Negar-Schalter unter dem Editor bleibt als Abkürzung zur selben Einstellung.
+- **Eingabe:** am Desktop die persische Bildschirmtastatur und ob die Computertastatur Persisch
+  schreibt; auf Touch-Geräten die Zeichenleiste.
+- **Sprachmodell:** das aktive Modell und ein Button zur Modellverwaltung.
+- **App:** Oberflächensprache und die Info-Seite.
+
+Die Text-Einstellungen liegen in `AppSettings` (`core/settings`); Tastatur, Sprache und Modell
+behalten ihre eigenen Stores, der Dialog zeigt sie zusammen.
+
 ## Oberflächensprache und Info-Seite
 
-Die Oberfläche gibt es auf Persisch (Standard), Englisch und Deutsch; das Sprachmenü sitzt in der
-Kopfzeile. Beim ersten Start richtet sich die App nach der Browser- bzw. Systemsprache (Persisch,
+Die Oberfläche gibt es auf Persisch (Standard), Englisch und Deutsch; das Sprachmenü ist im
+Einstellungsdialog. Beim ersten Start richtet sich die App nach der Browser- bzw. Systemsprache (Persisch,
 wenn keine der drei passt); danach wird die Wahl gespeichert (Capacitor Preferences).
 
 - Die Texte liegen in typisierten Wörterbüchern, `src/app/core/i18n/{fa,en,de}.ts`; `fa.ts` ist die

@@ -1,3 +1,4 @@
+import { APP_PREFS } from '../../core/settings/app-settings';
 import { TestBed } from '@angular/core/testing';
 import { provideAvaNegar } from '../../core/di/providers';
 import { I18N_PREFS, I18n } from '../../core/i18n/i18n';
@@ -16,6 +17,7 @@ describe('word suggestions in the editor', () => {
         provideAvaNegar({ asr: 'mock' }),
         { provide: I18N_PREFS, useValue: memoryStore({ 'app.language': 'fa' }) },
         { provide: KEYBOARD_PREFS, useValue: memoryStore({}) },
+        { provide: APP_PREFS, useValue: memoryStore({}) },
       ],
     });
     await TestBed.inject(I18n).ready;

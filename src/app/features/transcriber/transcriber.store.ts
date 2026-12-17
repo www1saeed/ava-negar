@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
+import { AppSettings } from '../../core/settings/app-settings';
 import { type Correction, SuggestionsStore } from '../suggestions/suggestions.store';
 import { diffWords } from './word-diff';
 
@@ -19,7 +20,11 @@ export class TranscriberStore {
   readonly modelStatus = signal<ModelStatus>('checking');
   readonly downloadPercent = signal(0);
   readonly recordingStatus = signal<RecordingStatus>('idle');
-  readonly negarEnabled = signal(true);
+  private readonly settings = inject(AppSettings);
+  /** Clean up new text with Negar (a remembered setting). */
+  readonly negarEnabled = this.settings.negar.asReadonly();
+  /** Word suggestions: on, and Negar on too. */
+  readonly suggestionsEnabled = computed(() => this.negarEnabled() && this.settings.suggestions());
   readonly error = signal<string | null>(null);
   /** Name of the audio file being transcribed, null for microphone input. */
   readonly transcribingFile = signal<string | null>(null);
@@ -110,7 +115,7 @@ export class TranscriberStore {
   }
 
   setNegarEnabled(enabled: boolean): void {
-    this.negarEnabled.set(enabled);
+    this.settings.setNegar(enabled);
     // Normalizing is idempotent, so applying it to edited text keeps the edits.
     if (enabled) this.setText(this.normalizer.normalize(this.text()), false);
   }
@@ -173,13 +178,16 @@ export class TranscriberStore {
     if (this.negarEnabled()) {
       shown = this.normalizer.normalize(segment);
       // The most likely spellings (موزوع → موضوع); the original stays one tap away.
-      if (this.suggestions) {
+      if (this.suggestions && this.suggestionsEnabled()) {
         correction = await this.suggestions.correct(shown);
         shown = correction.text;
       }
       // Negar turned off meanwhile: the recognizer's text, as with Negar off from the start.
       if (!this.negarEnabled()) {
         shown = segment;
+        correction = null;
+      } else if (correction && !this.suggestionsEnabled()) {
+        shown = this.normalizer.normalize(segment);
         correction = null;
       }
     }

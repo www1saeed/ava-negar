@@ -7,23 +7,15 @@
       <span class="text-xs text-slate-500">{{ t().tagline }}</span>
     </div>
     <div class="flex items-center gap-1.5">
-      <label class="sr-only" for="app-language">{{ t().header.language }}</label>
-      <select
-        id="app-language"
-        class="min-h-12 rounded-xl border border-slate-200 bg-white px-2 text-sm shadow-sm"
-        [value]="i18n.lang()"
-        (change)="i18n.setLanguage($any($event.target).value)"
+      <button
+        type="button"
+        class="btn-icon"
+        aria-haspopup="dialog"
+        [appTooltip]="t().header.settings"
+        (click)="showPrefs.set(true)"
       >
-        @for (lang of languages; track lang.code) {
-          <option
-            [value]="lang.code"
-            [attr.lang]="lang.code"
-            [selected]="lang.code === i18n.lang()"
-          >
-            {{ lang.name }}
-          </option>
-        }
-      </select>
+        <app-icon name="settings" />
+      </button>
       <button
         type="button"
         class="btn-icon"
@@ -359,6 +351,15 @@
 
   @if (showSettings()) {
     <app-model-settings [busy]="busy()" (closed)="closeSettings()" />
+  }
+
+  @if (showPrefs()) {
+    <app-settings-dialog
+      [modelName]="activeModelName()"
+      (closed)="showPrefs.set(false)"
+      (models)="showSettings.set(true)"
+      (about)="showInfo.set(true)"
+    />
   }
 
   @if (showInfo()) {

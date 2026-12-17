@@ -1,0 +1,116 @@
+import { TestBed } from '@angular/core/testing';
+import { provideAvaNegar } from '../../core/di/providers';
+import { I18N_PREFS, I18n } from '../../core/i18n/i18n';
+import { APP_PREFS, AppSettings } from '../../core/settings/app-settings';
+import { memoryStore } from '../../infrastructure/platform/key-value-store';
+import { KEYBOARD_PREFS } from '../keyboard/keyboard-settings';
+import { TranscriberPage } from '../transcriber/transcriber.page';
+import { TranscriberStore } from '../transcriber/transcriber.store';
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe('AppSettings', () => {
+  it('remembers the text settings on the device', async () => {
+    const prefs = memoryStore({ 'text.suggestions': 'false' });
+    TestBed.configureTestingModule({ providers: [{ provide: APP_PREFS, useValue: prefs }] });
+    const settings = TestBed.inject(AppSettings);
+    await settings.ready;
+    expect([settings.negar(), settings.suggestions()]).toEqual([true, false]);
+    settings.setNegar(false);
+    expect(await prefs.get('text.negar')).toBe('false');
+  });
+});
+
+describe('settings dialog', () => {
+  async function setup(prefs = memoryStore({})) {
+    TestBed.configureTestingModule({
+      imports: [TranscriberPage],
+      providers: [
+        provideAvaNegar({ asr: 'mock' }),
+        { provide: I18N_PREFS, useValue: memoryStore({ 'app.language': 'en' }) },
+        { provide: KEYBOARD_PREFS, useValue: memoryStore({}) },
+        { provide: APP_PREFS, useValue: prefs },
+      ],
+    });
+    await TestBed.inject(I18n).ready;
+    const fixture = TestBed.createComponent(TranscriberPage);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const open = async () => {
+      root.querySelector<HTMLButtonElement>('button[aria-label="Settings"]')!.click();
+      await fixture.whenStable();
+      return root.querySelector('app-settings-dialog') as HTMLElement;
+    };
+    const store = fixture.componentRef.injector.get(TranscriberStore);
+    return { fixture, root, open, store };
+  }
+
+  const checkbox = (dialog: HTMLElement, label: string) =>
+    Array.from(dialog.querySelectorAll('label'))
+      .find((l) => l.textContent?.includes(label))!
+      .querySelector('input') as HTMLInputElement;
+
+  it('groups all settings and names the active model', async () => {
+    const { open } = await setup();
+    const dialog = await open();
+    expect(dialog.querySelector('dialog')!.getAttribute('aria-labelledby')).toBe('settings-title');
+    const legends = Array.from(dialog.querySelectorAll('legend')).map((l) => l.textContent?.trim());
+    expect(legends).toEqual(['Text', 'Input', 'Speech model', 'App']);
+    expect(dialog.querySelector('select#settings-language')).not.toBeNull();
+    expect(dialog.textContent).toMatch(/Manage models/);
+  });
+
+  it('turns Negar and the word suggestions off, and keeps the choice', async () => {
+    const prefs = memoryStore({});
+    const { fixture, root, open, store } = await setup(prefs);
+    await store['append']('سد تومان');
+    await wait(400);
+    await fixture.whenStable();
+    expect(root.querySelector('.mark-uncertain')).not.toBeNull();
+
+    const dialog = await open();
+    const suggestions = checkbox(dialog, 'Word suggestions');
+    suggestions.click();
+    await wait(400);
+    await fixture.whenStable();
+    expect(root.querySelector('.mark-uncertain')).toBeNull();
+    expect(await prefs.get('text.suggestions')).toBe('false');
+
+    checkbox(dialog, 'Clean up with Negar').click();
+    await fixture.whenStable();
+    expect(store.negarEnabled()).toBe(false);
+    expect(suggestions.disabled).toBe(true);
+    // The quick switch under the editor shows the same setting.
+    const quick = Array.from(root.querySelectorAll('label'))
+      .find((l) => l.textContent?.includes('Auto-edit with Negar'))!
+      .querySelector('input') as HTMLInputElement;
+    expect(quick.checked).toBe(false);
+    expect(await prefs.get('text.negar')).toBe('false');
+  });
+
+  it('with suggestions off, new text is cleaned but not corrected', async () => {
+    const { store } = await setup(memoryStore({ 'text.suggestions': 'false' }));
+    await TestBed.inject(AppSettings).ready;
+    await store['append']('این موزوع');
+    expect(store.text()).toBe('این موزوع');
+  });
+
+  it('opens the model management and the About page from the dialog', async () => {
+    const { fixture, root, open } = await setup();
+    let dialog = await open();
+    Array.from(dialog.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes('Manage models'))!
+      .click();
+    await fixture.whenStable();
+    expect(root.querySelector('app-settings-dialog')).toBeNull();
+    expect(root.querySelector('app-model-settings')).not.toBeNull();
+
+    dialog = await open();
+    Array.from(dialog.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes('About AVA Negar'))!
+      .click();
+    await fixture.whenStable();
+    expect(root.querySelector('app-settings-dialog')).toBeNull();
+    expect(root.querySelector('app-info-panel')).not.toBeNull();
+  });
+});
