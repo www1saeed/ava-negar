@@ -143,6 +143,7 @@ export const EN: Messages = {
     language: 'Interface language',
     about: 'About AVA Negar',
     saved: 'Changes apply at once and are kept on this device.',
+    notSaved: 'Your choices could not be stored on this device; they apply until the app closes.',
   },
   info: {
     title: 'About AVA Negar',

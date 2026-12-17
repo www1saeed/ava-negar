@@ -146,6 +146,8 @@ export const DE: Messages = {
     language: 'Sprache der Oberfläche',
     about: 'Über AVA Negar',
     saved: 'Änderungen gelten sofort und bleiben auf diesem Gerät gespeichert.',
+    notSaved:
+      'Die Auswahl ließ sich auf diesem Gerät nicht speichern; sie gilt, bis die App geschlossen wird.',
   },
   info: {
     title: 'Über AVA Negar',

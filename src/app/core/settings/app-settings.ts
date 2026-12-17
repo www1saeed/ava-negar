@@ -26,25 +26,42 @@ export class AppSettings {
   readonly negar = signal(true);
   /** Word suggestions (needs Negar): likely spellings for new text, marks and variants. */
   readonly suggestions = signal(true);
+  /** A choice could not be stored (storage blocked or full): it applies until the app closes. */
+  readonly saveFailed = signal(false);
+
+  /** Settings changed since start: the stored value read later must not override them. */
+  private readonly changed = new Set<keyof typeof KEYS>();
 
   readonly ready: Promise<void> = this.load();
 
   setNegar(on: boolean): void {
     this.negar.set(on);
-    void this.prefs.set(KEYS.negar, String(on));
+    this.save('negar', on);
   }
 
   setSuggestions(on: boolean): void {
     this.suggestions.set(on);
-    void this.prefs.set(KEYS.suggestions, String(on));
+    this.save('suggestions', on);
+  }
+
+  private save(key: keyof typeof KEYS, on: boolean): void {
+    this.changed.add(key);
+    this.prefs.set(KEYS[key], String(on)).then(
+      () => this.saveFailed.set(false),
+      () => this.saveFailed.set(true),
+    );
   }
 
   private async load(): Promise<void> {
-    const [negar, suggestions] = await Promise.all([
+    const stored = await Promise.all([
       this.prefs.get(KEYS.negar),
       this.prefs.get(KEYS.suggestions),
-    ]);
-    if (negar !== null) this.negar.set(negar === 'true');
-    if (suggestions !== null) this.suggestions.set(suggestions === 'true');
+    ]).catch(() => null);
+    if (!stored) return; // Storage not readable: the defaults stay.
+    const [negar, suggestions] = stored;
+    if (negar !== null && !this.changed.has('negar')) this.negar.set(negar === 'true');
+    if (suggestions !== null && !this.changed.has('suggestions')) {
+      this.suggestions.set(suggestions === 'true');
+    }
   }
 }

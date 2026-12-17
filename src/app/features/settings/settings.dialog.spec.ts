@@ -21,6 +21,35 @@ describe('AppSettings', () => {
   });
 });
 
+describe('AppSettings, edge cases', () => {
+  it('keeps a choice made while the stored value is still loading', async () => {
+    const pending: ((v: string | null) => void)[] = [];
+    const prefs = {
+      get: () => new Promise<string | null>((r) => pending.push(r)),
+      set: async () => undefined,
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: APP_PREFS, useValue: prefs }] });
+    const settings = TestBed.inject(AppSettings);
+    settings.setNegar(false);
+    pending.forEach((release) => release('true'));
+    await settings.ready;
+    expect(settings.negar()).toBe(false);
+  });
+
+  it('says so when a choice cannot be stored, and keeps it for now', async () => {
+    const prefs = {
+      get: async () => null,
+      set: () => Promise.reject(new Error('blocked')),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: APP_PREFS, useValue: prefs }] });
+    const settings = TestBed.inject(AppSettings);
+    settings.setSuggestions(false);
+    await new Promise((r) => setTimeout(r));
+    expect(settings.saveFailed()).toBe(true);
+    expect(settings.suggestions()).toBe(false);
+  });
+});
+
 describe('settings dialog', () => {
   async function setup(prefs = memoryStore({})) {
     TestBed.configureTestingModule({
@@ -58,6 +87,11 @@ describe('settings dialog', () => {
     expect(legends).toEqual(['Text', 'Input', 'Speech model', 'App']);
     expect(dialog.querySelector('select#settings-language')).not.toBeNull();
     expect(dialog.textContent).toMatch(/Manage models/);
+    // The title names the switch; the hint only describes it.
+    const negar = checkbox(dialog, 'Clean up with Negar');
+    const label = dialog.querySelector('#' + negar.getAttribute('aria-labelledby'))!;
+    expect(label.textContent?.trim()).toBe('Clean up with Negar');
+    expect(negar.getAttribute('aria-describedby')).toBe('negar-hint');
   });
 
   it('turns Negar and the word suggestions off, and keeps the choice', async () => {

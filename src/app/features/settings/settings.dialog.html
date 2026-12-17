@@ -12,7 +12,13 @@
         {{ t().prefs.close }}
       </button>
     </header>
-    <p class="text-sm text-slate-500">{{ t().prefs.saved }}</p>
+    @if (settings.saveFailed()) {
+      <p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900" role="status">
+        {{ t().prefs.notSaved }}
+      </p>
+    } @else {
+      <p class="text-sm text-slate-500">{{ t().prefs.saved }}</p>
+    }
 
     <fieldset class="settings-group">
       <legend class="settings-legend">{{ t().prefs.text }}</legend>
@@ -20,12 +26,13 @@
         <input
           type="checkbox"
           class="settings-check"
+          aria-labelledby="negar-label"
           aria-describedby="negar-hint"
           [checked]="settings.negar()"
           (change)="setNegar($any($event.target).checked)"
         />
         <span>
-          <span class="block font-medium">{{ t().prefs.negar }}</span>
+          <span id="negar-label" class="block font-medium">{{ t().prefs.negar }}</span>
           <span id="negar-hint" class="block text-sm text-slate-500">{{
             t().prefs.negarHint
           }}</span>
@@ -35,13 +42,14 @@
         <input
           type="checkbox"
           class="settings-check"
+          aria-labelledby="suggestions-label"
           aria-describedby="suggestions-hint"
           [disabled]="!settings.negar()"
           [checked]="settings.suggestions()"
           (change)="settings.setSuggestions($any($event.target).checked)"
         />
         <span>
-          <span class="block font-medium">{{ t().prefs.suggestions }}</span>
+          <span id="suggestions-label" class="block font-medium">{{ t().prefs.suggestions }}</span>
           <span id="suggestions-hint" class="block text-sm text-slate-500">{{
             t().prefs.suggestionsHint
           }}</span>
