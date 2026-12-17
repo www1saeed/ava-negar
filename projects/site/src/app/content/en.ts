@@ -345,7 +345,8 @@ export const EN: SiteContent = {
     },
   },
   download: {
-    apk: 'Latest APK on GitHub',
+    apk: 'Download the Android APK',
+    apkRelease: 'All files and checksums on GitHub',
     apkPending: 'The Android APK comes with the first release. Until then, use the web app.',
     web: 'Open the web app',
     stores: 'Store links will appear here once the app is published.',
@@ -356,6 +357,17 @@ export const EN: SiteContent = {
       'Make sure the device runs iOS / iPadOS 26 or newer, then open ⁦ava.1irani.com/app/⁩ in Safari.',
       'Tap the Share button and choose “Add to Home Screen”.',
       'Start AVA Negar from the home screen and download a speech model once; after that it dictates without the internet.',
+    ],
+    androidTitle: 'Android: install the APK',
+    androidLead:
+      'The app is not on Google Play yet: you install the signed APK (about 100 MB, Android 8 or newer) directly from here.',
+    androidSteps: [
+      'Tap “Download the Android APK” above and wait until the download is complete.',
+      'Open the downloaded file ava-negar.apk from the notification or from the Downloads folder.',
+      'If Android asks, allow your browser or file manager to install apps (“Install unknown apps”) and go back.',
+      'If Play Protect warns that it does not know the app, choose “More details” and then “Install anyway”.',
+      'Open AVA Negar and download a speech model once (Shenava Rizeh, 38 MB, is the smallest); after that it dictates without the internet.',
+      'Updates: the app tells you when a new version is out. Install the new APK the same way over the old one; your settings and models stay.',
     ],
   },
   footer: {

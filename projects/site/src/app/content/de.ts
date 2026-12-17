@@ -345,7 +345,8 @@ export const DE: SiteContent = {
     },
   },
   download: {
-    apk: 'Neueste APK auf GitHub',
+    apk: 'Android-APK herunterladen',
+    apkRelease: 'Alle Dateien und Prüfsummen auf GitHub',
     apkPending: 'Die Android-APK kommt mit dem ersten Release. Bis dahin die Web-App nutzen.',
     web: 'Web-App öffnen',
     stores: 'Store-Links erscheinen hier, sobald die App veröffentlicht ist.',
@@ -356,6 +357,17 @@ export const DE: SiteContent = {
       'Sicherstellen, dass iOS / iPadOS 26 oder neuer installiert ist, dann ⁦ava.1irani.com/app/⁩ in Safari öffnen.',
       'Auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen.',
       'AVA Negar vom Home-Bildschirm starten und einmal ein Sprachmodell laden; danach diktiert es ohne Internet.',
+    ],
+    androidTitle: 'Android: die APK installieren',
+    androidLead:
+      'Die App ist noch nicht bei Google Play: Du installierst die signierte APK (etwa 100 MB, ab Android 8) direkt von hier.',
+    androidSteps: [
+      'Oben auf „Android-APK herunterladen“ tippen und warten, bis der Download fertig ist.',
+      'Die geladene Datei ava-negar.apk über die Benachrichtigung oder im Ordner „Downloads“ öffnen.',
+      'Wenn Android fragt: dem Browser oder Dateimanager erlauben, Apps zu installieren („Unbekannte Apps installieren“), und zurückgehen.',
+      'Warnt Play Protect, dass es die App nicht kennt: „Weitere Details“ und dann „Trotzdem installieren“ wählen.',
+      'AVA Negar öffnen und einmal ein Sprachmodell laden (Shenava Rizeh mit 38 MB ist das kleinste); danach diktiert es ohne Internet.',
+      'Updates: Die App sagt dir, wenn es eine neue Version gibt. Die neue APK genauso über die alte installieren; Einstellungen und Modelle bleiben.',
     ],
   },
   footer: {

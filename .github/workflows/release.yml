@@ -92,6 +92,9 @@ jobs:
           git archive --format=zip -o "out/ava-negar-source-$APP_VERSION_NAME.zip" HEAD
           zip -q "out/ava-negar-source-$APP_VERSION_NAME.zip" package.json
           cp android/app/build/outputs/apk/release/app-release.apk "out/ava-negar-$APP_VERSION_NAME.apk"
+          # The same file under a fixed name, so the website can link straight to the newest APK
+          # (releases/latest/download/ava-negar.apk). Stable releases only: "latest" skips pre-releases.
+          if [[ -z "$PRERELEASE" ]]; then cp "out/ava-negar-$APP_VERSION_NAME.apk" out/ava-negar.apk; fi
           cp android/app/build/outputs/bundle/release/app-release.aab "out/ava-negar-$APP_VERSION_NAME.aab"
           (cd out && sha256sum * > SHA256SUMS.txt)
           rm -f "$RUNNER_TEMP/release.jks"
