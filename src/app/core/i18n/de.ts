@@ -133,6 +133,9 @@ export const DE: Messages = {
     download: 'Herunterladen',
     later: 'Nicht jetzt',
     broken: 'Die gespeicherten App-Dateien sind beschädigt. Neu laden, um sie wieder zu laden.',
+    carryFailed:
+      'Der Text ließ sich für das Neuladen nicht aufbewahren. Kopiere ihn zuerst, dann neu laden.',
+    reloadAnyway: 'Ohne Text neu laden',
   },
   prefs: {
     title: 'Einstellungen',

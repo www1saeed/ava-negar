@@ -131,6 +131,8 @@ export const EN: Messages = {
     download: 'Download',
     later: 'Not now',
     broken: 'The saved app files are damaged. Reload to load them again.',
+    carryFailed: 'Your text could not be kept for the reload. Copy it first, then reload.',
+    reloadAnyway: 'Reload without text',
   },
   prefs: {
     title: 'Settings',

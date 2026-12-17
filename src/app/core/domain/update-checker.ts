@@ -18,6 +18,8 @@ export interface UpdateChecker {
   check(): Promise<AvailableUpdate | null>;
   /** For `reload` updates: switch to the new version before reloading. */
   activate?(): Promise<void>;
+  /** Called when a new version got ready on its own (the web app's service worker checks too). */
+  onReady?(callback: (update: AvailableUpdate) => void): void;
   /** Called when the cached web app is broken and only a reload helps. */
   onBroken?(callback: () => void): void;
 }

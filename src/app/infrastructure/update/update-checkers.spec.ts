@@ -17,13 +17,19 @@ function release(body: object, ok = true) {
 
 describe('version numbers', () => {
   it('compares release tags with the app version', () => {
-    expect(parseVersion('v1.2.3')).toEqual([1, 2, 3]);
+    expect(parseVersion('v1.2.3')).toEqual({ numbers: [1, 2, 3], pre: false });
+    expect(parseVersion('0.2.0-rc.1')).toEqual({ numbers: [0, 2, 0], pre: true });
     expect(parseVersion('1.2')).toBeNull();
     expect(isNewer('v0.2.0', '0.1.9')).toBe(true);
     expect(isNewer('v0.10.0', '0.9.0')).toBe(true);
     expect(isNewer('v0.1.0', '0.1.0')).toBe(false);
     expect(isNewer('v0.1.0', '0.2.0')).toBe(false);
     expect(isNewer('nightly', '0.1.0')).toBe(false);
+    // An installed pre-release sees its stable release and later ones, never other pre-releases.
+    expect(isNewer('v0.2.0', '0.2.0-rc.1')).toBe(true);
+    expect(isNewer('v0.3.0', '0.2.0-rc.1')).toBe(true);
+    expect(isNewer('v0.1.9', '0.2.0-rc.1')).toBe(false);
+    expect(isNewer('v0.2.0-rc.2', '0.2.0-rc.1')).toBe(false);
   });
 });
 
@@ -94,8 +100,10 @@ describe('GithubReleaseChecker', () => {
 describe('PwaUpdateChecker', () => {
   function sw(found: boolean | Error, enabled = true) {
     const unrecoverable = new Subject<unknown>();
+    const versionUpdates = new Subject<{ type: string }>();
     return {
       unrecoverable,
+      versionUpdates,
       update: {
         isEnabled: enabled,
         checkForUpdate: vi.fn(async () => {
@@ -104,6 +112,7 @@ describe('PwaUpdateChecker', () => {
         }),
         activateUpdate: vi.fn(async () => true),
         unrecoverable,
+        versionUpdates,
       } as unknown as SwUpdate,
     };
   }
@@ -121,6 +130,16 @@ describe('PwaUpdateChecker', () => {
     expect(await new PwaUpdateChecker(sw(true, false).update).check()).toBeNull();
     expect(await new PwaUpdateChecker(sw(false).update).check()).toBeNull();
     expect(await new PwaUpdateChecker(sw(new Error('offline')).update).check()).toBeNull();
+  });
+
+  it('reports a version the service worker made ready on its own', () => {
+    const { update, versionUpdates } = sw(false);
+    const ready = vi.fn();
+    new PwaUpdateChecker(update).onReady(ready);
+    versionUpdates.next({ type: 'VERSION_DETECTED' });
+    expect(ready).not.toHaveBeenCalled();
+    versionUpdates.next({ type: 'VERSION_READY' });
+    expect(ready).toHaveBeenCalledWith({ action: 'reload' });
   });
 
   it('reports a broken cache', () => {

@@ -135,14 +135,26 @@ export class TranscriberPage implements OnInit {
     this.reload();
   }
 
-  protected reload(): void {
-    try {
-      sessionStorage.setItem(
-        CARRY_OVER,
-        JSON.stringify({ text: this.store.text(), raw: this.store.rawText() }),
-      );
-    } catch {
-      // Storage blocked: the reload still brings the new version, without the text.
+  /** The text could not be stored for the reload: the user copies it or reloads without it. */
+  protected readonly carryFailed = signal(false);
+
+  /**
+   * Reloads into the new version, with the editor text. Never while recording or converting (the
+   * buttons are disabled then). If the text cannot be stored, the page stays and says so, unless
+   * the user confirmed to reload without it.
+   */
+  protected reload(withoutText = false): void {
+    if (this.busy()) return;
+    if (!withoutText && this.store.hasText()) {
+      try {
+        sessionStorage.setItem(
+          CARRY_OVER,
+          JSON.stringify({ text: this.store.text(), raw: this.store.rawText() }),
+        );
+      } catch {
+        this.carryFailed.set(true);
+        return;
+      }
     }
     void this.updates.activate().finally(() => location.reload());
   }

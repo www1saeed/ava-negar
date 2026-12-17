@@ -15,18 +15,30 @@ interface Release {
   readonly assets?: readonly { readonly name?: string; readonly browser_download_url?: string }[];
 }
 
-/** "v1.2.3" or "1.2.3" → [1, 2, 3]; null if it is no version number. */
-export function parseVersion(tag: string): number[] | null {
-  const m = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(tag.trim());
-  return m ? m.slice(1).map(Number) : null;
+interface Version {
+  readonly numbers: readonly number[];
+  /** A pre-release such as 0.2.0-rc.1. */
+  readonly pre: boolean;
 }
 
+/** "v1.2.3", "1.2.3" or "1.2.3-rc.1"; null if it is no version number. */
+export function parseVersion(tag: string): Version | null {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$/.exec(tag.trim());
+  return m ? { numbers: m.slice(1, 4).map(Number), pre: !!m[4] } : null;
+}
+
+/**
+ * Whether a stable release is newer than the installed version. An installed pre-release
+ * (0.2.0-rc.1) counts below its stable version (0.2.0); pre-release candidates are never offered.
+ */
 export function isNewer(candidate: string, current: string): boolean {
   const a = parseVersion(candidate);
   const b = parseVersion(current);
-  if (!a || !b) return false;
-  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
-  return false;
+  if (!a || !b || a.pre) return false;
+  for (let i = 0; i < 3; i++) {
+    if (a.numbers[i] !== b.numbers[i]) return a.numbers[i] > b.numbers[i];
+  }
+  return b.pre;
 }
 
 /**

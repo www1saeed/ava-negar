@@ -42,6 +42,35 @@ describe('UpdateStore', () => {
     expect(store.available()).toBeNull();
   });
 
+  it('joins a check that is still running and keeps a dismissal for the session', async () => {
+    let answer!: (u: AvailableUpdate | null) => void;
+    const checker = {
+      check: vi.fn(() => new Promise<AvailableUpdate | null>((r) => (answer = r))),
+    };
+    setup(checker);
+    const store = TestBed.inject(UpdateStore);
+    const first = store.start();
+    await TestBed.inject(AppSettings).ready;
+    await new Promise((r) => setTimeout(r));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((r) => setTimeout(r));
+    expect(checker.check).toHaveBeenCalledTimes(1);
+    store.dismiss();
+    answer(update);
+    await first;
+    expect(store.available()).toBeNull();
+  });
+
+  it('shows a version that got ready on its own', async () => {
+    let ready!: (u: AvailableUpdate) => void;
+    const checker = { ...fakeChecker(null), onReady: (cb: typeof ready) => (ready = cb) };
+    setup(checker);
+    const store = TestBed.inject(UpdateStore);
+    await store.start();
+    ready({ action: 'reload' });
+    expect(store.available()).toEqual({ action: 'reload' });
+  });
+
   it('does not look with the setting off', async () => {
     const checker = fakeChecker();
     setup(checker, memoryStore({ 'app.updates': 'false' }));
@@ -99,6 +128,37 @@ describe('update notice', () => {
   it('shows nothing when there is no new version', async () => {
     const { root } = await render(fakeChecker(null));
     expect(root.querySelector('[role="status"]')?.textContent).not.toContain('available');
+  });
+
+  it('does not reload while recording', async () => {
+    const reload = { ...fakeChecker({ action: 'reload' }) };
+    const { fixture, root } = await render(reload);
+    const store = fixture.componentRef.injector.get(TranscriberStore);
+    store.recordingStatus.set('recording');
+    await fixture.whenStable();
+    const button = Array.from(root.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Reload',
+    )!;
+    expect(button.disabled).toBe(true);
+  });
+
+  it('keeps the page when the text cannot be stored for the reload', async () => {
+    const reload = { ...fakeChecker({ action: 'reload' }) };
+    const { fixture, root } = await render(reload);
+    const store = fixture.componentRef.injector.get(TranscriberStore);
+    store.load('متن', 'متن');
+    await fixture.whenStable();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('quota', 'QuotaExceededError');
+    });
+    Array.from(root.querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === 'Reload')!
+      .click();
+    await fixture.whenStable();
+    expect(reload.activate).not.toHaveBeenCalled();
+    expect(root.textContent).toContain('could not be kept');
+    expect(root.textContent).toContain('Reload without text');
+    vi.restoreAllMocks();
   });
 
   it('carries the editor text over a reload into the new version', async () => {

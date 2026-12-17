@@ -22,6 +22,13 @@ export class PwaUpdateChecker implements UpdateChecker {
     if (this.sw?.isEnabled) await this.sw.activateUpdate();
   }
 
+  onReady(callback: (update: AvailableUpdate) => void): void {
+    if (!this.sw?.isEnabled) return;
+    this.sw.versionUpdates.subscribe((event) => {
+      if (event.type === 'VERSION_READY') callback({ action: 'reload' });
+    });
+  }
+
   onBroken(callback: () => void): void {
     if (this.sw?.isEnabled) this.sw.unrecoverable.subscribe(() => callback());
   }

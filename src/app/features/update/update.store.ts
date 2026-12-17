@@ -16,6 +16,9 @@ export class UpdateStore {
   private readonly settings = inject(AppSettings);
   private readonly document = inject(DOCUMENT);
   private started = false;
+  /** Put off for this session: a late answer does not bring it back. */
+  private dismissed = false;
+  private running: Promise<void> | null = null;
 
   readonly available = signal<AvailableUpdate | null>(null);
   /** The cached web app is broken: only a reload helps. */
@@ -25,6 +28,7 @@ export class UpdateStore {
     if (this.started) return;
     this.started = true;
     this.checker.onBroken?.(() => this.broken.set(true));
+    this.checker.onReady?.((update) => this.offer(update));
     this.document.addEventListener('visibilitychange', () => {
       if (this.document.visibilityState === 'visible') void this.check();
     });
@@ -33,6 +37,7 @@ export class UpdateStore {
 
   /** Not now: the notice goes away until the next start. */
   dismiss(): void {
+    this.dismissed = true;
     this.available.set(null);
   }
 
@@ -41,10 +46,20 @@ export class UpdateStore {
     await this.checker.activate?.();
   }
 
-  private async check(): Promise<void> {
+  /** One check at a time: a check while another runs joins it. */
+  private check(): Promise<void> {
+    this.running ??= this.run().finally(() => (this.running = null));
+    return this.running;
+  }
+
+  private async run(): Promise<void> {
     await this.settings.ready;
-    if (!this.settings.updates() || this.available()) return;
+    if (!this.settings.updates() || this.available() || this.dismissed) return;
     const update = await this.checker.check();
-    if (update && this.settings.updates()) this.available.set(update);
+    if (update) this.offer(update);
+  }
+
+  private offer(update: AvailableUpdate): void {
+    if (this.settings.updates() && !this.dismissed) this.available.set(update);
   }
 }
