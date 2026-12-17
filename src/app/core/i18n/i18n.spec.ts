@@ -105,3 +105,13 @@ describe('I18n', () => {
     expect(i18n.errorText('boom')).toBe('boom');
   });
 });
+
+describe('file names in messages', () => {
+  it('are wrapped in Unicode isolates, so mixed directions keep their order', () => {
+    for (const lang of APP_LANGUAGES) {
+      expect(MESSAGES[lang].editor.transcribingFile('یادداشت-۱۲.m4a')).toContain(
+        '⁨یادداشت-۱۲.m4a⁩',
+      );
+    }
+  });
+});

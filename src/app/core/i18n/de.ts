@@ -27,7 +27,7 @@ export const DE: Messages = {
     comparison: 'Vergleich',
     raw: 'Rohausgabe',
     edited: 'Nach Negar',
-    transcribingFile: (name: string) => `„${name}“ wird auf dem Gerät umgewandelt…`,
+    transcribingFile: (name: string) => `„\u2068${name}\u2069“ wird auf dem Gerät umgewandelt…`,
   },
   actions: {
     copy: 'Kopieren',

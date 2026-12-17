@@ -50,6 +50,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - run: npm ci
+      # The app shows package.json's version on its info page: give the web bundle the tag's
+      # version too, so About matches the APK (versionName comes from the same tag).
+      - run: npm pkg set version="$APP_VERSION_NAME"
       - run: npm run lint
       - run: npm test
       - run: npm run build

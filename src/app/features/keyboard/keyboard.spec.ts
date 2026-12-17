@@ -84,6 +84,10 @@ describe('Persian input helpers', () => {
     expect(editor.value).toBe('ژز۱1');
   });
 
+  it('keeps the character bar right to left in every interface language', () => {
+    expect(root.querySelector('app-character-bar [role=toolbar]')?.getAttribute('dir')).toBe('rtl');
+  });
+
   it('inserts punctuation from the character bar and converts digits', () => {
     editor.value = '1403';
     editor.setSelectionRange(4, 4);

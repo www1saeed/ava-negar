@@ -15,6 +15,7 @@ import { transformSelection, typeInto } from './text-editing';
     <div
       class="sticky bottom-[env(safe-area-inset-bottom)] z-10 flex gap-1 overflow-x-auto [scrollbar-width:none] rounded-xl border border-slate-200 bg-white/95 p-1 shadow-md backdrop-blur"
       role="toolbar"
+      dir="rtl"
       [attr.aria-label]="t().keyboard.bar"
     >
       @for (key of keys; track key.char) {

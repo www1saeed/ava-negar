@@ -29,7 +29,8 @@ export const FA = {
     comparison: 'مقایسه',
     raw: 'خروجی خام',
     edited: 'پس از ویرایش نگار',
-    transcribingFile: (name: string) => `در حال تبدیل فایل «${name}» روی دستگاه…`,
+    // \u2068…\u2069 isolate the name, so a name in the other direction keeps its order.
+    transcribingFile: (name: string) => `در حال تبدیل فایل «\u2068${name}\u2069» روی دستگاه…`,
   },
   actions: {
     copy: 'کپی',

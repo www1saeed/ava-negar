@@ -27,7 +27,7 @@ export const EN: Messages = {
     comparison: 'Comparison',
     raw: 'Raw output',
     edited: 'After Negar',
-    transcribingFile: (name: string) => `Converting “${name}” on this device…`,
+    transcribingFile: (name: string) => `Converting “\u2068${name}\u2069” on this device…`,
   },
   actions: {
     copy: 'Copy',
