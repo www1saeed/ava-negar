@@ -231,5 +231,7 @@ export const DE: SiteContent = {
     sisterText: 'Pinglish → Persisch',
     source: 'Quellcode',
     license: 'Keine Werbung, kein Tracking.',
+    madeBy: 'Von',
+    author: 'Saeed Hatami',
   },
 };

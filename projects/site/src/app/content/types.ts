@@ -13,6 +13,7 @@ export const LINKS = {
   releases: 'https://github.com/www1saeed/ava-negar/releases/latest',
   issues: 'https://github.com/www1saeed/ava-negar/issues',
   negar: 'https://negar.1irani.com/',
+  author: 'https://1saeed.com/',
   negarRepo: 'https://github.com/www1saeed/negar',
   sherpa: 'https://github.com/k2-fsa/sherpa-onnx',
 } as const;
@@ -77,5 +78,8 @@ export interface SiteContent {
     readonly sisterText: string;
     readonly source: string;
     readonly license: string;
+    /** Before the author's name, e.g. "Made by"; may be empty. */
+    readonly madeBy: string;
+    readonly author: string;
   };
 }
