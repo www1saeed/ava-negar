@@ -26,6 +26,7 @@
 | زبان           | TypeScript 6 (`strict`)                                                         |
 | رابط کاربری    | Angular 22 (standalone، zoneless، signals، `@if`/`@for`، `inject()`)            |
 | ظاهر           | Tailwind CSS 4، راست‌به‌چپ، قلم وزیرمتن به‌صورت محلی از `@fontsource/vazirmatn` |
+| آیکون‌ها       | طرح‌های Lucide از بستهٔ `lucide`، همراه برنامه (فقط آن‌هایی که به کار می‌روند)   |
 | موبایل         | Capacitor 9 (اول اندروید، iOS آماده‌سازی شده)                                   |
 | بازشناسی گفتار | افزونهٔ اختصاصی `capacitor-offline-asr` با sherpa-onnx 2.0.4                     |
 | آزمون و بررسی  | Vitest (با `ng test`)، ESLint، Prettier                                         |
@@ -50,7 +51,8 @@ src/app/
 │  └─ platform/          copy / share, audio file picker, settings store
 ├─ features/transcriber/ main screen
 ├─ features/suggestions/ word suggestions
-└─ features/settings/    model settings
+├─ features/settings/    model settings
+└─ shared/              icons (Lucide, bundled), tooltip
 plugins/capacitor-offline-asr/   local Capacitor plugin
 ```
 

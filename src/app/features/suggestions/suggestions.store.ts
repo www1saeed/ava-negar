@@ -152,8 +152,14 @@ export class SuggestionsStore {
     this.raw.set([]);
   }
 
-  reset(): void {
+  /**
+   * Forgets everything and returns a function that brings the remembered places back (for an undo
+   * of Clear, together with the text they belong to).
+   */
+  reset(): () => void {
+    const spans = this.spans();
     this.pause();
     this.spans.set([]);
+    return () => this.spans.set(spans);
   }
 }

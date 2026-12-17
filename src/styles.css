@@ -22,6 +22,13 @@
   .btn-secondary {
     @apply min-h-12 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 text-sm shadow-sm active:bg-slate-100 disabled:opacity-40;
   }
+  /* Square icon button; its name is the aria-label, shown as a tooltip. */
+  .btn-icon {
+    @apply inline-grid size-12 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:bg-slate-100 disabled:opacity-40 disabled:hover:bg-white aria-pressed:border-brand-300 aria-pressed:bg-brand-50 aria-pressed:text-brand-800;
+  }
+  .tooltip {
+    @apply pointer-events-none fixed z-50 max-w-60 rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs text-white shadow-lg;
+  }
   .kbd-key {
     @apply inline-flex min-h-11 min-w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg shadow-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand-600 active:bg-brand-50;
   }
@@ -42,4 +49,9 @@
   .diff-removed {
     @apply rounded bg-red-100 px-0.5 text-red-900 line-through;
   }
+}
+
+/* Icons that point a direction turn around in right-to-left text. */
+[dir='rtl'] app-icon[data-mirrored] {
+  transform: scaleX(-1);
 }

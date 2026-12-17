@@ -56,9 +56,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    const info = Array.from(el.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Über',
-    );
+    const info = el.querySelector<HTMLButtonElement>('button[aria-label="Über"]');
     info!.click();
     await fixture.whenStable();
     const dialog = el.querySelector('app-info-panel') as HTMLElement;

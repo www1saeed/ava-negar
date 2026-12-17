@@ -122,6 +122,32 @@ describe('word suggestions in the editor', () => {
     expect(buttons[0].tabIndex).toBe(0);
   });
 
+  it('names every icon button and offers an undo after clearing', async () => {
+    const { fixture, root, editor } = await setup('سد تومان');
+    const unnamed = Array.from(root.querySelectorAll('button.btn-icon')).filter(
+      (b) => !b.getAttribute('aria-label') || b.textContent?.trim(),
+    );
+    expect(unnamed).toEqual([]);
+    root.querySelector<HTMLButtonElement>('button[aria-label="پاک کردن"]')!.click();
+    await fixture.whenStable();
+    expect(editor.value).toBe('');
+    const undo = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('برگرداندن'),
+    )!;
+    undo.click();
+    await fixture.whenStable();
+    expect(editor.value).toBe('سد تومان');
+    // Typing after Clear takes the undo away, so it cannot replace the new text.
+    root.querySelector<HTMLButtonElement>('button[aria-label="پاک کردن"]')!.click();
+    await fixture.whenStable();
+    editor.value = 'سلام';
+    editor.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(
+      Array.from(root.querySelectorAll('button')).some((b) => b.textContent?.includes('برگرداندن')),
+    ).toBe(false);
+  });
+
   it('marks nothing with Negar turned off', async () => {
     const { fixture, root } = await setup('سد تومان');
     fixture.componentRef.injector.get(TranscriberStore).setNegarEnabled(false);

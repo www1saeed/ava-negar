@@ -136,6 +136,19 @@ describe('SuggestionsStore', () => {
     expect(store.words()).toEqual([]);
   });
 
+  it('brings corrections and kept words back with an undo of reset', async () => {
+    const store = setup();
+    const text = await dictate(store, 'موزوع و سد');
+    store.keep(store.at(text, text.length - 1)!);
+    const restore = store.reset();
+    await analyze(store, text);
+    expect(store.at(text, 1)?.corrected ?? false).toBe(false);
+    restore();
+    await analyze(store, text);
+    expect(store.at(text, 1)).toMatchObject({ corrected: true, options: ['موزوع'] });
+    expect(store.at(text, text.length - 1)?.kind).toBeNull();
+  });
+
   it('pauses: nothing is marked; reset forgets everything', async () => {
     const store = setup();
     await analyze(store, 'سد تومان');

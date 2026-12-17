@@ -120,11 +120,25 @@ export class TranscriberStore {
     this.setText(text, true);
   }
 
-  clear(): void {
+  /**
+   * Empties the editor and returns a function that brings the text back, with its corrections and
+   * kept words (for an undo right after). Once new text came in or was typed, the undo does
+   * nothing (returns false), so it never overwrites it.
+   */
+  clear(): () => boolean {
+    const raw = this.rawText();
+    const text = this.text();
     this.rawText.set('');
     this.text.set('');
     this.error.set(null);
-    this.suggestions?.reset();
+    const restoreSuggestions = this.suggestions?.reset();
+    return () => {
+      if (this.rawText() || this.text()) return false;
+      this.rawText.set(raw);
+      this.text.set(text);
+      restoreSuggestions?.();
+      return true;
+    };
   }
 
   private async start(): Promise<void> {
