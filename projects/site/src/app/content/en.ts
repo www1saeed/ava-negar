@@ -77,7 +77,7 @@ export const EN: SiteContent = {
       },
       {
         title: 'Browser add-on',
-        text: 'For Chrome, Edge and Firefox: dictate Persian into any text field on any website, with a microphone button or Alt+Shift+A.',
+        text: 'For Chrome, Edge and Firefox: dictate Persian into the text fields of ordinary websites, with a microphone button or Alt+Shift+A.',
       },
     ],
     faqTitle: 'Frequently asked questions',
@@ -92,7 +92,7 @@ export const EN: SiteContent = {
       },
       {
         q: 'Can I use it on an iPhone or iPad?',
-        a: 'Yes, as a web app: open it in Safari, tap Share and then “Add to Home Screen”. It then starts like an app and dictates offline.',
+        a: 'Yes, as a web app on iOS / iPadOS 26 or newer: open it in Safari, tap Share and then “Add to Home Screen”. It then starts like an app and dictates offline. Older versions cannot store a speech model.',
       },
       {
         q: 'How accurate is the Persian recognition?',
@@ -108,7 +108,7 @@ export const EN: SiteContent = {
       },
       {
         q: 'What happens to my voice?',
-        a: 'Nothing leaves your device. There is no upload and no server; the app only loads its own files.',
+        a: 'Your audio and your text never leave the device: there is no upload and no server of ours. The app only goes online when you ask for it, to download a speech model from Hugging Face, and the Android app checks GitHub for updates (can be turned off). These services see your IP address, as with any download.',
       },
     ],
   },
@@ -242,7 +242,7 @@ export const EN: SiteContent = {
         {
           title: 'Browser add-on (Chrome, Edge, Firefox)',
           paragraphs: [
-            'Dictate Persian into any text field on any website: with the microphone button at the field, the shortcut Alt+Shift+A or the toolbar button. Recognition runs on your computer like in the app.',
+            'Dictate Persian into the text fields of ordinary websites (text boxes, text areas and editable fields; not password fields): with the microphone button at the field, the shortcut Alt+Shift+A or the toolbar button. Recognition runs on your computer like in the app.',
             'Store listings will follow; until then the add-on can be built and loaded from the GitHub repository.',
           ],
         },
@@ -283,9 +283,9 @@ export const EN: SiteContent = {
     stores: 'Store links will appear here once the app is published.',
     iosTitle: 'iPhone and iPad: install the web app',
     iosLead:
-      'AVA Negar runs on iPhone and iPad as a web app (PWA) – no App Store needed, and it works offline.',
+      'AVA Negar runs on iPhone and iPad with iOS / iPadOS 26 or newer as a web app (PWA) – no App Store needed, and it works offline.',
     iosSteps: [
-      'Open ava.1irani.com/app/ in Safari.',
+      'Make sure the device runs iOS / iPadOS 26 or newer, then open ⁦ava.1irani.com/app/⁩ in Safari.',
       'Tap the Share button and choose “Add to Home Screen”.',
       'Start AVA Negar from the home screen and download a speech model once; after that it dictates without the internet.',
     ],

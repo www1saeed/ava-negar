@@ -77,7 +77,7 @@ export const DE: SiteContent = {
       },
       {
         title: 'Browser-Add-on',
-        text: 'Für Chrome, Edge und Firefox: Persisch in jedes Textfeld jeder Website diktieren, per Mikrofon-Taste oder Alt+Umschalt+A.',
+        text: 'Für Chrome, Edge und Firefox: Persisch in die Textfelder gewöhnlicher Websites diktieren, per Mikrofon-Taste oder Alt+Umschalt+A.',
       },
     ],
     faqTitle: 'Häufige Fragen',
@@ -92,7 +92,7 @@ export const DE: SiteContent = {
       },
       {
         q: 'Geht es auf iPhone oder iPad?',
-        a: 'Ja, als Web-App: in Safari öffnen, auf „Teilen“ und dann „Zum Home-Bildschirm“ tippen. Danach startet sie wie eine App und diktiert offline.',
+        a: 'Ja, als Web-App ab iOS / iPadOS 26: in Safari öffnen, auf „Teilen“ und dann „Zum Home-Bildschirm“ tippen. Danach startet sie wie eine App und diktiert offline. Ältere Versionen können kein Sprachmodell speichern.',
       },
       {
         q: 'Wie genau ist die persische Erkennung?',
@@ -108,7 +108,7 @@ export const DE: SiteContent = {
       },
       {
         q: 'Was passiert mit meiner Stimme?',
-        a: 'Nichts verlässt dein Gerät. Es gibt keinen Upload und keinen Server; die App lädt nur ihre eigenen Dateien.',
+        a: 'Deine Aufnahmen und dein Text verlassen das Gerät nie: Es gibt keinen Upload und keinen eigenen Server. Online geht die App nur, wenn du es willst, um ein Sprachmodell von Hugging Face zu laden, und die Android-App fragt bei GitHub nach Updates (abschaltbar). Diese Dienste sehen dabei, wie bei jedem Download, deine IP-Adresse.',
       },
     ],
   },
@@ -242,7 +242,7 @@ export const DE: SiteContent = {
         {
           title: 'Browser-Add-on (Chrome, Edge, Firefox)',
           paragraphs: [
-            'Persisch in jedes Textfeld jeder Website diktieren: mit der Mikrofon-Taste am Feld, dem Tastenkürzel Alt+Umschalt+A oder dem Symbol in der Leiste. Die Erkennung läuft wie in der App auf deinem Computer.',
+            'Persisch in die Textfelder gewöhnlicher Websites diktieren (Eingabefelder, Textbereiche und bearbeitbare Felder; keine Passwortfelder): mit der Mikrofon-Taste am Feld, dem Tastenkürzel Alt+Umschalt+A oder dem Symbol in der Leiste. Die Erkennung läuft wie in der App auf deinem Computer.',
             'Einträge in den Add-on-Stores folgen; bis dahin lässt sich das Add-on aus dem GitHub-Repository bauen und laden.',
           ],
         },
@@ -283,9 +283,9 @@ export const DE: SiteContent = {
     stores: 'Store-Links erscheinen hier, sobald die App veröffentlicht ist.',
     iosTitle: 'iPhone und iPad: die Web-App installieren',
     iosLead:
-      'AVA Negar läuft auf iPhone und iPad als Web-App (PWA) – ohne App Store und auch offline.',
+      'AVA Negar läuft auf iPhone und iPad ab iOS / iPadOS 26 als Web-App (PWA) – ohne App Store und auch offline.',
     iosSteps: [
-      'ava.1irani.com/app/ in Safari öffnen.',
+      'Sicherstellen, dass iOS / iPadOS 26 oder neuer installiert ist, dann ⁦ava.1irani.com/app/⁩ in Safari öffnen.',
       'Auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen.',
       'AVA Negar vom Home-Bildschirm starten und einmal ein Sprachmodell laden; danach diktiert es ohne Internet.',
     ],
