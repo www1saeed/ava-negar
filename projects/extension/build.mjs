@@ -8,7 +8,11 @@ import { manifest } from './manifest.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
-const { version } = JSON.parse(await readFile(join(repo, 'package.json'), 'utf8'));
+// Add-on versions are 1–4 dot-separated numbers: a pre-release (0.2.0-rc.1) becomes 0.2.0, so the
+// release workflow attaches add-on packages to stable releases only.
+const version = JSON.parse(await readFile(join(repo, 'package.json'), 'utf8')).version.split(
+  '-',
+)[0];
 const entries = ['background', 'content', 'popup', 'options', 'recorder'];
 
 for (const browser of ['chrome', 'firefox']) {

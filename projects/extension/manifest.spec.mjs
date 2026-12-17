@@ -9,6 +9,9 @@ describe('manifest', () => {
     expect(firefox.background).toEqual({ scripts: ['background.js'] });
     expect(firefox.permissions).toEqual(['storage']);
     expect(firefox.browser_specific_settings.gecko.id).toBe('ava-negar@1irani.com');
+    expect(firefox.browser_specific_settings.gecko.data_collection_permissions).toEqual({
+      required: ['none'],
+    });
   });
 
   it('asks for no host permissions and allows only its own scripts and WebAssembly', () => {

@@ -48,6 +48,9 @@
           >{{ t().footer.source }} ↗</a
         >
         <span class="block text-slate-500">{{ t().footer.license }}</span>
+        <a [routerLink]="prefix() + 'privacy'" class="block text-slate-700 hover:text-brand-700">{{
+          t().footer.privacy
+        }}</a>
         <span class="block text-slate-500"
           >© 2026
           @if (t().footer.madeBy) {

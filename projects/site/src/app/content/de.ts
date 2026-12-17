@@ -9,8 +9,10 @@ export const DE: SiteContent = {
     home: 'Start',
     guide: 'Anleitung',
     how: 'So funktioniert’s',
+    algorithm: 'Algorithmus',
     download: 'Download',
     about: 'Über',
+    privacy: 'Datenschutz',
     openApp: 'App öffnen',
   },
   home: {
@@ -223,6 +225,11 @@ export const DE: SiteContent = {
         },
       ],
     },
+    algorithm: {
+      title: 'Der Algorithmus, anschaulich',
+      lead: 'Jeder Schritt von der Stimme zum Text, mit Live-Demos: wie lange Aufnahmen am Satzende geteilt und wie unsichere Wörter gefunden werden.',
+      sections: [],
+    },
     download: {
       title: 'Download',
       lead: 'AVA Negar auf Android, im Browser, auf iPhone und iPad als Web-App oder als Browser-Add-on nutzen.',
@@ -275,6 +282,67 @@ export const DE: SiteContent = {
         },
       ],
     },
+    privacy: {
+      title: 'Datenschutzerklärung',
+      lead: 'AVA Negar (Android-App, Web-App und Browser-Add-on) erhebt keine personenbezogenen Daten. Deine Stimme und dein Text werden nur auf deinem Gerät verarbeitet. Stand: 17. Dezember 2026.',
+      sections: [
+        {
+          title: 'Kurz gesagt',
+          list: [
+            'Kein Konto, keine Werbung, keine Analyse, kein Tracking, keine Cookies.',
+            'Ton und Text werden auf deinem Gerät verarbeitet und nie an uns oder andere gesendet.',
+            'Es gibt keinen eigenen Server, der Daten empfängt.',
+          ],
+        },
+        {
+          title: 'Mikrofon und Audiodateien',
+          paragraphs: [
+            'Das Mikrofon wird nur während einer Aufnahme genutzt. Der Ton wird auf dem Gerät in Text umgewandelt und verlässt es nie. Im Browser bleibt er im Arbeitsspeicher und wird danach verworfen. Die Android-App schreibt die Aufnahme während der Umwandlung in ihren privaten Cache und löscht sie danach; schlägt die Umwandlung fehl, bleibt sie dort bis zur nächsten Aufnahme oder bis der Cache der App geleert wird. Audiodateien, die du umwandelst, werden auf dem Gerät gelesen und nicht hochgeladen.',
+          ],
+        },
+        {
+          title: 'Text, Einstellungen und gelernte Korrekturen',
+          paragraphs: [
+            'Der erkannte Text bleibt in der App, bis du ihn selbst kopierst oder teilst. Deine Einstellungen, die geladenen Sprachmodelle und die Korrekturen, die die App von dir lernt, liegen nur auf deinem Gerät (im Speicher der App bzw. des Browsers). Du kannst sie jederzeit in den Einstellungen, durch Löschen eines Modells oder durch Deinstallieren der App bzw. des Add-ons entfernen.',
+          ],
+        },
+        {
+          title: 'Netzwerkverbindungen',
+          paragraphs: [
+            'AVA Negar funktioniert ohne Internet. Verbindungen gibt es nur in diesen Fällen, ohne dass Ton oder Text gesendet werden:',
+          ],
+          list: [
+            'Sprachmodelle werden von Hugging Face (huggingface.co) geladen, wenn du ein Modell lädst.',
+            'Die Android-App fragt beim Öffnen bei GitHub (api.github.com) nach einer neuen Version; das lässt sich in den Einstellungen abschalten.',
+            'Diese Website und die Web-App liegen auf GitHub Pages.',
+            'Diese Anbieter erhalten, wie bei jedem Download, deine IP-Adresse und die üblichen technischen Anfragedaten und verarbeiten sie nach ihren eigenen Datenschutzbestimmungen (Hugging Face, GitHub).',
+          ],
+        },
+        {
+          title: 'Browser-Add-on',
+          paragraphs: [
+            'Das Add-on fügt Textfeldern eine Mikrofon-Taste hinzu und setzt den erkannten Text in das Feld ein, in dem du schreibst. Um zu entscheiden, ob vor dem neuen Text ein Leerzeichen nötig ist, liest es den Text dieses Feldes um den Cursor, nur auf deinem Gerät; es speichert oder sendet ihn nicht, ebenso wenig andere Inhalte von Websites. Berechtigungen: „storage“ für deine Einstellungen, „offscreen“ (Chrome/Edge) für die Aufnahme im Hintergrund und ein Inhaltsskript auf Webseiten für die Feld-Taste. Das Add-on erklärt, dass es keine Daten sammelt.',
+          ],
+        },
+        {
+          title: 'Android-Berechtigungen',
+          list: [
+            'RECORD_AUDIO: um deine Stimme für die Erkennung auf dem Gerät aufzunehmen.',
+            'INTERNET: nur für das Laden der Modelle und die oben beschriebene Update-Prüfung.',
+          ],
+        },
+        {
+          title: 'Kinder',
+          paragraphs: ['AVA Negar erhebt von niemandem Daten, auch nicht von Kindern.'],
+        },
+        {
+          title: 'Änderungen und Kontakt',
+          paragraphs: [
+            'Änderungen dieser Erklärung werden auf dieser Seite veröffentlicht. Fragen: ein Issue auf GitHub eröffnen (github.com/www1saeed/ava-negar/issues). Verantwortlich: Saeed Hatami.',
+          ],
+        },
+      ],
+    },
   },
   download: {
     apk: 'Neueste APK auf GitHub',
@@ -291,6 +359,7 @@ export const DE: SiteContent = {
     ],
   },
   footer: {
+    privacy: 'Datenschutzerklärung',
     sister: 'Schwesterprojekt: Negar',
     sisterText: 'Pinglish → Persisch',
     source: 'Quellcode',

@@ -1,0 +1,31 @@
+AVA Negar turns Persian speech into clean Persian text – right on your phone, without the internet. No cloud, no account, no ads: your voice never leaves the device.
+
+<b>100 % on the device</b>
+• Speech recognition runs locally with sherpa-onnx. After a one-time model download it works in flight mode.
+• Persian models (Shenava) with a word error rate of about 10 %, or Whisper small.
+• Import models offline from a folder.
+
+<b>Clean Persian text</b>
+• Negar fixes Arabic ي/ك, half-spaces, digits and punctuation automatically.
+• Compare raw and cleaned text word by word.
+• Colloquial forms (دیگه، نمیتونم) can be kept, offered or converted to written Persian – word by word or the whole text at once, with undo.
+
+<b>Smart word suggestions</b>
+• Words the recognizer was unsure about are marked; tap one to see its variants.
+• Quick review jumps from one uncertain word to the next.
+• AVA Negar learns from the variants you pick and the words you retype – on your device only. Export and import the list.
+
+<b>Recordings and files</b>
+• Dictate with the microphone; further recordings are added on a new line.
+• Convert audio files (WAV, MP3, M4A, OGG, FLAC, also old ADPCM WAV), even hours long: long recordings are split where a sentence ends.
+• Copy or share the text into any app.
+
+<b>Made for Persian</b>
+• Right-to-left interface in Persian, English or German, Vazirmatn font.
+• A slim bar above the keyboard for the half-space, « » ؟ ، ؛ and Persian digits.
+
+<b>Free and open source</b>
+No ads, no tracking, no analytics. Source code: github.com/www1saeed/ava-negar
+Also available as a web app (also on iPhone and iPad) and as a browser add-on: ava.1irani.com
+
+Model licences: Shenava cc-by-nc-4.0 (non-commercial use), Whisper MIT.
