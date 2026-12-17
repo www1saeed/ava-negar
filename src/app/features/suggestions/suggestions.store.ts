@@ -124,7 +124,7 @@ export class SuggestionsStore {
     const edit = textEdit(old, next);
     if (!edit) return;
     if (byUser) this.track(old, edit);
-    this.movePending(edit);
+    this.movePending(edit, next);
     let spans = shiftSpans(this.spans(), edit, next);
     const typed = byUser ? editedWords(edit, next, old) : null;
     if (typed) spans = addQuiet(spans, typed);
@@ -207,8 +207,10 @@ export class SuggestionsStore {
     if (!this.settings.learn()) return;
     const inside = (s: { start: number; end: number }) =>
       s.start <= edit.start && edit.oldEnd <= s.end;
-    if (this.pending && inside(this.pending)) return;
-    this.learnPending();
+    const p = this.pending;
+    if (p && inside(p)) return;
+    // Leaving the word: learn it from the text as it is now (its place follows every edit).
+    if (p) this.learnPending(old.slice(p.start, p.end));
     this.pending = null;
     const correction = this.spans().find((s) => s.kind === 'corrected' && inside(s));
     const word = this.words().find(
@@ -225,11 +227,20 @@ export class SuggestionsStore {
     };
   }
 
-  /** Keeps the place of the word being changed in step with the edit. */
-  private movePending(edit: TextEdit): void {
+  /**
+   * Keeps the place of the word being changed in step with the edit. A space or punctuation typed
+   * right after it finishes the word: it is learned at once, without the separator.
+   */
+  private movePending(edit: TextEdit, next: string): void {
     const p = this.pending;
     if (!p) return;
     const delta = edit.newEnd - edit.oldEnd;
+    const inserted = next.slice(edit.start, edit.newEnd);
+    if (edit.start === p.end && edit.oldEnd === p.end && inserted && !WORD_START.test(inserted)) {
+      this.learnPending(next.slice(p.start, p.end));
+      this.pending = null;
+      return;
+    }
     if (edit.oldEnd <= p.start && edit.start < p.start) {
       this.pending = { ...p, start: p.start + delta, end: p.end + delta };
     } else if (edit.start <= p.end) {
@@ -238,16 +249,17 @@ export class SuggestionsStore {
   }
 
   /** Learns the word being changed, if it is now one other word. Stays for further typing. */
-  private learnPending(): void {
+  private learnPending(word?: string): void {
     const p = this.pending;
     if (!p || !this.settings.learn()) return;
-    const value = this.text.slice(p.start, p.end);
+    const value = word ?? this.text.slice(p.start, p.end);
     if (!value || /\s/.test(value)) return;
     this.learned.learn(p.key, value, p.context);
   }
 }
 
 const WORD = '[\\p{L}\\p{M}\\u200c]+';
+const WORD_START = /^[\p{L}\p{M}\p{N}\u200c]/u;
 const BEFORE = new RegExp(`(${WORD})[ \\t\\u200c]+$`, 'u');
 const AFTER = new RegExp(`^[ \\t\\u200c]+(${WORD})`, 'u');
 

@@ -73,6 +73,54 @@ describe('LearnedCorrections', () => {
   });
 });
 
+describe('LearnedCorrections review fixes', () => {
+  it('writes the merged dictionary when a correction arrives while loading', async () => {
+    const prefs = memoryStore({});
+    const first = setup(prefs).learned;
+    first.learn('موزوع', 'موضوع');
+    await wait(0);
+    TestBed.resetTestingModule();
+    let release!: () => void;
+    const slow = {
+      get: async (k: string) => {
+        await new Promise<void>((r) => (release = r));
+        return prefs.get(k);
+      },
+      set: (k: string, v: string) => prefs.set(k, v),
+    };
+    const second = setup(slow as typeof prefs).learned;
+    second.learn('سد', 'صد', { prev: 'و' });
+    release();
+    await second.ready;
+    await wait(0);
+    const stored = JSON.parse((await prefs.get(STORAGE_KEY))!).entries.map(
+      (e: { key: string }) => e.key,
+    );
+    expect(stored).toEqual(expect.arrayContaining(['موزوع', 'سد']));
+  });
+
+  it('refuses exports of another format or version', () => {
+    const { learned } = setup();
+    const entries = [{ key: 'سد', value: 'صد' }];
+    expect(() =>
+      learned.importJSON(JSON.stringify({ format: 'other', version: 1, entries })),
+    ).toThrow();
+    expect(() =>
+      learned.importJSON(JSON.stringify({ format: 'pinglish-corrections', version: 99, entries })),
+    ).toThrow();
+    expect(learned.size()).toBe(0);
+  });
+
+  it('forgets only the rule that applied, not other rules for the word', () => {
+    const { learned } = setup();
+    learned.importJSON(JSON.stringify({ سد: 'سدّ' }));
+    learned.learn('سد', 'صد', { next: 'تومان' });
+    learned.forget('سد', { prev: 'و', next: 'تومان' });
+    expect(learned.lookup('سد', 'و', 'تومان')).toBe('سدّ');
+    expect(learned.size()).toBe(1);
+  });
+});
+
 describe('learning in the editor', () => {
   it('finds the neighbouring words across spaces only', () => {
     expect(neighbours('و سد تومان', 2, 4)).toEqual({ prev: 'و', next: 'تومان' });
@@ -95,6 +143,20 @@ describe('learning in the editor', () => {
       learned: true,
       originals: expect.arrayContaining(['سد']),
     });
+  });
+
+  it('learns a retyped word when a space follows it before the pause', async () => {
+    const { learned, store } = setup();
+    const before = 'و سد تومان';
+    store.update(before, 0);
+    await wait(20);
+    const steps = ['و  تومان', 'و ص تومان', 'و صد تومان', 'و صد  تومان', 'و صد ب تومان'];
+    let old = before;
+    for (const next of steps) {
+      store.edited(old, next, true);
+      old = next;
+    }
+    expect(learned.lookup('سد', 'و', 'تومان')).toBe('صد');
   });
 
   it('forgets a learned correction when the word is kept as it was', async () => {

@@ -52,6 +52,9 @@ export class LearnedCorrections {
   private readonly prefs = inject(LEARNED_PREFS);
   private readonly entries = signal<ReadonlyMap<string, CorrectionEntry>>(new Map());
   private readonly now = () => Date.now();
+  private loaded = false;
+  /** Changed before the stored entries were read: write all of them once they are merged. */
+  private dirty = false;
   /** A change could not be stored: it applies until the app closes. */
   readonly saveFailed = signal(false);
 
@@ -64,15 +67,19 @@ export class LearnedCorrections {
   readonly ready: Promise<void> = this.load();
 
   /** Synchronous, for the word suggester; reads the signal, so callers re-run on changes. */
-  readonly lookup = (key: string, prev?: string, next?: string): string | undefined => {
+  readonly lookup = (key: string, prev?: string, next?: string): string | undefined =>
+    this.match(key, { prev, next })?.value;
+
+  /** The entry that wins for this word and context. */
+  private match(key: string, { prev, next }: Context): CorrectionEntry | undefined {
     const entries = this.entries();
     return (
-      (prev && next ? entries.get(entryId(key, prev, next))?.value : undefined) ??
-      (prev ? entries.get(entryId(key, prev))?.value : undefined) ??
-      (next ? entries.get(entryId(key, undefined, next))?.value : undefined) ??
-      entries.get(key)?.value
+      (prev && next ? entries.get(entryId(key, prev, next)) : undefined) ??
+      (prev ? entries.get(entryId(key, prev)) : undefined) ??
+      (next ? entries.get(entryId(key, undefined, next)) : undefined) ??
+      entries.get(key)
     );
-  };
+  }
 
   /**
    * Remembers that `key` should read `value` with these neighbours (stored for both, the previous
@@ -97,15 +104,20 @@ export class LearnedCorrections {
     this.commit(next);
   }
 
-  /** Forgets what was learned for `key` in this context (and without context). */
+  /**
+   * Forgets the correction that applies to `key` in this context, with the entries stored by the
+   * same learning step (same key, value and time). Other rules for the word stay.
+   */
   forget(key: string, context: Context = {}): void {
+    const winner = this.match(key, context);
+    if (!winner) return;
     const next = new Map(this.entries());
-    let changed = false;
-    for (const ctx of contexts(context)) {
-      changed = next.delete(entryId(key, ctx.prev, ctx.next)) || changed;
+    for (const [id, e] of next) {
+      if (e.key === key && e.value === winner.value && e.updatedAt === winner.updatedAt) {
+        next.delete(id);
+      }
     }
-    changed = next.delete(key) || changed;
-    if (changed) this.commit(next);
+    this.commit(next);
   }
 
   remove(entry: CorrectionEntry): void {
@@ -135,7 +147,9 @@ export class LearnedCorrections {
     const data: unknown = JSON.parse(json);
     const t = this.now();
     const incoming: CorrectionEntry[] = [];
-    if (isExport(data)) {
+    if (data && typeof data === 'object' && ('entries' in data || 'format' in data)) {
+      // An export: only Negar's format, version 1.
+      if (!isExport(data)) throw new Error('Unsupported format');
       for (const e of data.entries) {
         if (typeof e?.key !== 'string' || typeof e?.value !== 'string') continue;
         if (!e.key || !e.value.trim()) continue;
@@ -173,7 +187,15 @@ export class LearnedCorrections {
 
   private commit(next: Map<string, CorrectionEntry>): void {
     this.entries.set(next);
-    const data = JSON.stringify({ version: 1, entries: [...next.values()] });
+    if (!this.loaded) {
+      this.dirty = true;
+      return;
+    }
+    this.persist();
+  }
+
+  private persist(): void {
+    const data = JSON.stringify({ version: 1, entries: [...this.entries().values()] });
     this.prefs.set(STORAGE_KEY, data).then(
       () => this.saveFailed.set(false),
       () => this.saveFailed.set(true),
@@ -181,6 +203,15 @@ export class LearnedCorrections {
   }
 
   private async load(): Promise<void> {
+    try {
+      await this.read();
+    } finally {
+      this.loaded = true;
+      if (this.dirty) this.persist();
+    }
+  }
+
+  private async read(): Promise<void> {
     try {
       const raw = await this.prefs.get(STORAGE_KEY);
       if (!raw) return;
@@ -199,8 +230,9 @@ export class LearnedCorrections {
   }
 }
 
-function isExport(data: unknown): data is CorrectionsExport {
-  return !!data && typeof data === 'object' && Array.isArray((data as CorrectionsExport).entries);
+function isExport(data: object): data is CorrectionsExport {
+  const e = data as Partial<CorrectionsExport>;
+  return e.format === 'pinglish-corrections' && e.version === 1 && Array.isArray(e.entries);
 }
 
 /** The contexts a correction is stored for: both neighbours, each one alone, or none. */
