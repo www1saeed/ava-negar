@@ -12,6 +12,7 @@ import { ShareService } from '../../infrastructure/platform/share.service';
 import { CharacterBar } from '../keyboard/character-bar';
 import { KeyboardSettings } from '../keyboard/keyboard-settings';
 import { PersianKeyboard } from '../keyboard/persian-keyboard';
+import { FocusWithin } from '../keyboard/focus-within.directive';
 import { PersianTyping } from '../keyboard/persian-typing.directive';
 import { ModelSettingsPanel } from '../settings/model-settings.panel';
 import { ModelSettingsStore } from '../settings/model-settings.store';
@@ -25,7 +26,7 @@ const STATUS_LABEL = {
 
 @Component({
   selector: 'app-transcriber',
-  imports: [ModelSettingsPanel, PersianKeyboard, CharacterBar, PersianTyping],
+  imports: [ModelSettingsPanel, PersianKeyboard, CharacterBar, PersianTyping, FocusWithin],
   templateUrl: './transcriber.page.html',
   providers: [TranscriberStore, ModelSettingsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,9 +39,13 @@ export class TranscriberPage implements OnInit {
   protected readonly showSettings = signal(false);
   protected readonly keyboard = inject(KeyboardSettings);
   protected readonly editorFocused = signal(false);
-  /** The on-screen keyboard is open: the action bar stops floating over it. */
-  protected readonly keyboardOpen = computed(
-    () => this.keyboard.mode() === 'keyboard' && this.keyboard.keyboardVisible(),
+  /**
+   * An input helper needs the room: the desktop keyboard is open, or the user is editing on a touch
+   * device (system keyboard and character bar). The action bar then stops floating and the editor
+   * gets shorter.
+   */
+  protected readonly keyboardOpen = computed(() =>
+    this.keyboard.mode() === 'keyboard' ? this.keyboard.keyboardVisible() : this.editorFocused(),
   );
   protected readonly settings = inject(ModelSettingsStore);
   /** Blocks model changes in the panel: recording, transcription or a main-screen download. */

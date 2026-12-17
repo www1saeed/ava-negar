@@ -24,11 +24,11 @@
   </div>
 
   @for (row of rows(); track $index) {
-    <div class="mb-1 flex justify-center gap-1" [style.padding-inline-start.rem]="$index * 0.75">
+    <div class="mb-1 flex justify-center gap-1" [style.padding-inline-start.%]="$index * 2">
       @for (key of row; track key.code) {
         <button
           type="button"
-          class="kbd-key"
+          class="kbd-key max-w-11 min-w-0 flex-1 basis-0 text-base sm:text-lg"
           [attr.aria-label]="key.name"
           (mousedown)="keepFocus($event)"
           (click)="type(key.char)"

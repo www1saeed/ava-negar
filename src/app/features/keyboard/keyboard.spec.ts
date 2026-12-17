@@ -5,6 +5,7 @@ import { CharacterBar } from './character-bar';
 import { KEYBOARD_PREFS, KeyboardSettings } from './keyboard-settings';
 import { PersianKeyboard } from './persian-keyboard';
 import { ZWNJ } from './persian-layout';
+import { FocusWithin } from './focus-within.directive';
 import { PersianTyping } from './persian-typing.directive';
 
 @Component({
@@ -112,5 +113,41 @@ describe('KeyboardSettings', () => {
     expect(settings.keyboardVisible()).toBe(true);
     settings.setPhysicalPersian(true);
     expect(await prefs.get('keyboard.physicalPersian')).toBe('true');
+  });
+});
+
+@Component({
+  imports: [FocusWithin],
+  template: `
+    <div (appFocusWithin)="focused.set($event)">
+      <textarea></textarea>
+      <button type="button">نیم‌فاصله</button>
+    </div>
+    <input />
+  `,
+})
+class FocusHost {
+  readonly focused = signal(false);
+}
+
+describe('FocusWithin', () => {
+  it('stays focused while the focus moves from the editor into the bar (Tab)', async () => {
+    const fixture = TestBed.createComponent(FocusHost);
+    const root: HTMLElement = fixture.nativeElement;
+    document.body.append(root);
+    await fixture.whenStable();
+    const [editor, key, outside] = ['textarea', 'button', 'input'].map(
+      (s) => root.querySelector(s) as HTMLElement,
+    );
+    const changes: boolean[] = [];
+    const record = () => changes.push(fixture.componentInstance.focused());
+    editor.focus();
+    record();
+    key.focus();
+    record();
+    outside.focus();
+    record();
+    expect(changes).toEqual([true, true, false]);
+    root.remove();
   });
 });
