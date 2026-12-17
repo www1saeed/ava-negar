@@ -189,6 +189,23 @@ models.
 
 Model files (`*.onnx`, `*.bin`, `*.gguf`) do not belong in the repository (`.gitignore`).
 
+## Web app (PWA)
+
+The production build is an installable PWA ([#13](https://github.com/www1saeed/ava-negar/issues/13)):
+[`manifest.webmanifest`](public/manifest.webmanifest) (Persian name, RTL, own icons from
+`public/icons/*.svg`) and the Angular service worker ([`ngsw-config.json`](ngsw-config.json)). The
+service worker caches the app and the Vazirmatn fonts on the first visit, so the app opens without a
+network afterwards; it is only active in production builds in the browser, not in `ng serve` and not
+in the Android app. Speech recognition in the browser is still simulated; the sherpa-onnx WASM
+engine follows.
+
+Test locally (service workers need `localhost` or https):
+
+```powershell
+npm run build
+python -m http.server 4300 --bind 127.0.0.1 --directory dist/ava/browser
+```
+
 ## Offline guarantee
 
 - No outgoing requests at runtime: the font and all assets are bundled.
