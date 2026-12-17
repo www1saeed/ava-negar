@@ -159,6 +159,31 @@ export const EN: Messages = {
       'Once a day the app asks GitHub for the latest release. No data is sent; GitHub sees the IP address.',
     updatesHintWeb: 'The web app asks only its own website for a new version.',
   },
+  learning: {
+    title: 'Learned corrections',
+    learn: 'Learn from my corrections',
+    learnHint:
+      'When you pick a variant or retype a marked word, the same word with the same neighbours is corrected next time. Kept only on this device.',
+    count: (n: number, shown: string) =>
+      n === 0
+        ? 'Nothing learned yet.'
+        : n === 1
+          ? 'One learned correction.'
+          : `${shown} learned corrections.`,
+    show: 'Show list',
+    hide: 'Hide list',
+    after: (w: string) => `after “\u2068${w}\u2069”`,
+    before: (w: string) => `before “\u2068${w}\u2069”`,
+    everywhere: 'everywhere',
+    remove: (key: string, value: string) => `Forget “\u2068${key}\u2069 → \u2068${value}\u2069”`,
+    export: 'Export',
+    import: 'Import',
+    clear: 'Delete all',
+    confirmClear: 'Really delete all?',
+    imported: (shown: string) => `${shown} corrections imported.`,
+    importFailed: 'This file is not a corrections export from AVA Negar or Negar.',
+    shareFormat: 'Same format as Negar, so both apps can share corrections.',
+  },
   info: {
     title: 'About AVA Negar',
     close: 'Close',

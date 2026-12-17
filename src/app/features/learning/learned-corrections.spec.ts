@@ -1,0 +1,125 @@
+import { TestBed } from '@angular/core/testing';
+import { WORD_SUGGESTER } from '../../core/di/tokens';
+import { APP_PREFS } from '../../core/settings/app-settings';
+import { NegarWordSuggesterAdapter } from '../../infrastructure/negar/negar-word-suggester.adapter';
+import { memoryStore } from '../../infrastructure/platform/key-value-store';
+import { neighbours, SuggestionsStore } from '../suggestions/suggestions.store';
+import { LEARNED_PREFS, LearnedCorrections, STORAGE_KEY } from './learned-corrections';
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function setup(prefs = memoryStore({}), app = memoryStore({})) {
+  TestBed.configureTestingModule({
+    providers: [
+      SuggestionsStore,
+      { provide: WORD_SUGGESTER, useValue: new NegarWordSuggesterAdapter() },
+      { provide: LEARNED_PREFS, useValue: prefs },
+      { provide: APP_PREFS, useValue: app },
+    ],
+  });
+  return { learned: TestBed.inject(LearnedCorrections), store: TestBed.inject(SuggestionsStore) };
+}
+
+describe('LearnedCorrections', () => {
+  it('looks up both neighbours, then one, then none, as in Negar', () => {
+    const { learned } = setup();
+    learned.learn('سد', 'صد', { prev: 'و', next: 'تومان' });
+    learned.learn('سد', 'سد بزرگ'.split(' ')[0], {});
+    expect(learned.lookup('سد', 'و', 'تومان')).toBe('صد');
+    expect(learned.lookup('سد', 'و', 'بزرگ')).toBe('صد');
+    expect(learned.lookup('سد', 'این', 'تومان')).toBe('صد');
+    expect(learned.lookup('سد', 'این', 'بزرگ')).toBeUndefined();
+  });
+
+  it('forgets when the word itself is learned back, and on request', () => {
+    const { learned } = setup();
+    learned.learn('موزوع', 'موضوع', { prev: 'این' });
+    expect(learned.size()).toBe(1);
+    learned.learn('موزوع', 'موزوع', { prev: 'این' });
+    expect(learned.size()).toBe(0);
+    learned.learn('موزوع', 'موضوع');
+    learned.remove(learned.list()[0]);
+    expect(learned.size()).toBe(0);
+  });
+
+  it('stores on the device and loads again', async () => {
+    const prefs = memoryStore({});
+    setup(prefs).learned.learn('موزوع', 'موضوع', { prev: 'این' });
+    await wait(0);
+    expect(JSON.parse((await prefs.get(STORAGE_KEY))!).entries[0]).toMatchObject({
+      key: 'موزوع',
+      prev: 'این',
+      value: 'موضوع',
+    });
+    TestBed.resetTestingModule();
+    const again = setup(prefs).learned;
+    await again.ready;
+    expect(again.lookup('موزوع', 'این')).toBe('موضوع');
+  });
+
+  it('exports and imports in Negar’s format, newer entries winning', () => {
+    const { learned } = setup();
+    learned.learn('موزوع', 'موضوع', { prev: 'این' });
+    const json = JSON.parse(learned.exportJSON());
+    expect(json).toMatchObject({ format: 'pinglish-corrections', version: 1 });
+    learned.clear();
+    expect(learned.importJSON(JSON.stringify(json))).toBe(1);
+    expect(learned.lookup('موزوع', 'این')).toBe('موضوع');
+    // A Negar export and a plain object are fine too; anything else is refused.
+    expect(learned.importJSON(JSON.stringify({ salam: 'سلام' }))).toBe(1);
+    const old = { ...json.entries[0], value: 'قدیمی', updatedAt: 1 };
+    expect(learned.importJSON(JSON.stringify({ ...json, entries: [old] }))).toBe(0);
+    expect(() => learned.importJSON('[1, 2]')).toThrow();
+  });
+});
+
+describe('learning in the editor', () => {
+  it('finds the neighbouring words across spaces only', () => {
+    expect(neighbours('و سد تومان', 2, 4)).toEqual({ prev: 'و', next: 'تومان' });
+    expect(neighbours('داد. سد', 5, 7)).toEqual({});
+  });
+
+  it('learns a picked variant after a pause and applies it to the next dictation', async () => {
+    const { learned, store } = setup();
+    const before = 'و سد تومان';
+    store.update(before, 0);
+    await wait(20);
+    const after = 'و صد تومان';
+    store.edited(before, after, true);
+    store.update(after, 0);
+    await wait(20);
+    expect(learned.lookup('سد', 'و', 'تومان')).toBe('صد');
+    const next = await store.correct('و سد تومان');
+    expect(next.text).toBe('و صد تومان');
+    expect(next.spans[0]).toMatchObject({
+      learned: true,
+      originals: expect.arrayContaining(['سد']),
+    });
+  });
+
+  it('forgets a learned correction when the word is kept as it was', async () => {
+    const { learned, store } = setup();
+    learned.learn('سد', 'صد', { prev: 'و', next: 'تومان' });
+    const correction = await store.correct('و سد تومان');
+    store.edited('', correction.text, false);
+    store.place(correction, 0);
+    store.update(correction.text, 0);
+    await wait(20);
+    const word = store.at(correction.text, 3)!;
+    expect(word.reasons).toEqual(['learned']);
+    store.keep(word);
+    expect(learned.lookup('سد', 'و', 'تومان')).toBeUndefined();
+  });
+
+  it('learns nothing with learning turned off', async () => {
+    const { learned, store } = setup(memoryStore({}), memoryStore({ 'text.learn': 'false' }));
+    await wait(0);
+    const before = 'و سد تومان';
+    store.update(before, 0);
+    await wait(20);
+    store.edited(before, 'و صد تومان', true);
+    store.update('و صد تومان', 0);
+    await wait(20);
+    expect(learned.size()).toBe(0);
+  });
+});

@@ -13,6 +13,7 @@ const KEYS = {
   negar: 'text.negar',
   suggestions: 'text.suggestions',
   updates: 'app.updates',
+  learn: 'text.learn',
 } as const;
 
 /**
@@ -27,6 +28,8 @@ export class AppSettings {
   readonly negar = signal(true);
   /** Word suggestions (needs Negar): likely spellings for new text, marks and variants. */
   readonly suggestions = signal(true);
+  /** Learn from the user's corrections (picked variants, retyped words). */
+  readonly learn = signal(true);
   /** Look for a newer version when the app opens. */
   readonly updates = signal(true);
   /** A choice could not be stored (storage blocked or full): it applies until the app closes. */
@@ -47,6 +50,11 @@ export class AppSettings {
     this.save('suggestions', on);
   }
 
+  setLearn(on: boolean): void {
+    this.learn.set(on);
+    this.save('learn', on);
+  }
+
   setUpdates(on: boolean): void {
     this.updates.set(on);
     this.save('updates', on);
@@ -65,9 +73,11 @@ export class AppSettings {
       this.prefs.get(KEYS.negar),
       this.prefs.get(KEYS.suggestions),
       this.prefs.get(KEYS.updates),
+      this.prefs.get(KEYS.learn),
     ]).catch(() => null);
     if (!stored) return; // Storage not readable: the defaults stay.
-    const [negar, suggestions, updates] = stored;
+    const [negar, suggestions, updates, learn] = stored;
+    if (learn !== null && !this.changed.has('learn')) this.learn.set(learn === 'true');
     if (updates !== null && !this.changed.has('updates')) this.updates.set(updates === 'true');
     if (negar !== null && !this.changed.has('negar')) this.negar.set(negar === 'true');
     if (suggestions !== null && !this.changed.has('suggestions')) {

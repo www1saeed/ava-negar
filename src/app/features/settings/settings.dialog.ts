@@ -12,6 +12,7 @@ import { Capacitor } from '@capacitor/core';
 import { APP_LANGUAGES, I18n, LANGUAGE_NAMES } from '../../core/i18n/i18n';
 import { AppSettings } from '../../core/settings/app-settings';
 import { KeyboardSettings } from '../keyboard/keyboard-settings';
+import { LearnedPanel } from '../learning/learned-panel';
 import { TranscriberStore } from '../transcriber/transcriber.store';
 
 /**
@@ -20,6 +21,7 @@ import { TranscriberStore } from '../transcriber/transcriber.store';
  */
 @Component({
   selector: 'app-settings-dialog',
+  imports: [LearnedPanel],
   templateUrl: './settings.dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

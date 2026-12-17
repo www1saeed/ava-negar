@@ -52,6 +52,7 @@ src/app/
 │  └─ platform/          copy / share, audio file picker, settings store
 ├─ features/transcriber/ main screen
 ├─ features/suggestions/ word suggestions
+├─ features/learning/    learned corrections
 ├─ features/settings/    settings dialog, model settings
 └─ shared/              icons (Lucide, bundled), tooltip
 plugins/capacitor-offline-asr/   local Capacitor plugin
@@ -211,6 +212,21 @@ SHA-256 و اندازهٔ هر فایل تعریف شده‌اند. با دکم�
 
 تنظیمات متن در `AppSettings` (`core/settings`) هستند؛ صفحه‌کلید، زبان و مدل انبارهای خود را
 دارند و این پنجره همه را با هم نشان می‌دهد.
+
+## اصلاح‌های آموخته
+
+وقتی در نوار پیشنهاد گزینه‌ای را برمی‌گزینید یا واژهٔ نشان‌دار یا اصلاح‌شده‌ای را از نو می‌نویسید،
+آوا نگار پس از مکثی کوتاه آن را یاد می‌گیرد: همان واژه با همان واژه‌های کناری (هر دو، سپس قبلی، سپس
+بعدی، مانند نگار) در گفتار بعدی اصلاح می‌شود و در نوار «آموخته» نشان داده می‌شود. «همین بماند» روی
+واژهٔ آموخته آن را فراموش می‌کند.
+
+- فقط روی دستگاه ذخیره می‌شود (Capacitor Preferences، کلید `ava.corrections.v1`)؛ چیزی فرستاده
+  نمی‌شود.
+- تنظیمات، «اصلاح‌های آموخته»: خاموش کردن یادگیری، فهرست اصلاح‌ها و فراموش کردن تک‌تک آن‌ها، پاک
+  کردن همه، برون‌بری و درون‌بری. فایل در قالب نگار است (`pinglish-corrections`، نسخهٔ ۱)، پس هر دو
+  برنامه خروجی یکدیگر را می‌خوانند؛ یک شیء سادهٔ `{ "واژه": "اصلاح" }` هم پذیرفته می‌شود.
+- `LearnedCorrections` (`features/learning`) تابع جست‌وجوی خود را از راه پورت `WordSuggester` به
+  `@1irani/negar/suggest` می‌دهد.
 
 ## زبان رابط و صفحهٔ درباره
 

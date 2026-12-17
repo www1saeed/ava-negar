@@ -48,6 +48,7 @@ src/app/
 │  └─ platform/          copy / share, audio file picker, settings store
 ├─ features/transcriber/ main screen: store (signals) + component
 ├─ features/suggestions/ word suggestions: store, mark layer, suggestion bar
+├─ features/learning/    learned corrections: store (Negar format), settings panel
 ├─ features/settings/    settings dialog, model settings: store + panel
 └─ shared/              icons (Lucide, bundled) and the tooltip directive
 plugins/capacitor-offline-asr/   local Capacitor plugin (TS API, web fallback, Android: recording, download, import, sherpa-onnx)
@@ -243,6 +244,20 @@ phones, a panel on wide screens, Esc closes). Changes apply at once and are kept
 
 The text settings live in `AppSettings` (`core/settings`); keyboard, language and model keep their
 own stores, and the dialog shows them together.
+
+## Learned corrections
+
+When you pick a variant in the suggestion bar, or retype a marked or corrected word, AVA Negar learns
+it after a short pause: the same word with the same neighbours (both, then the previous, then the
+next word, as in Negar) is corrected in the next dictation and shows "learned" in the bar. _Keep_
+on a learned word forgets it.
+
+- Stored only on the device (Capacitor Preferences, key `ava.corrections.v1`); nothing is sent.
+- Settings, _Learned corrections_: switch learning off, list the corrections and forget single ones,
+  delete all, export and import. The file uses Negar's format (`pinglish-corrections`, version 1),
+  so both apps can read each other's exports; a plain `{ "word": "correction" }` object works too.
+- `LearnedCorrections` (`features/learning`) passes its lookup to `@1irani/negar/suggest` through
+  the `WordSuggester` port.
 
 ## Interface language and info page
 

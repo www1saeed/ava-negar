@@ -164,6 +164,31 @@ export const DE: Messages = {
       'Einmal am Tag fragt die App bei GitHub nach dem neuesten Release. Es werden keine Daten gesendet; GitHub sieht die IP-Adresse.',
     updatesHintWeb: 'Die Web-App fragt nur die eigene Website nach einer neuen Version.',
   },
+  learning: {
+    title: 'Gelernte Korrekturen',
+    learn: 'Aus meinen Korrekturen lernen',
+    learnHint:
+      'Wenn du eine Variante wählst oder ein markiertes Wort umtippst, wird dasselbe Wort mit denselben Nachbarwörtern beim nächsten Mal korrigiert. Nur auf diesem Gerät gespeichert.',
+    count: (n: number, shown: string) =>
+      n === 0
+        ? 'Noch nichts gelernt.'
+        : n === 1
+          ? 'Eine gelernte Korrektur.'
+          : `${shown} gelernte Korrekturen.`,
+    show: 'Liste zeigen',
+    hide: 'Liste ausblenden',
+    after: (w: string) => `nach „\u2068${w}\u2069“`,
+    before: (w: string) => `vor „\u2068${w}\u2069“`,
+    everywhere: 'überall',
+    remove: (key: string, value: string) => `„\u2068${key}\u2069 → \u2068${value}\u2069“ vergessen`,
+    export: 'Exportieren',
+    import: 'Importieren',
+    clear: 'Alle löschen',
+    confirmClear: 'Wirklich alle löschen?',
+    imported: (shown: string) => `${shown} Korrekturen importiert.`,
+    importFailed: 'Diese Datei ist kein Korrektur-Export von AVA Negar oder Negar.',
+    shareFormat: 'Gleiches Format wie Negar, so können beide Apps Korrekturen teilen.',
+  },
   info: {
     title: 'Über AVA Negar',
     close: 'Schließen',

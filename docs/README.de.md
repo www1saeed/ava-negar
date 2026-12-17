@@ -48,6 +48,7 @@ src/app/
 │  └─ platform/          Kopieren / Teilen, Audiodatei-Auswahl, Einstellungsspeicher
 ├─ features/transcriber/ Hauptscreen: Store (Signals) + Komponente
 ├─ features/suggestions/ Wortvorschläge: Store, Markierungsebene, Vorschlagsleiste
+├─ features/learning/    gelernte Korrekturen: Store (Negar-Format), Einstellungsbereich
 ├─ features/settings/    Einstellungsdialog, Modelleinstellungen: Store + Panel
 └─ shared/              Icons (Lucide, mitgeliefert) und Tooltip-Direktive
 plugins/capacitor-offline-asr/   lokales Capacitor-Plugin (TS-API, Web-Fallback, Android: Aufnahme, Download, sherpa-onnx)
@@ -252,6 +253,22 @@ nichts.
 
 Die Text-Einstellungen liegen in `AppSettings` (`core/settings`); Tastatur, Sprache und Modell
 behalten ihre eigenen Stores, der Dialog zeigt sie zusammen.
+
+## Gelernte Korrekturen
+
+Wählt man in der Vorschlagsleiste eine Variante oder tippt ein markiertes oder korrigiertes Wort um,
+lernt AVA Negar das nach einer kurzen Pause: Dasselbe Wort mit denselben Nachbarwörtern (beide, dann
+das vorige, dann das nächste, wie in Negar) wird beim nächsten Diktat korrigiert und zeigt in der
+Leiste „gelernt“. _Behalten_ bei einem gelernten Wort vergisst die Korrektur.
+
+- Nur auf dem Gerät gespeichert (Capacitor Preferences, Schlüssel `ava.corrections.v1`); nichts wird
+  gesendet.
+- Einstellungen, _Gelernte Korrekturen_: Lernen abschalten, Korrekturen auflisten und einzeln
+  vergessen, alle löschen, exportieren und importieren. Die Datei hat Negars Format
+  (`pinglish-corrections`, Version 1), so lesen beide Apps die Exporte der anderen; ein einfaches
+  Objekt `{ "Wort": "Korrektur" }` geht auch.
+- `LearnedCorrections` (`features/learning`) gibt seine Nachschlagefunktion über den Port
+  `WordSuggester` an `@1irani/negar/suggest` weiter.
 
 ## Oberflächensprache und Info-Seite
 

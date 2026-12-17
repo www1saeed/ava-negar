@@ -11,6 +11,8 @@ export interface Span {
   /** For corrected spans: what the recognizer wrote and the other candidates of that moment. */
   readonly originals?: readonly string[];
   readonly uncertain?: boolean;
+  /** For corrected spans: the change came from a learned correction. */
+  readonly learned?: boolean;
 }
 
 /** One change between two versions of a text: old[start, oldEnd) became next[start, newEnd). */
