@@ -38,6 +38,11 @@ export interface Section {
   readonly steps?: readonly string[];
 }
 
+export interface Question {
+  readonly q: string;
+  readonly a: string;
+}
+
 export interface Feature {
   readonly title: string;
   readonly text: string;
@@ -53,6 +58,8 @@ export interface SiteContent {
   readonly home: {
     readonly title: string;
     readonly tagline: string;
+    /** The search-result snippet (meta description), about 150 characters. */
+    readonly description: string;
     readonly intro: string;
     readonly primary: string;
     readonly secondary: string;
@@ -60,6 +67,8 @@ export interface SiteContent {
     readonly features: readonly Feature[];
     readonly platformsTitle: string;
     readonly platforms: readonly Feature[];
+    readonly faqTitle: string;
+    readonly faq: readonly Question[];
   };
   readonly pages: Readonly<
     Record<
@@ -72,6 +81,10 @@ export interface SiteContent {
     readonly apkPending: string;
     readonly web: string;
     readonly stores: string;
+    /** iPhone and iPad install the PWA from Safari: shown prominently on the download page. */
+    readonly iosTitle: string;
+    readonly iosLead: string;
+    readonly iosSteps: readonly string[];
   };
   readonly footer: {
     readonly sister: string;

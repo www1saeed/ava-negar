@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { APK_RELEASED, CONTENT, LINKS, type Lang, type PageKey } from '../content';
-import { PageMeta } from '../page-meta';
+import { articleData, PageMeta } from '../page-meta';
 
 /** Guide, how it works, download and about: a lead and a list of sections. */
 @Component({
@@ -27,6 +27,7 @@ export class ArticlePage {
         title: `${article.title} – ${t.siteName}`,
         description: article.lead,
         path: this.page(),
+        structuredData: articleData(t, this.page()),
       });
     });
   }
