@@ -3,24 +3,51 @@
 >
   <header class="flex items-center justify-between gap-2">
     <div>
-      <h1 class="text-2xl font-bold text-brand-800">آوا نگار</h1>
-      <span class="text-xs text-slate-500">تبدیل گفتار به نوشتار، بدون اینترنت</span>
+      <h1 class="text-2xl font-bold text-brand-800">{{ t().appName }}</h1>
+      <span class="text-xs text-slate-500">{{ t().tagline }}</span>
     </div>
-    <button
-      type="button"
-      class="btn-secondary"
-      aria-haspopup="dialog"
-      (click)="showSettings.set(true)"
-    >
-      مدل‌ها
-    </button>
+    <div class="flex items-center gap-1.5">
+      <label class="sr-only" for="app-language">{{ t().header.language }}</label>
+      <select
+        id="app-language"
+        class="min-h-12 rounded-xl border border-slate-200 bg-white px-2 text-sm shadow-sm"
+        [value]="i18n.lang()"
+        (change)="i18n.setLanguage($any($event.target).value)"
+      >
+        @for (lang of languages; track lang.code) {
+          <option
+            [value]="lang.code"
+            [attr.lang]="lang.code"
+            [selected]="lang.code === i18n.lang()"
+          >
+            {{ lang.name }}
+          </option>
+        }
+      </select>
+      <button
+        type="button"
+        class="btn-secondary"
+        aria-haspopup="dialog"
+        (click)="showInfo.set(true)"
+      >
+        {{ t().header.info }}
+      </button>
+      <button
+        type="button"
+        class="btn-secondary"
+        aria-haspopup="dialog"
+        (click)="showSettings.set(true)"
+      >
+        {{ t().header.models }}
+      </button>
+    </div>
   </header>
 
   <!-- Model status banner -->
   @switch (store.modelStatus()) {
     @case ('checking') {
       <div class="rounded-xl bg-slate-100 p-3 text-sm text-slate-600" role="status">
-        در حال بررسی مدل گفتار…
+        {{ t().model.checking }}
       </div>
     }
     @case ('missing') {
@@ -29,13 +56,13 @@
         role="status"
       >
         <span>
-          مدل فارسی هنوز روی دستگاه نیست. فقط یک بار دانلود می‌شود.
+          {{ t().model.missing }}
           <button
             type="button"
             class="underline underline-offset-4"
             (click)="showSettings.set(true)"
           >
-            وارد کردن بدون اینترنت
+            {{ t().model.importOffline }}
           </button>
         </span>
         <button
@@ -44,20 +71,20 @@
           [disabled]="settings.job() !== null"
           (click)="store.downloadModel()"
         >
-          دانلود مدل
+          {{ t().model.download }}
         </button>
       </div>
     }
     @case ('downloading') {
       <div class="rounded-xl bg-brand-50 p-3 text-sm text-brand-900" role="status">
         <div class="mb-2 flex justify-between">
-          <span>در حال دانلود مدل…</span>
-          <span dir="ltr">{{ store.downloadPercent() }}٪</span>
+          <span>{{ t().model.downloading }}</span>
+          <span dir="ltr">{{ i18n.number(store.downloadPercent()) }} %</span>
         </div>
         <div
           class="h-2 overflow-hidden rounded-full bg-brand-100"
           role="progressbar"
-          aria-label="پیشرفت دانلود مدل"
+          [attr.aria-label]="t().model.downloadProgress"
           aria-valuemin="0"
           aria-valuemax="100"
           [attr.aria-valuenow]="store.downloadPercent()"
@@ -71,7 +98,7 @@
     }
     @case ('ready') {
       <div class="rounded-xl bg-brand-50 p-3 text-sm text-brand-800" role="status">
-        مدل فارسی آماده است ✓
+        {{ t().model.ready }}
       </div>
     }
     @case ('error') {
@@ -79,14 +106,14 @@
         class="flex items-center justify-between gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-800"
         role="alert"
       >
-        <span>مدل در دسترس نیست.</span>
+        <span>{{ t().model.unavailable }}</span>
         <button
           type="button"
           class="btn-primary shrink-0"
           [disabled]="settings.job() !== null"
           (click)="store.downloadModel()"
         >
-          تلاش دوباره
+          {{ t().model.retry }}
         </button>
       </div>
     }
@@ -98,7 +125,7 @@
 
   <!-- Editor and character bar count as one for the focus, so Tab can reach the bar. -->
   <div class="flex min-h-0 flex-1 flex-col gap-3" (appFocusWithin)="editorFocused.set($event)">
-    <label class="sr-only" for="transcript">متن</label>
+    <label class="sr-only" for="transcript">{{ t().editor.label }}</label>
     <textarea
       #editor
       id="transcript"
@@ -106,7 +133,7 @@
       class="min-h-32 flex-1 resize-none rounded-2xl border border-slate-200 bg-white p-4 text-lg leading-loose shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
       dir="rtl"
       lang="fa"
-      placeholder="برای شروع، دکمهٔ میکروفون را بزنید و صحبت کنید…"
+      [placeholder]="t().editor.placeholder"
       [value]="store.text()"
       [appPersianTyping]="keyboard.mode() === 'keyboard' && keyboard.physicalPersian()"
       (input)="onTextInput($event)"
@@ -128,7 +155,7 @@
         [checked]="store.negarEnabled()"
         (change)="onNegarToggle($event)"
       />
-      ویرایش خودکار با نگار
+      {{ t().editor.negar }}
     </label>
     @if (keyboard.mode() === 'keyboard') {
       <button
@@ -137,7 +164,7 @@
         [attr.aria-expanded]="keyboard.keyboardVisible()"
         (click)="keyboard.setKeyboardVisible(!keyboard.keyboardVisible())"
       >
-        {{ keyboard.keyboardVisible() ? 'بستن صفحه‌کلید' : 'صفحه‌کلید فارسی' }}
+        {{ keyboard.keyboardVisible() ? t().editor.closeKeyboard : t().editor.openKeyboard }}
       </button>
     } @else {
       <label class="flex cursor-pointer items-center gap-2">
@@ -147,7 +174,7 @@
           [checked]="keyboard.characterBar()"
           (change)="keyboard.setCharacterBar($any($event.target).checked)"
         />
-        نوار نیم‌فاصله و نشانه‌ها
+        {{ t().editor.characterBar }}
       </label>
     }
     <button
@@ -157,17 +184,21 @@
       [attr.aria-expanded]="showDiff()"
       (click)="showDiff.set(!showDiff())"
     >
-      {{ showDiff() ? 'بستن مقایسه' : 'مقایسهٔ متن خام و ویرایش‌شده' }}
+      {{ showDiff() ? t().editor.closeCompare : t().editor.compare }}
     </button>
   </div>
 
   @if (showDiff() && store.rawText()) {
-    <section class="rounded-2xl bg-slate-50 p-4 text-base leading-loose" aria-label="مقایسه">
+    <section
+      class="rounded-2xl bg-slate-50 p-4 text-base leading-loose"
+      [attr.aria-label]="t().editor.comparison"
+    >
       <p class="mb-2 text-xs text-slate-500">
-        <span class="diff-removed">خروجی خام</span> ←
-        <span class="diff-added">پس از ویرایش نگار</span>
+        <span class="diff-removed">{{ t().editor.raw }}</span>
+        {{ i18n.dir() === 'rtl' ? '←' : '→' }}
+        <span class="diff-added">{{ t().editor.edited }}</span>
       </p>
-      <p lang="fa">
+      <p lang="fa" dir="rtl">
         @for (token of store.diff(); track $index) {
           <span
             [class.diff-added]="token.kind === 'added'"
@@ -182,8 +213,7 @@
 
   @if (store.transcribingFile(); as fileName) {
     <p class="rounded-xl bg-brand-50 p-3 text-sm text-brand-900" role="status">
-      در حال تبدیل فایل «<bdi>{{ fileName }}</bdi
-      >» روی دستگاه…
+      {{ t().editor.transcribingFile(fileName) }}
     </p>
   }
 
@@ -194,10 +224,10 @@
   >
     <div class="flex gap-1.5">
       <button type="button" class="btn-secondary" [disabled]="!store.hasText()" (click)="copy()">
-        کپی
+        {{ t().actions.copy }}
       </button>
       <button type="button" class="btn-secondary" [disabled]="!store.hasText()" (click)="share()">
-        اشتراک
+        {{ t().actions.share }}
       </button>
     </div>
 
@@ -213,7 +243,11 @@
         [class.bg-brand-400]="store.recordingStatus() === 'transcribing'"
         [disabled]="!store.canRecord() && store.recordingStatus() !== 'recording'"
         [attr.aria-pressed]="store.recordingStatus() === 'recording'"
-        [attr.aria-label]="store.recordingStatus() === 'recording' ? 'توقف ضبط' : 'شروع ضبط'"
+        [attr.aria-label]="
+          store.recordingStatus() === 'recording'
+            ? t().actions.stopRecording
+            : t().actions.startRecording
+        "
         (click)="store.toggleRecording()"
       >
         @if (store.recordingStatus() === 'recording') {
@@ -238,14 +272,14 @@
       <button
         type="button"
         class="btn-secondary"
-        aria-label="تبدیل فایل صوتی"
+        [attr.aria-label]="t().actions.transcribeFile"
         [disabled]="!store.canTranscribeFile()"
         (click)="store.transcribeFile()"
       >
-        فایل
+        {{ t().actions.file }}
       </button>
       <button type="button" class="btn-secondary" [disabled]="!store.hasText()" (click)="clear()">
-        پاک کردن
+        {{ t().actions.clear }}
       </button>
     </div>
   </div>
@@ -261,5 +295,9 @@
 
   @if (showSettings()) {
     <app-model-settings [busy]="busy()" (closed)="closeSettings()" />
+  }
+
+  @if (showInfo()) {
+    <app-info-panel (closed)="showInfo.set(false)" />
   }
 </div>

@@ -204,6 +204,21 @@ adb push model.int8.onnx tokens.txt /data/local/tmp/
 adb shell "run-as org.avanegar.app sh -c 'mkdir -p files/models/fa-shenava-koochik-v1.0-int8 && cp /data/local/tmp/model.int8.onnx /data/local/tmp/tokens.txt files/models/fa-shenava-koochik-v1.0-int8/'"
 ```
 
+## Oberflächensprache und Info-Seite
+
+Die Oberfläche gibt es auf Persisch (Standard), Englisch und Deutsch; das Sprachmenü sitzt in der
+Kopfzeile. Beim ersten Start richtet sich die App nach der Browser- bzw. Systemsprache (Persisch,
+wenn keine der drei passt); danach wird die Wahl gespeichert (Capacitor Preferences).
+
+- Die Texte liegen in typisierten Wörterbüchern, `src/app/core/i18n/{fa,en,de}.ts`; `fa.ts` ist die
+  Referenz, und der Typ `Messages` lässt den Compiler fehlende Texte ablehnen. `I18n` wechselt sie
+  zur Laufzeit, ohne Neuladen und ohne Build pro Sprache, und setzt `lang`, `dir` und den Seitentitel.
+- Zahlen erscheinen in den Ziffern der Sprache (`Intl.NumberFormat`); Fehlercodes der Modelle werden
+  in `I18n.errorText()` zu Texten der Oberflächensprache.
+- Editor, Tastatur und Zeichenleiste bleiben in jeder Sprache Persisch und von rechts nach links.
+- _Über_ in der Kopfzeile öffnet die Info-Seite: Version (aus `package.json`), eine kurze Erklärung,
+  Links zur Website in der Oberflächensprache, Negar, Quellcode, Issues und Lizenzen.
+
 ## Persische Eingabe
 
 Zum Korrigieren braucht man persische Buchstaben, das Halbleerzeichen (ZWNJ), persische Ziffern und

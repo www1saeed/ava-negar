@@ -10,9 +10,8 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { I18n, websiteUrl } from '../../core/i18n/i18n';
 import { ModelSettingsStore } from './model-settings.store';
-
-const fa = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
 
 @Component({
   selector: 'app-model-settings',
@@ -21,6 +20,9 @@ const fa = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
 })
 export class ModelSettingsPanel implements OnInit, AfterViewInit {
   protected readonly store = inject(ModelSettingsStore);
+  protected readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
+  protected readonly website = computed(() => websiteUrl(this.i18n.lang(), 'guide'));
 
   /** Recording or transcription is running: the active model must not change. */
   readonly busy = input(false);
@@ -44,13 +46,5 @@ export class ModelSettingsPanel implements OnInit, AfterViewInit {
   protected onClose(): void {
     this.opener?.focus();
     this.closed.emit();
-  }
-
-  protected megabytes(bytes: number): string {
-    return fa.format(bytes / 1_000_000);
-  }
-
-  protected number(value: number): string {
-    return fa.format(value);
   }
 }

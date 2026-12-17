@@ -197,6 +197,22 @@ models.
 
 Model files (`*.onnx`, `*.bin`, `*.gguf`) do not belong in the repository (`.gitignore`).
 
+## Interface language and info page
+
+The interface is available in Persian (default), English and German; the language menu sits in the
+header. On the first start the app follows the browser or system language (Persian when none of the
+three matches); the choice is then remembered (Capacitor Preferences).
+
+- Texts live in typed dictionaries, `src/app/core/i18n/{fa,en,de}.ts`; `fa.ts` is the reference and
+  the `Messages` type makes the compiler reject a missing text. `I18n` switches them at runtime, with
+  no reload and no build per language, and sets `lang`, `dir` and the title of the page.
+- Numbers use the digits of the language (`Intl.NumberFormat`); model error codes become texts of
+  the interface language in `I18n.errorText()`.
+- The editor, the keyboard and the character bar stay Persian and right to left in every language.
+- _About_ in the header opens the info page: version (from `package.json`), a short explanation,
+  links to the website in the interface language, Negar, the source code, the issue tracker and the
+  licences.
+
 ## Persian input
 
 Correcting a transcript needs Persian letters, the half-space (ZWNJ), Persian digits and punctuation.

@@ -8,7 +8,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { APP_LANGUAGES, I18n, LANGUAGE_NAMES } from '../../core/i18n/i18n';
 import { ShareService } from '../../infrastructure/platform/share.service';
+import { InfoPanel } from '../info/info.panel';
 import { CharacterBar } from '../keyboard/character-bar';
 import { KeyboardSettings } from '../keyboard/keyboard-settings';
 import { PersianKeyboard } from '../keyboard/persian-keyboard';
@@ -18,15 +20,16 @@ import { ModelSettingsPanel } from '../settings/model-settings.panel';
 import { ModelSettingsStore } from '../settings/model-settings.store';
 import { TranscriberStore } from './transcriber.store';
 
-const STATUS_LABEL = {
-  idle: 'آماده',
-  recording: 'در حال ضبط…',
-  transcribing: 'در حال تبدیل روی دستگاه…',
-} as const;
-
 @Component({
   selector: 'app-transcriber',
-  imports: [ModelSettingsPanel, PersianKeyboard, CharacterBar, PersianTyping, FocusWithin],
+  imports: [
+    ModelSettingsPanel,
+    InfoPanel,
+    PersianKeyboard,
+    CharacterBar,
+    PersianTyping,
+    FocusWithin,
+  ],
   templateUrl: './transcriber.page.html',
   providers: [TranscriberStore, ModelSettingsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +40,13 @@ export class TranscriberPage implements OnInit {
 
   protected readonly showDiff = signal(false);
   protected readonly showSettings = signal(false);
+  protected readonly showInfo = signal(false);
+  protected readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
+  protected readonly languages = APP_LANGUAGES.map((code) => ({
+    code,
+    name: LANGUAGE_NAMES[code],
+  }));
   protected readonly keyboard = inject(KeyboardSettings);
   protected readonly editorFocused = signal(false);
   /**
@@ -64,7 +74,7 @@ export class TranscriberPage implements OnInit {
     });
   }
   protected readonly toast = signal<string | null>(null);
-  protected readonly statusLabel = computed(() => STATUS_LABEL[this.store.recordingStatus()]);
+  protected readonly statusLabel = computed(() => this.t().status[this.store.recordingStatus()]);
 
   ngOnInit(): void {
     void this.store.init();
@@ -80,12 +90,12 @@ export class TranscriberPage implements OnInit {
 
   protected async copy(): Promise<void> {
     await this.shareService.copy(this.store.text());
-    this.flash('کپی شد');
+    this.flash(this.t().actions.copied);
   }
 
   protected async share(): Promise<void> {
     const shared = await this.shareService.share(this.store.text());
-    if (!shared) this.flash('اشتراک‌گذاری در دسترس نیست؛ متن کپی شد');
+    if (!shared) this.flash(this.t().actions.shareUnavailable);
   }
 
   protected closeSettings(): void {

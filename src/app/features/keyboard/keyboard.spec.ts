@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { I18N_PREFS, I18n } from '../../core/i18n/i18n';
 import { memoryStore } from '../../infrastructure/platform/key-value-store';
 import { CharacterBar } from './character-bar';
 import { KEYBOARD_PREFS, KeyboardSettings } from './keyboard-settings';
@@ -41,8 +42,13 @@ describe('Persian input helpers', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [{ provide: KEYBOARD_PREFS, useValue: memoryStore() }],
+      providers: [
+        { provide: KEYBOARD_PREFS, useValue: memoryStore() },
+        // The tests press keys by their Persian names.
+        { provide: I18N_PREFS, useValue: memoryStore({ 'app.language': 'fa' }) },
+      ],
     });
+    await TestBed.inject(I18n).ready;
     fixture = TestBed.createComponent(Host);
     host = fixture.componentInstance;
     root = fixture.nativeElement;
@@ -76,6 +82,10 @@ describe('Persian input helpers', () => {
     press('ارقام لاتین');
     press('1');
     expect(editor.value).toBe('ژز۱1');
+  });
+
+  it('keeps the character bar right to left in every interface language', () => {
+    expect(root.querySelector('app-character-bar [role=toolbar]')?.getAttribute('dir')).toBe('rtl');
   });
 
   it('inserts punctuation from the character bar and converts digits', () => {

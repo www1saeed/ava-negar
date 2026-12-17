@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { I18n } from '../../core/i18n/i18n';
+import type { Messages } from '../../core/i18n/fa';
 import { KeyboardSettings } from './keyboard-settings';
 import {
   PERSIAN_ROWS,
@@ -9,21 +11,21 @@ import {
 } from './persian-layout';
 import { backspaceIn, typeInto } from './text-editing';
 
-/** Accessible names for keys whose character is invisible or ambiguous. */
-const KEY_NAMES: Readonly<Record<string, string>> = {
-  [ZWNJ]: 'نیم‌فاصله',
-  'ْ': 'سکون',
-  'ٌ': 'تنوین ضم',
-  'ٍ': 'تنوین کسر',
-  'ً': 'تنوین فتح',
-  'ُ': 'ضمه',
-  'ِ': 'کسره',
-  'َ': 'فتحه',
-  'ّ': 'تشدید',
-  'ٓ': 'مد',
-  'ٰ': 'الف کوچک',
-  'ٔ': 'همزهٔ بالا',
-  ـ: 'کشیده',
+/** Keys whose character is invisible or ambiguous get a spoken name in the interface language. */
+const KEY_NAMES: Readonly<Record<string, keyof Messages['keyboard']['keys'] | 'halfSpace'>> = {
+  [ZWNJ]: 'halfSpace',
+  'ْ': 'sukun',
+  'ٌ': 'dammatan',
+  'ٍ': 'kasratan',
+  'ً': 'fathatan',
+  'ُ': 'damma',
+  'ِ': 'kasra',
+  'َ': 'fatha',
+  'ّ': 'shadda',
+  'ٓ': 'madda',
+  'ٰ': 'superscriptAlef',
+  'ٔ': 'hamzaAbove',
+  ـ: 'tatweel',
 };
 
 /**
@@ -38,6 +40,9 @@ const KEY_NAMES: Readonly<Record<string, string>> = {
 export class PersianKeyboard {
   readonly target = input.required<HTMLTextAreaElement>();
   protected readonly settings = inject(KeyboardSettings);
+  private readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
+  protected readonly dir = this.i18n.dir;
 
   protected readonly shift = signal(false);
   protected readonly latinDigits = signal(false);
@@ -46,6 +51,12 @@ export class PersianKeyboard {
   protected readonly rows = computed(() => {
     const shift = this.shift();
     const latin = this.latinDigits();
+    const names = this.t().keyboard;
+    const nameOf = (char: string) => {
+      const key = KEY_NAMES[char];
+      if (!key) return char;
+      return key === 'halfSpace' ? names.halfSpace : names.keys[key];
+    };
     return PERSIAN_ROWS.map((row) =>
       row.map((k) => {
         const char = this.charOf(k, shift, latin);
@@ -53,7 +64,7 @@ export class PersianKeyboard {
           code: k.code,
           char,
           label: char === ZWNJ ? '‌|' : char,
-          name: KEY_NAMES[char] ?? char,
+          name: nameOf(char),
         };
       }),
     );

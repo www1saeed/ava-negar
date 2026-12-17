@@ -96,6 +96,7 @@ export const DE: SiteContent = {
             '„Automatisch mit Negar bearbeiten“ ist eingeschaltet und bereinigt den Text beim Eintreffen.',
             '„Rohtext und bearbeiteten Text vergleichen“ zeigt jede Änderung von Negar.',
             'Frei bearbeiten, dann kopieren oder teilen.',
+            'Die Oberfläche gibt es auf Persisch, Englisch und Deutsch (Menü in der Kopfzeile); „Über“ zeigt die Version und verlinkt auf diese Website. Der Editor bleibt immer Persisch.',
           ],
         },
         {
