@@ -1,7 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1d4ed8"/>
-  <g transform="translate(256 256) scale(13) translate(-12 -12)" fill="#ffffff">
-    <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/>
-    <path d="M18 11a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.09A6 6 0 0 0 18 11Z"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#shine)"/>
+  <g id="mark" transform="translate(0 -14)">
+    <!-- آوا: the madda is a sound wave over the whole word, the و is a microphone in amber, as contrast to the blue. Read right to left. -->
+    <path d="M112 150 C124 150 128 140 138 140 C150 140 152 160 164 160 C178 160 180 128 194 128 C210 128 212 172 228 172 C244 172 246 108 262 108 C278 108 280 176 296 176 C312 176 314 126 330 126 C344 126 346 160 360 160 C372 160 374 140 386 140 C396 140 400 150 404 150"
+          fill="none" stroke="#bfdbfe" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M354 222 L392 206 C398 204 403 208 402 215 L384 362 C383 372 376 377 369 376 C362 375 359 369 360 362 L350 230 C349 225 350 223 354 222 Z" fill="#ffffff"/>
+    <path d="M228 298 C228 277 244 262 264 262 C284 262 300 277 300 298 L300 316 C300 336 284 352 264 352 C244 352 228 336 228 316 Z" fill="#fbbf24"/>
+    <path d="M240 290 H288 M236 307 H292 M240 324 H288" stroke="#1e3a8a" stroke-width="7" stroke-linecap="round"/>
+    <path d="M254 348 H276 L264 436 C263 446 251 446 250 436 Z" fill="#fbbf24"/>
+    <path d="M124 222 L162 206 C168 204 173 208 172 215 L154 362 C153 372 146 377 139 376 C132 375 129 369 130 362 L120 230 C119 225 120 223 124 222 Z" fill="#ffffff"/>
   </g>
 </svg>
