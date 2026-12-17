@@ -28,10 +28,10 @@ export const LINKS = {
 } as const;
 
 /**
- * Whether a signed APK is on the releases page. There is no release yet, so the download page says
- * the APK is coming instead of linking to a missing page. Set to true with the first release (#11).
+ * Whether a signed APK is on the releases page (since v0.1.0). While false, the download page says
+ * the APK is coming instead of linking to a missing page.
  */
-export const APK_RELEASED = false;
+export const APK_RELEASED = true;
 
 /** The page a path shows: one of PAGES, or '' for the home page. */
 export function pageOf(path: string): PageKey | '' {

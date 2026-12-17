@@ -1,5 +1,7 @@
 # AVA Negar veröffentlichen: Schritt für Schritt
 
+Die Android-App gibt es vorerst nur als signierte APK direkt aus den GitHub-Releases (Download-Seite der Website); die App weist selbst auf neue Versionen hin. Google Play (Teil 1) ist für später, wenn sich die einmaligen 25 USD lohnen. Dafür muss dann derselbe Signaturschlüssel zu Play (siehe 1.5), damit die Nutzer der APK weiter updaten können.
+
 Diese Anleitung führt durch die Veröffentlichung der Android-App bei Google Play und des Browser-Add-ons im Chrome Web Store, bei Microsoft Edge Add-ons und bei addons.mozilla.org (Firefox). Alle Texte und Bilder liegen in diesem Ordner:
 
 | Was                                                                      | Wo                                                 |
@@ -69,7 +71,7 @@ Google Play verwaltet den eigentlichen Signaturschlüssel der App („Play App S
 
 ---
 
-## Teil 1: Google Play (Android)
+## Teil 1: Google Play (Android, optional für später)
 
 ### 1.1 Entwicklerkonto (einmalig, 25 USD)
 

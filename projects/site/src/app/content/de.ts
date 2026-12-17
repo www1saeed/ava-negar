@@ -237,7 +237,7 @@ export const DE: SiteContent = {
         {
           title: 'Android',
           paragraphs: [
-            'Signierte APK-Dateien erscheinen mit jedem Release auf GitHub. Google Play folgt.',
+            'Die signierte APK lädst du direkt aus dem neuesten Release auf GitHub; mit der SHA256SUMS.txt daneben kannst du die Datei prüfen. Die App sagt dir, wenn es eine neuere Version gibt.',
           ],
         },
         {
