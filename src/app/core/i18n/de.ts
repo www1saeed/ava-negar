@@ -3,7 +3,7 @@ import type { Messages } from './fa';
 export const DE: Messages = {
   appName: 'AVA Negar',
   tagline: 'Sprache zu Text, offline',
-  header: { models: 'Modelle', info: 'Über', language: 'Sprache' },
+  header: { models: 'Modelle', info: 'Über', settings: 'Einstellungen' },
   model: {
     checking: 'Sprachmodell wird geprüft…',
     missing: 'Das persische Modell ist noch nicht auf dem Gerät. Es wird nur einmal geladen.',
@@ -125,6 +125,29 @@ export const DE: Messages = {
       learned: 'Gelernt',
       corrected: 'Von der App geändert',
     },
+  },
+  prefs: {
+    title: 'Einstellungen',
+    close: 'Schließen',
+    text: 'Text',
+    negar: 'Mit Negar bereinigen',
+    negarHint:
+      'Korrigiert Leerzeichen, Halbleerzeichen, Satzzeichen und arabische Buchstaben in neuem Text.',
+    suggestions: 'Wortvorschläge',
+    suggestionsHint:
+      'Neuer Text bekommt die wahrscheinlichste Schreibung; unsichere Wörter werden markiert und bieten beim Antippen Varianten an. Braucht Negar.',
+    input: 'Eingabe',
+    keyboard: 'Persische Bildschirmtastatur zeigen',
+    characterBar: 'Leiste mit Halbleerzeichen und Satzzeichen über der Tastatur',
+    model: 'Sprachmodell',
+    noModel: 'Noch kein Modell gewählt',
+    manageModels: 'Modelle verwalten',
+    app: 'App',
+    language: 'Sprache der Oberfläche',
+    about: 'Über AVA Negar',
+    saved: 'Änderungen gelten sofort und bleiben auf diesem Gerät gespeichert.',
+    notSaved:
+      'Die Auswahl ließ sich auf diesem Gerät nicht speichern; sie gilt, bis die App geschlossen wird.',
   },
   info: {
     title: 'Über AVA Negar',

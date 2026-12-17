@@ -8,7 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { APP_LANGUAGES, I18n, LANGUAGE_NAMES } from '../../core/i18n/i18n';
+import { I18n } from '../../core/i18n/i18n';
 import { ShareService } from '../../infrastructure/platform/share.service';
 import { InfoPanel } from '../info/info.panel';
 import { CharacterBar } from '../keyboard/character-bar';
@@ -17,6 +17,7 @@ import { PersianKeyboard } from '../keyboard/persian-keyboard';
 import { FocusWithin } from '../keyboard/focus-within.directive';
 import { PersianTyping } from '../keyboard/persian-typing.directive';
 import { ModelSettingsPanel } from '../settings/model-settings.panel';
+import { SettingsDialog } from '../settings/settings.dialog';
 import { ModelSettingsStore } from '../settings/model-settings.store';
 import { typeInto } from '../keyboard/text-editing';
 import { markPieces } from '../suggestions/marks';
@@ -38,6 +39,7 @@ import { TranscriberStore } from './transcriber.store';
     SuggestionBar,
     Icon,
     Tooltip,
+    SettingsDialog,
   ],
   templateUrl: './transcriber.page.html',
   providers: [TranscriberStore, ModelSettingsStore, SuggestionsStore],
@@ -51,12 +53,9 @@ export class TranscriberPage implements OnInit {
   protected readonly showDiff = signal(false);
   protected readonly showSettings = signal(false);
   protected readonly showInfo = signal(false);
+  protected readonly showPrefs = signal(false);
   protected readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
-  protected readonly languages = APP_LANGUAGES.map((code) => ({
-    code,
-    name: LANGUAGE_NAMES[code],
-  }));
   protected readonly keyboard = inject(KeyboardSettings);
   protected readonly editorFocused = signal(false);
   /**
@@ -69,6 +68,9 @@ export class TranscriberPage implements OnInit {
   );
   protected readonly settings = inject(ModelSettingsStore);
   /** Blocks model changes in the panel: recording, transcription or a main-screen download. */
+  protected readonly activeModelName = computed(
+    () => this.settings.rows().find((r) => r.active)?.model.name ?? null,
+  );
   protected readonly busy = computed(
     () =>
       this.store.recordingStatus() !== 'idle' ||
@@ -98,10 +100,10 @@ export class TranscriberPage implements OnInit {
     effect(() => {
       if (this.store.hasText() && untracked(this.toast)?.undo) this.toast.set(null);
     });
-    // Suggestions follow the text; with Negar off nothing is marked.
+    // Suggestions follow the text; with them (or Negar) off nothing is marked.
     effect(() => {
       const text = this.store.text();
-      const on = this.store.negarEnabled();
+      const on = this.store.suggestionsEnabled();
       untracked(() => (on ? this.suggestions.update(text) : this.suggestions.pause()));
     });
     // Re-check the active model after every change in the settings, even when it finishes

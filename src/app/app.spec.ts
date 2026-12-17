@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { provideAvaNegar } from './core/di/providers';
 import { I18N_PREFS, I18n } from './core/i18n/i18n';
+import { APP_PREFS } from './core/settings/app-settings';
 import { memoryStore } from './infrastructure/platform/key-value-store';
 
 describe('App', () => {
@@ -11,6 +12,7 @@ describe('App', () => {
       providers: [
         provideAvaNegar({ asr: 'mock' }),
         { provide: I18N_PREFS, useValue: memoryStore({ 'app.language': 'fa' }) },
+        { provide: APP_PREFS, useValue: memoryStore({}) },
       ],
     }).compileComponents();
   });
@@ -34,7 +36,10 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    const select = el.querySelector('select') as HTMLSelectElement;
+    // The language is in the settings dialog.
+    el.querySelector<HTMLButtonElement>('button[aria-label="تنظیمات"]')!.click();
+    await fixture.whenStable();
+    const select = el.querySelector('app-settings-dialog select') as HTMLSelectElement;
     select.value = 'en';
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();

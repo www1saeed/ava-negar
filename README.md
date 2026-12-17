@@ -33,6 +33,7 @@ Pinglish → Persian converter.
 ```
 src/app/
 ├─ core/
+│  ├─ settings/          AppSettings: text settings (Negar, word suggestions)
 │  ├─ domain/            ports, framework-free (enforced by an ESLint rule)
 │  │  ├─ audio-file-picker.ts       AudioFilePicker
 │  │  ├─ speech-model-manager.ts    SpeechModelManager (choose, download, import, delete models)
@@ -46,7 +47,7 @@ src/app/
 │  └─ platform/          copy / share, audio file picker, settings store
 ├─ features/transcriber/ main screen: store (signals) + component
 ├─ features/suggestions/ word suggestions: store, mark layer, suggestion bar
-├─ features/settings/    model settings: store + panel
+├─ features/settings/    settings dialog, model settings: store + panel
 └─ shared/              icons (Lucide, bundled) and the tooltip directive
 plugins/capacitor-offline-asr/   local Capacitor plugin (TS API, web fallback, Android: recording, download, import, sherpa-onnx)
 ```
@@ -226,10 +227,26 @@ offline. The marks live in a layer behind the transparent textarea, with the sam
 wrapping, scrolled along with it. So the editor stays a plain textarea for the keyboard, the
 character bar and the system input. Suggestions are recomputed 300 ms after the last edit.
 
+## Settings
+
+The gear button in the header opens all settings in one dialog (a native `<dialog>`: full screen on
+phones, a panel on wide screens, Esc closes). Changes apply at once and are kept on the device
+(Capacitor Preferences); there is nothing to save.
+
+- **Text:** clean up with Negar; word suggestions (needs Negar). Both are remembered now; the Negar
+  switch under the editor stays as a shortcut to the same setting.
+- **Input:** on desktop the Persian on-screen keyboard and whether the computer keyboard types
+  Persian; on touch devices the character bar.
+- **Speech model:** the active model and a button to the model management.
+- **App:** interface language and the About page.
+
+The text settings live in `AppSettings` (`core/settings`); keyboard, language and model keep their
+own stores, and the dialog shows them together.
+
 ## Interface language and info page
 
-The interface is available in Persian (default), English and German; the language menu sits in the
-header. On the first start the app follows the browser or system language (Persian when none of the
+The interface is available in Persian (default), English and German; the language menu is in the
+settings dialog. On the first start the app follows the browser or system language (Persian when none of the
 three matches); the choice is then remembered (Capacitor Preferences).
 
 - Texts live in typed dictionaries, `src/app/core/i18n/{fa,en,de}.ts`; `fa.ts` is the reference and

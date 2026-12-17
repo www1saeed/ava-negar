@@ -26,6 +26,18 @@
   .btn-icon {
     @apply inline-grid size-12 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:bg-slate-100 disabled:opacity-40 disabled:hover:bg-white aria-pressed:border-brand-300 aria-pressed:bg-brand-50 aria-pressed:text-brand-800;
   }
+  .settings-group {
+    @apply flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm;
+  }
+  .settings-legend {
+    @apply float-left mb-1 w-full px-1 text-sm font-bold text-slate-600 rtl:float-right;
+  }
+  .settings-row {
+    @apply flex min-h-12 cursor-pointer items-start gap-3 rounded-xl px-1 py-2 hover:bg-slate-50;
+  }
+  .settings-check {
+    @apply mt-0.5 size-5 shrink-0 accent-brand-700;
+  }
   .tooltip {
     @apply pointer-events-none fixed z-50 max-w-60 rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs text-white shadow-lg;
   }

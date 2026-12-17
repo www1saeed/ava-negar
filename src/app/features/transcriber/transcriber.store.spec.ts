@@ -1,3 +1,5 @@
+import { APP_PREFS } from '../../core/settings/app-settings';
+import { memoryStore } from '../../infrastructure/platform/key-value-store';
 import { TestBed } from '@angular/core/testing';
 import type { AudioFilePicker, PickedAudioFile } from '../../core/domain';
 import {
@@ -30,6 +32,7 @@ function setup(modelDownloaded = true, picked: PickedAudioFile | null = VOICE_NO
     providers: [
       TranscriberStore,
       { provide: SPEECH_TO_TEXT_ENGINE, useValue: engine },
+      { provide: APP_PREFS, useValue: memoryStore({}) },
       { provide: TEXT_NORMALIZER, useValue: new NegarNormalizerAdapter() },
       { provide: AUDIO_FILE_PICKER, useValue: picker },
     ],
@@ -261,6 +264,7 @@ describe('TranscriberStore with word suggestions', () => {
         TranscriberStore,
         SuggestionsStore,
         { provide: SPEECH_TO_TEXT_ENGINE, useValue: engine },
+        { provide: APP_PREFS, useValue: memoryStore({}) },
         { provide: TEXT_NORMALIZER, useValue: new NegarNormalizerAdapter() },
         { provide: WORD_SUGGESTER, useValue: new NegarWordSuggesterAdapter() },
         { provide: AUDIO_FILE_PICKER, useValue: { pickAudioFile: async () => null } },

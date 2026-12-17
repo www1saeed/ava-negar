@@ -1,0 +1,76 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  type AfterViewInit,
+  type ElementRef,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
+import { APP_LANGUAGES, I18n, LANGUAGE_NAMES } from '../../core/i18n/i18n';
+import { AppSettings } from '../../core/settings/app-settings';
+import { KeyboardSettings } from '../keyboard/keyboard-settings';
+import { TranscriberStore } from '../transcriber/transcriber.store';
+
+/**
+ * All settings in one place: text, input, speech model and app. Changes apply at once and are
+ * remembered; there is nothing to save.
+ */
+@Component({
+  selector: 'app-settings-dialog',
+  templateUrl: './settings.dialog.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SettingsDialog implements AfterViewInit {
+  /** Name of the active speech model, null if none is chosen. */
+  readonly modelName = input<string | null>(null);
+  readonly closed = output<void>();
+  /** Opens the model management (after this dialog has closed). */
+  readonly models = output<void>();
+  /** Opens the About page (after this dialog has closed). */
+  readonly about = output<void>();
+
+  protected readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
+  protected readonly settings = inject(AppSettings);
+  protected readonly keyboard = inject(KeyboardSettings);
+  private readonly store = inject(TranscriberStore);
+  protected readonly languages = APP_LANGUAGES.map((code) => ({
+    code,
+    name: LANGUAGE_NAMES[code],
+  }));
+
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly opener = document.activeElement as HTMLElement | null;
+  private next: 'models' | 'about' | null = null;
+
+  ngAfterViewInit(): void {
+    this.dialog().nativeElement.showModal?.();
+  }
+
+  /** Through the store: turning Negar on also cleans up the text that is already there. */
+  protected setNegar(on: boolean): void {
+    this.store.setNegarEnabled(on);
+  }
+
+  protected go(next: 'models' | 'about'): void {
+    this.next = next;
+    this.close();
+  }
+
+  protected close(): void {
+    const dialog = this.dialog().nativeElement;
+    // Without <dialog> support (old WebViews, tests) the close event does not come.
+    if (typeof dialog.close === 'function') dialog.close();
+    else this.onClose();
+  }
+
+  protected onClose(): void {
+    const next = this.next;
+    this.closed.emit();
+    if (next === 'models') this.models.emit();
+    else if (next === 'about') this.about.emit();
+    else this.opener?.focus();
+  }
+}
