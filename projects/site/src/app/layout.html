@@ -1,6 +1,7 @@
 <div class="flex min-h-dvh flex-col" [attr.dir]="t().dir" [attr.lang]="t().lang">
   <a
-    href="#main"
+    [href]="here() + '#main'"
+    (click)="skipToContent($event)"
     class="sr-only focus:not-sr-only focus:absolute focus:m-2 focus:rounded focus:bg-white focus:p-2"
   >
     {{ t().lang === 'fa' ? 'رفتن به محتوا' : t().lang === 'de' ? 'Zum Inhalt' : 'Skip to content' }}
@@ -29,7 +30,7 @@
     </nav>
   </header>
 
-  <main id="main" class="flex-1">
+  <main id="main" tabindex="-1" class="flex-1 focus:outline-none">
     <router-outlet />
   </main>
 
@@ -49,7 +50,7 @@
         <span class="block text-slate-500">{{ t().footer.license }}</span>
       </div>
       <ul class="flex gap-3 sm:justify-end" aria-label="Language">
-        @for (language of languages; track language.code) {
+        @for (language of languages(); track language.code) {
           <li>
             <a
               [href]="language.href"

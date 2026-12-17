@@ -17,6 +17,18 @@ export const LINKS = {
   sherpa: 'https://github.com/k2-fsa/sherpa-onnx',
 } as const;
 
+/**
+ * Whether a signed APK is on the releases page. There is no release yet, so the download page says
+ * the APK is coming instead of linking to a missing page. Set to true with the first release (#11).
+ */
+export const APK_RELEASED = false;
+
+/** The page a path shows: one of PAGES, or '' for the home page. */
+export function pageOf(path: string): PageKey | '' {
+  const last = path.split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? '';
+  return (PAGES as readonly string[]).includes(last) ? (last as PageKey) : '';
+}
+
 /** One block of an article: a heading with paragraphs, a list and/or numbered steps. */
 export interface Section {
   readonly title: string;
@@ -56,6 +68,7 @@ export interface SiteContent {
   >;
   readonly download: {
     readonly apk: string;
+    readonly apkPending: string;
     readonly web: string;
     readonly stores: string;
   };

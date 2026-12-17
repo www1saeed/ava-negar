@@ -211,6 +211,7 @@ export const EN: SiteContent = {
   },
   download: {
     apk: 'Latest APK on GitHub',
+    apkPending: 'The Android APK comes with the first release. Until then, use the web app.',
     web: 'Open the web app',
     stores: 'Store links will appear here once the app is published.',
   },

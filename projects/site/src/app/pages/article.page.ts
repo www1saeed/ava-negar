@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
-import { CONTENT, LINKS, type Lang, type PageKey } from '../content';
+import { APK_RELEASED, CONTENT, LINKS, type Lang, type PageKey } from '../content';
 import { PageMeta } from '../page-meta';
 
 /** Guide, how it works, download and about: a lead and a list of sections. */
@@ -14,6 +14,7 @@ export class ArticlePage {
   protected readonly t = computed(() => CONTENT[this.lang()]);
   protected readonly article = computed(() => this.t().pages[this.page()]);
   protected readonly links = LINKS;
+  protected readonly apkReleased = APK_RELEASED;
 
   constructor() {
     const meta = inject(PageMeta);

@@ -50,11 +50,41 @@ describe('site', () => {
     expect(TestBed.inject(Router).url).toBe('/en/how');
   });
 
+  it('keeps the current page when switching languages', async () => {
+    const harness = await RouterTestingHarness.create('/en/how');
+    const links = Array.from(
+      harness.fixture.nativeElement.querySelectorAll('a[hreflang]'),
+    ) as HTMLAnchorElement[];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/how', '/en/how', '/de/how']);
+  });
+
+  it('skips to the content of the current page, not the home page', async () => {
+    const harness = await RouterTestingHarness.create('/de/guide');
+    const skip = harness.fixture.nativeElement.querySelector(
+      'a[href$="#main"]',
+    ) as HTMLAnchorElement;
+    expect(skip.getAttribute('href')).toBe('/de/guide#main');
+    skip.click();
+    expect(document.activeElement?.id).toBe('main');
+    expect(TestBed.inject(Router).url).toBe('/de/guide');
+  });
+
   it('gives every language the same structure', () => {
     const shape = (c: SiteContent) =>
       PAGES.map((p) =>
         c.pages[p].sections.map((s) => [!!s.paragraphs, s.list?.length, s.steps?.length]),
       );
     for (const lang of LANGS) expect(shape(CONTENT[lang])).toEqual(shape(CONTENT.en));
+  });
+});
+
+describe('pageOf', () => {
+  it('finds the page key in a path', async () => {
+    const { pageOf } = await import('./content');
+    expect(pageOf('/')).toBe('');
+    expect(pageOf('/en')).toBe('');
+    expect(pageOf('/how')).toBe('how');
+    expect(pageOf('/de/guide/')).toBe('guide');
+    expect(pageOf('/en/about#main')).toBe('about');
   });
 });
