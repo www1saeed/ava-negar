@@ -158,6 +158,15 @@ SHA-256 و اندازهٔ هر فایل تعریف شده‌اند. با دکم�
 | مدل‌ها  | `/data/data/org.avanegar.app/files/models/<model-id>/`   | `Directory.Data/models/<id>/` |
 | ضبط‌ها  | `/data/data/org.avanegar.app/cache/recordings/rec-*.wav` | `Directory.Cache/recordings/` |
 
+## نسخهٔ وب (PWA)
+
+نسخهٔ نهایی وب یک PWA قابل نصب است ([#13](https://github.com/www1saeed/ava-negar/issues/13)): فایل
+[`manifest.webmanifest`](../public/manifest.webmanifest) (نام فارسی، راست‌به‌چپ، آیکون‌های اختصاصی)
+و Service Worker انگولار ([`ngsw-config.json`](../ngsw-config.json)). در نخستین بازدید، برنامه و
+قلم وزیرمتن ذخیره می‌شوند و پس از آن برنامه بدون اینترنت باز می‌شود. Service Worker فقط در نسخهٔ نهایی
+در مرورگر فعال است، نه در `ng serve` و نه در برنامهٔ اندروید. بازشناسی گفتار در مرورگر هنوز
+شبیه‌سازی‌شده است؛ موتور sherpa-onnx به‌صورت WASM در گام بعد می‌آید.
+
 ## تضمین آفلاین بودن
 
 - هیچ درخواستی هنگام اجرا به بیرون فرستاده نمی‌شود؛ قلم و همهٔ منابع درون برنامه‌اند.

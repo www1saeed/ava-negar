@@ -196,6 +196,22 @@ adb push model.int8.onnx tokens.txt /data/local/tmp/
 adb shell "run-as org.avanegar.app sh -c 'mkdir -p files/models/fa-shenava-koochik-v1.0-int8 && cp /data/local/tmp/model.int8.onnx /data/local/tmp/tokens.txt files/models/fa-shenava-koochik-v1.0-int8/'"
 ```
 
+## Web-App (PWA)
+
+Der Produktions-Build ist eine installierbare PWA ([#13](https://github.com/www1saeed/ava-negar/issues/13)):
+[`manifest.webmanifest`](../public/manifest.webmanifest) (persischer Name, RTL, eigene Icons aus
+`public/icons/*.svg`) und der Angular Service Worker ([`ngsw-config.json`](../ngsw-config.json)). Er
+speichert App und Vazirmatn-Schriften beim ersten Besuch, danach öffnet sich die App ohne Netz. Aktiv
+ist er nur im Produktions-Build im Browser, nicht bei `ng serve` und nicht in der Android-App. Die
+Spracherkennung im Browser ist noch simuliert; die sherpa-onnx-WASM-Engine folgt.
+
+Lokal testen (Service Worker brauchen `localhost` oder https):
+
+```powershell
+npm run build
+python -m http.server 4300 --bind 127.0.0.1 --directory dist/ava/browser
+```
+
 ## Offline-Garantie
 
 - Keine Laufzeit-Requests nach außen: Schrift und alle Assets werden gebündelt.
