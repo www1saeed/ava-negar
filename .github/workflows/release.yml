@@ -1,7 +1,8 @@
 name: Release
 
-# Push a tag like v0.1.0 (or v0.1.0-rc.1 for a pre-release) to build a signed APK and AAB
-# and attach them to a GitHub release.
+# Push a tag like v0.1.0 (or v0.1.0-rc.1 for a pre-release) to build a signed APK and AAB,
+# the browser add-on for Chrome/Edge and Firefox (ZIPs for the stores) and a source ZIP (for
+# addons.mozilla.org's review), and attach them to a GitHub release.
 #
 # Required repository secrets (Settings → Secrets and variables → Actions):
 #   ANDROID_KEYSTORE_BASE64    base64 of the upload keystore (.jks)
@@ -76,9 +77,14 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease bundleRelease
 
+      - run: npm run build:extension
+
       - name: Collect artifacts
         run: |
           mkdir -p out
+          (cd dist/extension/chrome && zip -qr "$GITHUB_WORKSPACE/out/ava-negar-extension-chrome-$APP_VERSION_NAME.zip" .)
+          (cd dist/extension/firefox && zip -qr "$GITHUB_WORKSPACE/out/ava-negar-extension-firefox-$APP_VERSION_NAME.zip" .)
+          git archive --format=zip -o "out/ava-negar-source-$APP_VERSION_NAME.zip" HEAD
           cp android/app/build/outputs/apk/release/app-release.apk "out/ava-negar-$APP_VERSION_NAME.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "out/ava-negar-$APP_VERSION_NAME.aab"
           (cd out && sha256sum * > SHA256SUMS.txt)

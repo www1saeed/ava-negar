@@ -1,0 +1,31 @@
+AVA Negar wandelt persische Sprache in sauberen persischen Text um – direkt auf deinem Handy, ohne Internet. Keine Cloud, kein Konto, keine Werbung: deine Stimme verlässt das Gerät nie.
+
+<b>100 % auf dem Gerät</b>
+• Die Spracherkennung läuft lokal mit sherpa-onnx. Nach dem einmaligen Laden eines Modells funktioniert sie im Flugmodus.
+• Persische Modelle (Shenava) mit etwa 10 % Wortfehlerrate oder Whisper small.
+• Modelle offline aus einem Ordner importieren.
+
+<b>Sauberer persischer Text</b>
+• Negar korrigiert arabisches ي/ك, Halbleerzeichen, Ziffern und Satzzeichen automatisch.
+• Rohtext und bereinigten Text Wort für Wort vergleichen.
+• Umgangssprachliche Formen (دیگه، نمیتونم) behalten, anbieten oder in Schriftsprache umwandeln – Wort für Wort oder den ganzen Text auf einmal, mit Rückgängig.
+
+<b>Kluge Wortvorschläge</b>
+• Wörter, bei denen die Erkennung unsicher war, sind markiert; ein Tipp zeigt die Varianten.
+• Die schnelle Durchsicht springt von einem unsicheren Wort zum nächsten.
+• AVA Negar lernt aus gewählten Varianten und umgetippten Wörtern – nur auf deinem Gerät. Die Liste lässt sich exportieren und importieren.
+
+<b>Aufnahmen und Dateien</b>
+• Mit dem Mikrofon diktieren; weitere Aufnahmen kommen in eine neue Zeile.
+• Audiodateien (WAV, MP3, M4A, OGG, FLAC) bis 30 Minuten umwandeln.
+• Den Text kopieren oder in jede App teilen.
+
+<b>Für Persisch gemacht</b>
+• Oberfläche von rechts nach links auf Persisch, Englisch oder Deutsch, Schrift Vazirmatn.
+• Eine schmale Leiste über der Tastatur für Halbleerzeichen, « » ؟ ، ؛ und persische Ziffern.
+
+<b>Kostenlos und Open Source</b>
+Keine Werbung, kein Tracking, keine Analyse. Quellcode: github.com/www1saeed/ava-negar
+Auch als Web-App (auch für iPhone und iPad) und als Browser-Add-on: ava.1irani.com
+
+Modell-Lizenzen: Shenava cc-by-nc-4.0 (nicht kommerziell), Whisper MIT.

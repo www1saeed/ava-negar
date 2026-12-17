@@ -11,6 +11,7 @@ export const EN: SiteContent = {
     how: 'How it works',
     download: 'Download',
     about: 'About',
+    privacy: 'Privacy',
     openApp: 'Open the app',
   },
   home: {
@@ -275,6 +276,67 @@ export const EN: SiteContent = {
         },
       ],
     },
+    privacy: {
+      title: 'Privacy policy',
+      lead: 'AVA Negar (Android app, web app and browser add-on) collects no personal data. Your voice and your text are processed on your device only. Effective 17 December 2026.',
+      sections: [
+        {
+          title: 'In short',
+          list: [
+            'No account, no ads, no analytics, no tracking, no cookies.',
+            'Audio and text are processed on your device and are never sent to us or to anyone else.',
+            'There is no server of ours that receives data.',
+          ],
+        },
+        {
+          title: 'Microphone and audio files',
+          paragraphs: [
+            'The microphone is used only while you record. The audio stays in the device’s memory, is turned into text on the device and is then discarded; it is not stored. Audio files you convert are read on the device and are not uploaded.',
+          ],
+        },
+        {
+          title: 'Text, settings and learned corrections',
+          paragraphs: [
+            'The recognized text stays in the app until you copy or share it yourself. Your settings, the downloaded speech models and the corrections the app learns from you are stored only on your device (in the app’s or the browser’s storage). You can delete them at any time in the settings, by deleting a model or by uninstalling the app or add-on.',
+          ],
+        },
+        {
+          title: 'Network connections',
+          paragraphs: [
+            'AVA Negar works without the internet. It connects only in these cases, without sending any audio or text:',
+          ],
+          list: [
+            'Speech models are downloaded from Hugging Face (huggingface.co) when you choose to download one.',
+            'The Android app asks GitHub (api.github.com) whether a new version exists, when it opens; you can turn this off in the settings.',
+            'This website and the web app are hosted on GitHub Pages.',
+            'These providers receive your IP address and the usual technical request data, as with any download, and process them under their own privacy policies (Hugging Face, GitHub).',
+          ],
+        },
+        {
+          title: 'Browser add-on',
+          paragraphs: [
+            'The add-on adds a microphone button to text fields and inserts the recognized text into the field you are typing in. It does not read, store or send the content of websites. Permissions: “storage” for your settings, “offscreen” (Chrome/Edge) to record in the background, and a content script on web pages for the field button. The add-on declares that it collects no data.',
+          ],
+        },
+        {
+          title: 'Android permissions',
+          list: [
+            'RECORD_AUDIO: to record your voice for recognition on the device.',
+            'INTERNET: only for the model download and the update check described above.',
+          ],
+        },
+        {
+          title: 'Children',
+          paragraphs: ['AVA Negar collects no data from anyone, including children.'],
+        },
+        {
+          title: 'Changes and contact',
+          paragraphs: [
+            'Changes to this policy are published on this page. Questions: open an issue on GitHub (github.com/www1saeed/ava-negar/issues). Responsible: Saeed Hatami.',
+          ],
+        },
+      ],
+    },
   },
   download: {
     apk: 'Latest APK on GitHub',
@@ -291,6 +353,7 @@ export const EN: SiteContent = {
     ],
   },
   footer: {
+    privacy: 'Privacy policy',
     sister: 'Sister project: Negar',
     sisterText: 'Pinglish → Persian converter',
     source: 'Source code',

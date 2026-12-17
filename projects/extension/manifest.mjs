@@ -33,7 +33,12 @@ export function manifest(browser, version) {
       ? { minimum_chrome_version: '116' }
       : {
           browser_specific_settings: {
-            gecko: { id: 'ava-negar@1irani.com', strict_min_version: '128.0' },
+            gecko: {
+              id: 'ava-negar@1irani.com',
+              strict_min_version: '128.0',
+              // Required by addons.mozilla.org: the add-on collects and sends no data.
+              data_collection_permissions: { required: ['none'] },
+            },
           },
         }),
   };

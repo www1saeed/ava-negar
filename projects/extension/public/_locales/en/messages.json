@@ -3,7 +3,7 @@
     "message": "AVA Negar – Persian dictation"
   },
   "description": {
-    "message": "Offline Persian speech-to-text in any text field: recognized on your device, cleaned up with Negar."
+    "message": "Offline Persian speech-to-text for text fields on the web: recognized on your device, cleaned up with Negar."
   },
   "toggle": {
     "message": "Start or stop a dictation"
