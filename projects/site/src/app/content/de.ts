@@ -191,7 +191,7 @@ export const DE: SiteContent = {
           title: 'Der Ablauf',
           steps: [
             'Audio: Aufnahme oder Audiodatei wird dekodiert und in 16 kHz mono umgewandelt.',
-            'Segmentierung: Lange Aufnahmen werden in Stücke von höchstens 30 s geschnitten, jeweils an der leisesten Stelle vor der Grenze, damit Wörter selten zerschnitten werden.',
+            'Segmentierung: Lange Aufnahmen werden in Stücke von höchstens 28 s geschnitten, jeweils dort, wo am wahrscheinlichsten ein Satz endet: an der längsten deutlichen Pause vor der Grenze, sonst an der leisesten Stelle, damit Wörter selten zerschnitten werden.',
             'Erkennung: sherpa-onnx führt das gewählte Modell aus (NeMo CTC oder Whisper) und liefert den Rohtext.',
             'Bereinigung: Negar wendet persische Rechtschreibung und Virastar-Regeln an: ي→ی, ك→ک, Halbleerzeichen, persische Ziffern, Satzzeichen.',
           ],

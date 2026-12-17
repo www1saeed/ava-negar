@@ -191,7 +191,7 @@ export const EN: SiteContent = {
           title: 'The pipeline',
           steps: [
             'Audio: the microphone recording or audio file is decoded and converted to 16 kHz mono.',
-            'Segmentation: long audio is cut into pieces of at most 30 s, each at the quietest spot near the limit, so words are rarely split.',
+            'Segmentation: long audio is cut into pieces of at most 28 s, each where a sentence most likely ends: the longest clear pause before the limit, else the quietest spot, so words are rarely split.',
             'Recognition: sherpa-onnx runs the chosen model (NeMo CTC or Whisper) and returns the raw text.',
             'Cleanup: Negar applies Persian orthography and Virastar rules: ي→ی, ك→ک, half-spaces, Persian digits, punctuation.',
           ],
