@@ -63,17 +63,20 @@ export function adpcmWavInfo(bytes: ArrayBuffer): AdpcmWavInfo | null {
     const size = view.getUint32(at + 4, true);
     const body = at + 8;
     if (id === 'fmt ' && size >= 16) {
+      // Every field read below lies inside the declared chunk and inside the file.
+      const end = Math.min(body + size, bytes.byteLength);
+      if (body + 16 > end) return null;
+      const fits = (at: number, length: number) => body + at + length <= end;
       const format = view.getUint16(body, true);
       if (format !== WAVE_FORMAT_IMA_ADPCM && format !== WAVE_FORMAT_MS_ADPCM) return null;
       const channels = view.getUint16(body + 2, true);
       const sampleRate = view.getUint32(body + 4, true);
       const blockAlign = view.getUint16(body + 12, true);
-      const extra = size >= 20 ? view.getUint16(body + 16, true) : 0;
-      let samplesPerBlock = extra >= 2 ? view.getUint16(body + 18, true) : 0;
+      const extra = fits(16, 2) ? view.getUint16(body + 16, true) : 0;
       let coefficients = MS_STANDARD_COEFFICIENTS;
-      if (format === WAVE_FORMAT_MS_ADPCM && extra >= 4) {
+      if (format === WAVE_FORMAT_MS_ADPCM && extra >= 4 && fits(20, 2)) {
         const count = view.getUint16(body + 20, true);
-        if (count > 0 && 22 + count * 4 <= size) {
+        if (count > 0 && 4 + count * 4 <= extra && fits(22, count * 4)) {
           coefficients = Array.from(
             { length: count },
             (_, i) =>
@@ -88,12 +91,12 @@ export function adpcmWavInfo(bytes: ArrayBuffer): AdpcmWavInfo | null {
       if (channels < 1 || channels > 8 || !sampleRate || blockAlign <= header * channels) {
         throw new Error('Damaged ADPCM WAV header');
       }
-      // The block size decides; a missing or wrong count in the header is recomputed from it.
-      const fromBlock =
+      // The block size decides: the samples per block follow from it, whatever the header says
+      // (the fact chunk trims the padding of the last block).
+      const samplesPerBlock =
         format === WAVE_FORMAT_IMA_ADPCM
-          ? ((blockAlign - 4 * channels) * 8) / (4 * channels) + 1
-          : ((blockAlign - 7 * channels) * 2) / channels + 2;
-      if (!samplesPerBlock || samplesPerBlock > fromBlock) samplesPerBlock = fromBlock;
+          ? Math.floor(((blockAlign - 4 * channels) * 8) / (4 * channels)) + 1
+          : Math.floor(((blockAlign - 7 * channels) * 2) / channels) + 2;
       fmt = { format, channels, sampleRate, blockAlign, samplesPerBlock, coefficients };
     } else if (id === 'fact' && size >= 4) {
       totalSamples = view.getUint32(body, true);

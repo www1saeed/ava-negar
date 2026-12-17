@@ -362,7 +362,7 @@ on Android and nothing leaving the device. The worker copies the active model fr
 engine, builds the recognizer and frees the copy again. Recordings (MediaRecorder) and audio files
 are decoded and resampled to 16 kHz mono by the browser; long audio is cut into pieces of at most
 28 s where a sentence most likely ends – the longest clear pause in the last 12 s before each
-limit, else the quietest spot – so words are rarely split (limit 2 hours; Android 6 hours). Measured with Shenava Rizeh on a desktop: the model loads in about 3 s, and 14.5 s of
+limit, else the quietest spot – so words are rarely split (limit 1 hour; Android 6 hours). Measured with Shenava Rizeh on a desktop: the model loads in about 3 s, and 14.5 s of
 audio are recognized in about 1.2 s on one thread.
 
 The engine files (`sherpa-onnx-wasm-web.wasm` 16.5 MB, its JS glue and `sherpa-onnx-asr.js`) come

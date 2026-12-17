@@ -15,7 +15,8 @@ object PauseSplitter {
     fun findSentenceEnd(samples: FloatArray, length: Int, rate: Int): Int {
         val window = maxOf(1, rate * WINDOW_MS / 1000)
         val search = minOf(length, SEARCH_SECONDS * rate)
-        val minPause = maxOf(1, MIN_PAUSE_MS / WINDOW_MS)
+        // Rounded up, as on the web: a gap counts only if it lasts at least MIN_PAUSE_MS.
+        val minPause = maxOf(1, (MIN_PAUSE_MS + WINDOW_MS - 1) / WINDOW_MS)
         val from = length - search
         val count = search / window
         if (count == 0) return length

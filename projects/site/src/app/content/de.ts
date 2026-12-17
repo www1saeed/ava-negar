@@ -38,7 +38,7 @@ export const DE: SiteContent = {
       },
       {
         title: 'Aufnahmen und Dateien',
-        text: 'Mit dem Mikrofon diktieren oder Audiodateien (WAV, MP3, M4A, OGG, FLAC) umwandeln, auch stundenlange (im Browser bis 2 Stunden).',
+        text: 'Mit dem Mikrofon diktieren oder Audiodateien (WAV, MP3, M4A, OGG, FLAC) umwandeln, auch stundenlange (im Browser bis 1 Stunde).',
       },
       {
         title: 'Frei und offen',
@@ -100,7 +100,7 @@ export const DE: SiteContent = {
       },
       {
         q: 'Kann es Audiodateien umwandeln?',
-        a: 'Ja: WAV-, MP3-, M4A-, OGG- und FLAC-Aufnahmen und alte ADPCM-WAV-Dateien: auf Android mehrere Stunden, im Browser bis 2 Stunden.',
+        a: 'Ja: WAV-, MP3-, M4A-, OGG- und FLAC-Aufnahmen und alte ADPCM-WAV-Dateien: auf Android mehrere Stunden, im Browser bis 1 Stunde.',
       },
       {
         q: 'Kann ich in andere Websites diktieren?',
@@ -178,7 +178,7 @@ export const DE: SiteContent = {
             'Kein Mikrofon: den Mikrofonzugriff im Browser oder in den Android-Einstellungen erlauben.',
             '„Nicht genug Platz“: Speicher freigeben oder das kleinere Modell wählen.',
             'Alter Browser: Die Modellspeicherung braucht ein aktuelles Chrome, Edge oder Firefox.',
-            'Lange Dateien werden in Stücke von höchstens 28 s geteilt, und zwar am Satzende: an der längsten deutlichen Pause, denn nach dem abschließenden Verb wird gewöhnlich eine Pause gemacht. Die Grenze liegt auf Android bei 6 Stunden, im Browser bei 2 Stunden.',
+            'Lange Dateien werden in Stücke von höchstens 28 s geteilt, und zwar am Satzende: an der längsten deutlichen Pause, denn nach dem abschließenden Verb wird gewöhnlich eine Pause gemacht. Die Grenze liegt auf Android bei 6 Stunden, im Browser bei 1 Stunde.',
           ],
         },
       ],

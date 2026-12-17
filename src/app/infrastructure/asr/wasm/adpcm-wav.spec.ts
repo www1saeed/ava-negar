@@ -230,6 +230,29 @@ describe('ADPCM WAV', () => {
     expect(decodeAdpcmWav(new TextEncoder().encode('ID3 not a wav').buffer)).toBeNull();
   });
 
+  it('follows the block size when the header understates the samples per block', () => {
+    const { bytes, expected } = encode(WAVE_FORMAT_IMA_ADPCM, [left], rate, 256);
+    new DataView(bytes).setUint16(38, 504, true); // 256 bytes hold 505 samples
+    expect(adpcmWavInfo(bytes)!.samplesPerBlock).toBe(505);
+    expect(decodeAdpcmWav(bytes)!.channels).toEqual(expected);
+  });
+
+  it('reads a Microsoft ADPCM extension only inside the fmt chunk', () => {
+    const { bytes, expected } = encode(WAVE_FORMAT_MS_ADPCM, [left], rate, 256);
+    // A 20-byte fmt chunk whose extension claims 4 bytes: the coefficients are not in it.
+    const full = new Uint8Array(bytes);
+    const cut = new Uint8Array(full.length - 30);
+    cut.set(full.subarray(0, 40));
+    cut.set(full.subarray(70), 40);
+    const view = new DataView(cut.buffer);
+    view.setUint32(16, 20, true);
+    view.setUint16(36, 4, true);
+    const info = adpcmWavInfo(cut.buffer)!;
+    expect(info.totalSamples).toBe(4000);
+    expect(info.coefficients).toEqual(MS_STANDARD_COEFFICIENTS);
+    expect(decodeAdpcmWav(cut.buffer)!.channels).toEqual(expected);
+  });
+
   it('decodes a cut-off file up to where it ends', () => {
     const { bytes, expected } = encode(WAVE_FORMAT_IMA_ADPCM, [left], rate, 256);
     const decoded = decodeAdpcmWav(bytes.slice(0, bytes.byteLength - 300))!;

@@ -140,33 +140,28 @@ object AdpcmWav {
                     input.u32() // bytes per second
                     blockAlign = input.u16()
                     input.u16() // bits per sample
+                    // Only what lies inside the declared chunk is read; the rest of it is skipped.
                     var read = 16L
-                    if (size >= 20) {
-                        val extra = input.u16()
-                        read += 2
-                        if (extra >= 2) {
-                            samplesPerBlock = input.u16()
-                            read += 2
-                        }
-                        if (format == MS_ADPCM && extra >= 4) {
-                            val count = input.u16()
-                            read += 2
-                            if (count > 0 && 22 + count * 4L <= size) {
-                                coefficients = Array(count) { intArrayOf(input.u16().toShort().toInt(), input.u16().toShort().toInt()) }
-                                read += count * 4L
-                            }
+                    val extra = if (size >= 18) input.u16().also { read += 2 } else 0
+                    if (format == MS_ADPCM && extra >= 4 && size >= 22) {
+                        input.u16() // samples per block: follows from the block size below
+                        val count = input.u16()
+                        read += 4
+                        if (count > 0 && 4 + count * 4L <= extra && 22 + count * 4L <= size) {
+                            coefficients = Array(count) { intArrayOf(input.u16().toShort().toInt(), input.u16().toShort().toInt()) }
+                            read += count * 4L
                         }
                     }
                     input.skipExactly(size - read + (size and 1))
                     val header = if (format == IMA_ADPCM) 4 else 7
                     require(channels in 1..8 && sampleRate > 0 && blockAlign > header * channels) { "Damaged ADPCM WAV header" }
-                    // The block size decides; a missing or wrong count in the header is recomputed from it.
-                    val fromBlock = if (format == IMA_ADPCM) {
+                    // The block size decides: the samples per block follow from it, whatever the header
+                    // says (the fact chunk trims the padding of the last block).
+                    samplesPerBlock = if (format == IMA_ADPCM) {
                         (blockAlign - 4 * channels) * 8 / (4 * channels) + 1
                     } else {
                         (blockAlign - 7 * channels) * 2 / channels + 2
                     }
-                    if (samplesPerBlock <= 0 || samplesPerBlock > fromBlock) samplesPerBlock = fromBlock
                 }
                 id == "fact" && size >= 4 -> {
                     totalSamples = input.u32()

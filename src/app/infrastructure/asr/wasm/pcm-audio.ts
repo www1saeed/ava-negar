@@ -4,9 +4,10 @@ import { adpcmWavInfo, decodeAdpcmWav, resampleLinear } from './adpcm-wav';
 export const ASR_SAMPLE_RATE = 16_000;
 /**
  * Longest file the browser converts. Unlike Android (6 hours, streamed), the browser decodes a
- * whole file at once: two hours of stereo audio already take about 900 MB.
+ * whole file at once: an hour of stereo audio at 16 kHz takes about 460 MB. The channels are
+ * mixed in place and the pieces for the recognizer are copied one at a time, so nothing doubles.
  */
-export const MAX_AUDIO_SECONDS = 2 * 60 * 60;
+export const MAX_AUDIO_SECONDS = 60 * 60;
 
 /**
  * Decodes any audio the browser understands (WAV, MP3, M4A, OGG, FLAC, WebM …) into 16 kHz mono
@@ -49,16 +50,19 @@ function checkDuration(seconds: number): void {
   }
 }
 
-/** Averages all channels into one (in place for mono, which needs no copy). */
+/**
+ * Averages all channels into the first one and returns it: in place, so a long file does not need
+ * a second copy (the decoded channels are not used afterwards).
+ */
 export function downmix(buffer: Pick<AudioBuffer, 'numberOfChannels' | 'getChannelData'>) {
-  const first = buffer.getChannelData(0);
-  if (buffer.numberOfChannels === 1) return first;
-  const mono = new Float32Array(first.length);
-  for (let c = 0; c < buffer.numberOfChannels; c++) {
+  const mono = buffer.getChannelData(0);
+  const count = buffer.numberOfChannels;
+  if (count === 1) return mono;
+  for (let c = 1; c < count; c++) {
     const channel = buffer.getChannelData(c);
     for (let i = 0; i < mono.length; i++) mono[i] += channel[i];
   }
-  for (let i = 0; i < mono.length; i++) mono[i] /= buffer.numberOfChannels;
+  for (let i = 0; i < mono.length; i++) mono[i] /= count;
   return mono;
 }
 
@@ -81,20 +85,22 @@ export interface SplitOptions {
  * is no pause of `minPauseMs`, the cut goes to the quietest window, so words are rarely cut.
  * The Android plugin splits the same way (PauseSplitter.kt).
  *
- * Returns copies, not views, so each piece can be transferred to the worker on its own.
+ * Yields copies, not views, so each piece can be transferred to the worker on its own; one at a
+ * time, when the recognizer asks for the next, so the audio is never held twice.
  */
-export function splitAtPauses(samples: Float32Array, options: SplitOptions = {}): Float32Array[] {
+export function* splitAtPauses(
+  samples: Float32Array,
+  options: SplitOptions = {},
+): Generator<Float32Array> {
   const rate = options.sampleRate ?? ASR_SAMPLE_RATE;
   const max = Math.round((options.maxSeconds ?? 28) * rate);
-  const pieces: Float32Array[] = [];
   let start = 0;
   while (samples.length - start > max) {
     const cut = start + findSentenceEnd(samples.subarray(start, start + max), options);
-    pieces.push(samples.slice(start, cut));
+    yield samples.slice(start, cut);
     start = cut;
   }
-  if (samples.length > start) pieces.push(samples.slice(start));
-  return pieces;
+  if (samples.length > start) yield samples.slice(start);
 }
 
 /** Where in `piece` (audio up to the limit) to cut: the middle of the best pause near its end. */
@@ -102,7 +108,8 @@ export function findSentenceEnd(piece: Float32Array, options: SplitOptions = {})
   const rate = options.sampleRate ?? ASR_SAMPLE_RATE;
   const window = Math.max(1, Math.round(((options.windowMs ?? 20) / 1000) * rate));
   const search = Math.min(piece.length, Math.round((options.searchSeconds ?? 12) * rate));
-  const minPause = Math.max(1, Math.round((options.minPauseMs ?? 250) / (options.windowMs ?? 20)));
+  // Rounded up, as on Android: a gap counts only if it lasts at least minPauseMs.
+  const minPause = Math.max(1, Math.ceil((options.minPauseMs ?? 250) / (options.windowMs ?? 20)));
   const from = piece.length - search;
   const count = Math.floor(search / window);
   if (count === 0) return piece.length;
