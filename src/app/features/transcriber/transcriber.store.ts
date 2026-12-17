@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
+import { SuggestionsStore } from '../suggestions/suggestions.store';
 import { diffWords } from './word-diff';
 
 export type ModelStatus = 'checking' | 'missing' | 'downloading' | 'ready' | 'error';
@@ -12,6 +13,8 @@ export class TranscriberStore {
   private readonly normalizer = inject(TEXT_NORMALIZER);
   private readonly picker = inject(AUDIO_FILE_PICKER);
   private readonly pendingTasks = inject(PendingTasks);
+  /** Word suggestions, where the screen provides them. */
+  private readonly suggestions = inject(SuggestionsStore, { optional: true });
 
   readonly modelStatus = signal<ModelStatus>('checking');
   readonly downloadPercent = signal(0);
@@ -93,7 +96,7 @@ export class TranscriberStore {
       this.pendingAction.set(null);
       transcribing = true;
       const { rawText } = await this.engine.transcribeAudioFile(file.uri);
-      this.append(rawText);
+      await this.append(rawText);
     } catch (e) {
       this.fail(e, false);
     } finally {
@@ -116,6 +119,7 @@ export class TranscriberStore {
     this.rawText.set('');
     this.text.set('');
     this.error.set(null);
+    this.suggestions?.reset();
   }
 
   private async start(): Promise<void> {
@@ -135,7 +139,7 @@ export class TranscriberStore {
     this.recordingStatus.set('transcribing');
     try {
       const { rawText } = await this.engine.stopAndTranscribe();
-      this.append(rawText);
+      await this.append(rawText);
     } catch (e) {
       this.fail(e, false);
     } finally {
@@ -143,9 +147,14 @@ export class TranscriberStore {
     }
   }
 
-  private append(segment: string): void {
+  private async append(segment: string): Promise<void> {
     if (!segment.trim()) return;
-    const shown = this.negarEnabled() ? this.normalizer.normalize(segment) : segment;
+    let shown = segment;
+    if (this.negarEnabled()) {
+      shown = this.normalizer.normalize(segment);
+      // The most likely spellings (موزوع → موضوع); the original stays one tap away.
+      if (this.suggestions) shown = await this.suggestions.correct(shown);
+    }
     this.rawText.update((t) => join(t, segment));
     this.text.update((t) => join(t, shown));
   }

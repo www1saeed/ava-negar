@@ -1,6 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import type { AudioFilePicker, PickedAudioFile } from '../../core/domain';
-import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
+import {
+  AUDIO_FILE_PICKER,
+  SPEECH_TO_TEXT_ENGINE,
+  TEXT_NORMALIZER,
+  WORD_SUGGESTER,
+} from '../../core/di/tokens';
+import { NegarWordSuggesterAdapter } from '../../infrastructure/negar/negar-word-suggester.adapter';
+import { SuggestionsStore } from '../suggestions/suggestions.store';
 import {
   MOCK_RAW_TRANSCRIPTS,
   MockSpeechToTextAdapter,
@@ -224,5 +231,39 @@ describe('TranscriberStore', () => {
     finish();
     await download;
     expect(store.modelStatus()).toBe('ready');
+  });
+});
+
+describe('TranscriberStore with word suggestions', () => {
+  function setupWithSuggestions(transcript: string) {
+    const engine = new MockSpeechToTextAdapter({ delayMs: 0, modelDownloaded: true });
+    vi.spyOn(engine, 'stopAndTranscribe').mockResolvedValue({ rawText: transcript, durationMs: 1 });
+    TestBed.configureTestingModule({
+      providers: [
+        TranscriberStore,
+        SuggestionsStore,
+        { provide: SPEECH_TO_TEXT_ENGINE, useValue: engine },
+        { provide: TEXT_NORMALIZER, useValue: new NegarNormalizerAdapter() },
+        { provide: WORD_SUGGESTER, useValue: new NegarWordSuggesterAdapter() },
+        { provide: AUDIO_FILE_PICKER, useValue: { pickAudioFile: async () => null } },
+      ],
+    });
+    return TestBed.inject(TranscriberStore);
+  }
+
+  it('shows the likely spelling and keeps the raw text', async () => {
+    const store = setupWithSuggestions('این موزوع مهم است');
+    await store.init();
+    await record(store);
+    expect(store.text()).toBe('این موضوع مهم است');
+    expect(store.rawText()).toBe('این موزوع مهم است');
+  });
+
+  it('leaves the recognizer output alone with Negar off', async () => {
+    const store = setupWithSuggestions('این موزوع');
+    await store.init();
+    store.setNegarEnabled(false);
+    await record(store);
+    expect(store.text()).toBe('این موزوع');
   });
 });

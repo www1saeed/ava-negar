@@ -37,18 +37,20 @@ src/app/
 │  │  ├─ audio-file-picker.ts       AudioFilePicker
 │  │  ├─ speech-model-manager.ts    SpeechModelManager (Modelle wählen, laden, importieren, löschen)
 │  │  ├─ speech-to-text-engine.ts   SpeechToTextEngine
-│  │  └─ text-normalizer.ts         TextNormalizer, NegarOptions
+│  │  ├─ text-normalizer.ts         TextNormalizer, NegarOptions
+│  │  └─ word-suggester.ts          WordSuggester, WordSuggestion
 │  └─ di/                InjectionTokens + provideAvaNegar({ asr })
 ├─ infrastructure/
-│  ├─ negar/             NegarNormalizerAdapter (auf Basis von @1irani/negar)
+│  ├─ negar/             NegarNormalizerAdapter, NegarWordSuggesterAdapter (auf Basis von @1irani/negar)
 │  ├─ asr/               Modellkatalog, Engines und Modellverwaltung (nativ + Mock)
 │  └─ platform/          Kopieren / Teilen, Audiodatei-Auswahl, Einstellungsspeicher
 ├─ features/transcriber/ Hauptscreen: Store (Signals) + Komponente
+├─ features/suggestions/ Wortvorschläge: Store, Markierungsebene, Vorschlagsleiste
 └─ features/settings/    Modelleinstellungen: Store + Panel
 plugins/capacitor-offline-asr/   lokales Capacitor-Plugin (TS-API, Web-Fallback, Android: Aufnahme, Download, sherpa-onnx)
 ```
 
-DI-Tokens: `SPEECH_TO_TEXT_ENGINE`, `SPEECH_MODEL_MANAGER`, `TEXT_NORMALIZER`, `AUDIO_FILE_PICKER`. Welche Engine läuft, legt
+DI-Tokens: `SPEECH_TO_TEXT_ENGINE`, `SPEECH_MODEL_MANAGER`, `TEXT_NORMALIZER`, `WORD_SUGGESTER`, `AUDIO_FILE_PICKER`. Welche Engine läuft, legt
 [`app.config.ts`](../src/app/app.config.ts) fest: `provideAvaNegar({ asr: 'mock' | 'native' | 'auto' })`.
 Eingestellt ist `auto`: nativ auf Android/iOS, WebAssembly im Browser (simuliert, wo dem Browser
 OPFS, Worker oder WebAssembly fehlen); `mock` ist für Tests und UI-Arbeit.
@@ -56,7 +58,8 @@ OPFS, Worker oder WebAssembly fehlen); `mock` ist für Tests und UI-Arbeit.
 ### Pipeline
 
 ```
-Mikrofon (16 kHz, mono, PCM16) → SpeechToTextEngine → Rohtext → NegarNormalizerAdapter → Text
+Mikrofon (16 kHz, mono, PCM16) → SpeechToTextEngine → Rohtext → NegarNormalizerAdapter
+  → Wortvorschläge (wahrscheinliche Schreibung) → Text
 ```
 
 `NegarNormalizerAdapter` (synchron, idempotent) wendet in dieser Reihenfolge an, jeder Schritt per
@@ -203,6 +206,32 @@ Zum Testen ohne Download ein Modell direkt ablegen (Debug-Build, Dateinamen wie 
 adb push model.int8.onnx tokens.txt /data/local/tmp/
 adb shell "run-as org.avanegar.app sh -c 'mkdir -p files/models/fa-shenava-koochik-v1.0-int8 && cp /data/local/tmp/model.int8.onnx /data/local/tmp/tokens.txt files/models/fa-shenava-koochik-v1.0-int8/'"
 ```
+
+## Wortvorschläge
+
+Spracherkenner verwechseln gleich klingende Buchstaben (ت/ط, س/ص/ث, ز/ذ/ض/ظ, ه/ح, ق/غ, ا/ع),
+schreiben Wörter, die das Wörterbuch nicht kennt, und ziehen Wörter zusammen. Wie bei Negar zeigt
+der Editor die wahrscheinlichste Schreibung und bietet die anderen an:
+
+- **Die wahrscheinliche Schreibung wird übernommen**, bei jedem neuen Transkript (موزوع → موضوع).
+  Ein geändertes Wort bekommt eine feine Unterstreichung. Ein Tipp darauf holt zurück, was der
+  Erkenner geschrieben hat.
+- **Zweifelhafte Wörter werden gepunktet unterstrichen**, etwa سد, wenn صد ebenso wahrscheinlich
+  ist. Ein Screenreader hört, wie viele es sind.
+- **Ein Tipp auf ein Wort** öffnet die Vorschlagsleiste: seine Varianten, nummeriert, und
+  _Behalten_. Eine Variante ersetzt das Wort wie Tippen, Strg+Z macht es rückgängig. Die Leiste
+  lässt den Fokus im Editor und die Handytastatur offen.
+- **Umgangssprachliche Wörter** (دیگه, نیومدی) bleiben, wie gesprochen; die Schriftform wird als
+  Variante angeboten.
+- Ist _Automatisch mit Negar bearbeiten_ aus, wird nichts geändert oder markiert.
+
+Die Engine ist [`@1irani/negar/suggest`](https://github.com/www1saeed/negar/tree/main/packages/core)
+hinter dem Port `WordSuggester`. Ihre Wortliste (rund 430 KB) ist ein eigener Chunk: Er wird erst
+beim ersten Bedarf geladen und vom Service Worker zwischengespeichert. Auf Android ist er Teil der
+App, also offline verfügbar. Die Markierungen liegen in einer Ebene hinter dem transparenten
+Textfeld, mit gleicher Schrift, gleichem Innenabstand und gleichem Umbruch, und scrollen mit. So
+bleibt der Editor ein normales Textfeld für Tastatur, Zeichenleiste und Systemeingabe. Die
+Vorschläge werden 300 ms nach der letzten Änderung neu berechnet.
 
 ## Oberflächensprache und Info-Seite
 

@@ -36,18 +36,21 @@ src/app/
 │  │  ├─ audio-file-picker.ts       AudioFilePicker
 │  │  ├─ speech-model-manager.ts    SpeechModelManager (choose, download, import, delete models)
 │  │  ├─ speech-to-text-engine.ts   SpeechToTextEngine
-│  │  └─ text-normalizer.ts         TextNormalizer, NegarOptions
+│  │  ├─ text-normalizer.ts         TextNormalizer, NegarOptions
+│  │  └─ word-suggester.ts          WordSuggester, WordSuggestion
 │  └─ di/                InjectionTokens + provideAvaNegar({ asr })
 ├─ infrastructure/
-│  ├─ negar/             NegarNormalizerAdapter (on top of @1irani/negar)
+│  ├─ negar/             NegarNormalizerAdapter, NegarWordSuggesterAdapter (on top of @1irani/negar)
 │  ├─ asr/               model catalog, engines and model management (native + mock)
 │  └─ platform/          copy / share, audio file picker, settings store
 ├─ features/transcriber/ main screen: store (signals) + component
+├─ features/suggestions/ word suggestions: store, mark layer, suggestion bar
 └─ features/settings/    model settings: store + panel
 plugins/capacitor-offline-asr/   local Capacitor plugin (TS API, web fallback, Android: recording, download, import, sherpa-onnx)
 ```
 
-DI tokens: `SPEECH_TO_TEXT_ENGINE`, `SPEECH_MODEL_MANAGER`, `TEXT_NORMALIZER`, `AUDIO_FILE_PICKER`.
+DI tokens: `SPEECH_TO_TEXT_ENGINE`, `SPEECH_MODEL_MANAGER`, `TEXT_NORMALIZER`, `WORD_SUGGESTER`,
+`AUDIO_FILE_PICKER`.
 [`app.config.ts`](src/app/app.config.ts) picks the engine:
 `provideAvaNegar({ asr: 'mock' | 'native' | 'auto' })`. The default `auto` uses the native engine on
 Android/iOS and the WebAssembly engine in the browser (the simulated one where the browser lacks
@@ -56,7 +59,8 @@ OPFS, workers or WebAssembly); `mock` is for tests and UI work.
 ### Pipeline
 
 ```
-microphone (16 kHz, mono, PCM16) → SpeechToTextEngine → raw text → NegarNormalizerAdapter → text
+microphone (16 kHz, mono, PCM16) → SpeechToTextEngine → raw text → NegarNormalizerAdapter
+  → word suggestions (likely spellings) → text
 ```
 
 `NegarNormalizerAdapter` (synchronous, idempotent) applies these steps in order; each one can be
@@ -196,6 +200,29 @@ models.
 | Recordings | `/data/data/org.avanegar.app/cache/recordings/rec-*.wav` | `Directory.Cache/recordings/` |
 
 Model files (`*.onnx`, `*.bin`, `*.gguf`) do not belong in the repository (`.gitignore`).
+
+## Word suggestions
+
+Speech recognizers mishear letters that sound the same (ت/ط, س/ص/ث, ز/ذ/ض/ظ, ه/ح, ق/غ, ا/ع), write
+words the dictionary does not know and run words together. As in Negar, the editor shows the most
+likely spelling and offers the others:
+
+- **The likely spelling is applied** to each new transcript (موزوع → موضوع). A changed word gets a
+  thin underline. Tapping it brings back what the recognizer wrote.
+- **Words in doubt get a dotted underline**, for example سد when صد is just as likely. A screen
+  reader hears how many there are.
+- **Tapping a word** opens the suggestion bar: its variants, numbered, and _Keep_. A variant
+  replaces the word the way typing would, so Ctrl+Z undoes it. The bar keeps the focus in the editor
+  and the phone keyboard open.
+- **Colloquial words** (دیگه, نیومدی) stay as spoken; their written form is offered as a variant.
+- With _Auto-edit with Negar_ off, nothing is changed or marked.
+
+The engine is [`@1irani/negar/suggest`](https://github.com/www1saeed/negar/tree/main/packages/core)
+behind the `WordSuggester` port. Its word list (about 430 KB) is a separate chunk, loaded when it
+is first needed and cached by the service worker. On Android it is part of the app, so it works
+offline. The marks live in a layer behind the transparent textarea, with the same font, padding and
+wrapping, scrolled along with it. So the editor stays a plain textarea for the keyboard, the
+character bar and the system input. Suggestions are recomputed 300 ms after the last edit.
 
 ## Interface language and info page
 

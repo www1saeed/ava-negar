@@ -18,6 +18,10 @@ import { FocusWithin } from '../keyboard/focus-within.directive';
 import { PersianTyping } from '../keyboard/persian-typing.directive';
 import { ModelSettingsPanel } from '../settings/model-settings.panel';
 import { ModelSettingsStore } from '../settings/model-settings.store';
+import { typeInto } from '../keyboard/text-editing';
+import { markPieces } from '../suggestions/marks';
+import { SuggestionBar } from '../suggestions/suggestion-bar';
+import { type EditorWord, SuggestionsStore } from '../suggestions/suggestions.store';
 import { TranscriberStore } from './transcriber.store';
 
 @Component({
@@ -29,13 +33,15 @@ import { TranscriberStore } from './transcriber.store';
     CharacterBar,
     PersianTyping,
     FocusWithin,
+    SuggestionBar,
   ],
   templateUrl: './transcriber.page.html',
-  providers: [TranscriberStore, ModelSettingsStore],
+  providers: [TranscriberStore, ModelSettingsStore, SuggestionsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TranscriberPage implements OnInit {
   protected readonly store = inject(TranscriberStore);
+  protected readonly suggestions = inject(SuggestionsStore);
   private readonly shareService = inject(ShareService);
 
   protected readonly showDiff = signal(false);
@@ -66,7 +72,30 @@ export class TranscriberPage implements OnInit {
       this.store.modelStatus() === 'downloading',
   );
 
+  /** Cursor position in the editor; null while text is selected. */
+  private readonly caret = signal<number | null>(null);
+  protected readonly markPieces = computed(() =>
+    markPieces(this.store.text(), this.suggestions.words()),
+  );
+  /** The word at the cursor, when it has variants: its bar shows while the editor has the focus. */
+  protected readonly activeWord = computed(() => {
+    const caret = this.caret();
+    return caret !== null && this.editorFocused()
+      ? this.suggestions.at(this.store.text(), caret)
+      : null;
+  });
+  protected readonly uncertainLabel = computed(() => {
+    const n = this.suggestions.uncertainCount();
+    return n ? this.t().suggestions.count(n, this.i18n.number(n)) : '';
+  });
+
   constructor() {
+    // Suggestions follow the text; with Negar off nothing is marked.
+    effect(() => {
+      const text = this.store.text();
+      const on = this.store.negarEnabled();
+      untracked(() => (on ? this.suggestions.update(text) : this.suggestions.pause()));
+    });
     // Re-check the active model after every change in the settings, even when it finishes
     // after the panel was closed.
     effect(() => {
@@ -82,6 +111,24 @@ export class TranscriberPage implements OnInit {
 
   protected onTextInput(event: Event): void {
     this.store.text.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  protected trackCaret(editor: HTMLTextAreaElement): void {
+    const { selectionStart, selectionEnd } = editor;
+    this.caret.set(selectionStart === selectionEnd ? selectionStart : null);
+  }
+
+  /** Puts the chosen variant in place of the word, as typing would (Ctrl+Z undoes it). */
+  protected pick(editor: HTMLTextAreaElement, word: EditorWord, value: string): void {
+    if (editor.value.slice(word.start, word.end) !== word.text) return;
+    editor.setSelectionRange(word.start, word.end);
+    typeInto(editor, value);
+    this.suggestions.keep(value);
+    this.trackCaret(editor);
+  }
+
+  protected keep(word: EditorWord): void {
+    this.suggestions.keep(word.text);
   }
 
   protected onNegarToggle(event: Event): void {

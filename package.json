@@ -23,7 +23,7 @@
   "private": true,
   "packageManager": "npm@11.17.0",
   "dependencies": {
-    "@1irani/negar": "^0.1.0",
+    "@1irani/negar": "^0.2.0",
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
     "@angular/core": "^22.3.0",

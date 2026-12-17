@@ -13,12 +13,14 @@ import { OpfsSpeechModelManager } from '../../infrastructure/asr/opfs-speech-mod
 import { WasmSherpaOnnxAdapter } from '../../infrastructure/asr/wasm-sherpa-onnx.adapter';
 import { CapacitorAudioFilePicker } from '../../infrastructure/platform/capacitor-audio-file-picker';
 import { NegarNormalizerAdapter } from '../../infrastructure/negar/negar-normalizer.adapter';
+import { NegarWordSuggesterAdapter } from '../../infrastructure/negar/negar-word-suggester.adapter';
 import { capacitorPreferences } from '../../infrastructure/platform/key-value-store';
 import {
   AUDIO_FILE_PICKER,
   SPEECH_MODEL_MANAGER,
   SPEECH_TO_TEXT_ENGINE,
   TEXT_NORMALIZER,
+  WORD_SUGGESTER,
 } from './tokens';
 
 /**
@@ -40,6 +42,7 @@ export function provideAvaNegar(options: { asr: AsrEngineChoice }): EnvironmentP
       : new MockSpeechModelManager({ prefs: capacitorPreferences });
   return makeEnvironmentProviders([
     { provide: TEXT_NORMALIZER, useFactory: () => new NegarNormalizerAdapter() },
+    { provide: WORD_SUGGESTER, useFactory: () => new NegarWordSuggesterAdapter() },
     // Same picker everywhere: the plugin's web fallback covers the browser.
     { provide: AUDIO_FILE_PICKER, useFactory: () => new CapacitorAudioFilePicker(OfflineAsr) },
     { provide: SPEECH_MODEL_MANAGER, useValue: models },

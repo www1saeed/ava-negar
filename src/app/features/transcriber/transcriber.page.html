@@ -126,18 +126,48 @@
   <!-- Editor and character bar count as one for the focus, so Tab can reach the bar. -->
   <div class="flex min-h-0 flex-1 flex-col gap-3" (appFocusWithin)="editorFocused.set($event)">
     <label class="sr-only" for="transcript">{{ t().editor.label }}</label>
-    <textarea
-      #editor
-      id="transcript"
+    <!-- The layer behind the transparent textarea draws the marks at the same places. -->
+    <div
+      class="relative flex min-h-32 flex-1 rounded-2xl border border-slate-200 bg-white shadow-sm focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-200"
       [class.min-h-56]="!keyboardOpen()"
-      class="min-h-32 flex-1 resize-none rounded-2xl border border-slate-200 bg-white p-4 text-lg leading-loose shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
-      dir="rtl"
-      lang="fa"
-      [placeholder]="t().editor.placeholder"
-      [value]="store.text()"
-      [appPersianTyping]="keyboard.mode() === 'keyboard' && keyboard.physicalPersian()"
-      (input)="onTextInput($event)"
-    ></textarea>
+    >
+      <div
+        #marks
+        class="editor-text pointer-events-none absolute inset-0 overflow-hidden text-transparent"
+        aria-hidden="true"
+        dir="rtl"
+        lang="fa"
+      >
+        <!-- Text through [textContent] only: template whitespace would shift the layer. -->
+        @for (piece of markPieces(); track $index) {
+          <span
+            [class]="piece.kind ? 'mark-' + piece.kind : null"
+            [textContent]="piece.text"
+          ></span>
+        }
+      </div>
+      <textarea
+        #editor
+        id="transcript"
+        class="editor-text relative flex-1 resize-none overflow-y-auto bg-transparent outline-none"
+        dir="rtl"
+        lang="fa"
+        [placeholder]="t().editor.placeholder"
+        [value]="store.text()"
+        [appPersianTyping]="keyboard.mode() === 'keyboard' && keyboard.physicalPersian()"
+        (input)="onTextInput($event)"
+        (scroll)="marks.scrollTop = editor.scrollTop"
+        (click)="trackCaret(editor)"
+        (keyup)="trackCaret(editor)"
+        (select)="trackCaret(editor)"
+        (focus)="trackCaret(editor)"
+      ></textarea>
+    </div>
+    <p class="sr-only" role="status" aria-live="polite">{{ uncertainLabel() }}</p>
+
+    @if (activeWord(); as word) {
+      <app-suggestion-bar [word]="word" (picked)="pick(editor, word, $event)" (kept)="keep(word)" />
+    }
 
     @if (keyboard.mode() === 'bar' && keyboard.characterBar() && editorFocused()) {
       <app-character-bar [target]="editor" />
