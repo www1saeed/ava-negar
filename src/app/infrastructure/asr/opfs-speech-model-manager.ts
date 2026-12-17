@@ -24,6 +24,8 @@ export interface OpfsSpeechModelOptions {
   readonly persist?: () => Promise<unknown>;
   /** Catalog lookup; replaced in tests with small files. */
   readonly entry?: (id: string) => CatalogEntry;
+  /** Runs `task` while holding the named lock in every tab of this origin (Web Locks API). */
+  readonly lock?: <T>(name: string, task: () => Promise<T>) => Promise<T>;
 }
 
 /**
@@ -32,7 +34,7 @@ export interface OpfsSpeechModelOptions {
  * Downloading is a one-time network step from Hugging Face; importing from a folder works
  * offline. Every file is checked against its SHA-256 while it streams in, so even the 262 MB
  * Whisper decoder never has to be held in memory as a whole. A failed or cancelled attempt
- * leaves nothing behind.
+ * leaves nothing behind, and tabs that share the storage install and delete one model at a time.
  */
 export class OpfsSpeechModelManager extends CatalogModelManager {
   private readonly root: () => Promise<FileSystemDirectoryHandle>;
@@ -41,6 +43,7 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
   private readonly freeBytes: () => Promise<number | null>;
   private readonly persist: () => Promise<unknown>;
   private readonly entry: (id: string) => CatalogEntry;
+  private readonly lock: <T>(name: string, task: () => Promise<T>) => Promise<T>;
 
   constructor(options: OpfsSpeechModelOptions) {
     super(options.prefs);
@@ -50,6 +53,7 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     this.freeBytes = options.freeBytes ?? browserFreeBytes;
     this.persist = options.persist ?? (() => navigator.storage.persist?.() ?? Promise.resolve());
     this.entry = options.entry ?? catalogEntry;
+    this.lock = options.lock ?? webLock;
   }
 
   /** True when this browser offers OPFS. */
@@ -76,12 +80,19 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
   }
 
   async download(id: string, onProgress?: ModelProgressCallback): Promise<void> {
-    await this.install(id, onProgress, async (file) => {
-      const response = await this.fetchFn(file.url);
-      if (!response.ok || !response.body) {
-        throw new Error(`DOWNLOAD_FAILED: ${file.fileName} (HTTP ${response.status})`);
+    await this.withModelLock(id, async () => {
+      // Another tab may have installed it while this one waited for the lock.
+      if ((await this.state(id)).installed) {
+        onProgress?.(100);
+        return;
       }
-      return response.body;
+      await this.install(id, onProgress, async (file) => {
+        const response = await this.fetchFn(file.url);
+        if (!response.ok || !response.body) {
+          throw new Error(`DOWNLOAD_FAILED: ${file.fileName} (HTTP ${response.status})`);
+        }
+        return response.body;
+      });
     });
   }
 
@@ -94,13 +105,25 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     for (const file of picked) if (!byName.has(file.name)) byName.set(file.name, file);
     const missing = spec.files.filter((f) => !byName.has(f.fileName)).map((f) => f.fileName);
     if (missing.length > 0) throw new Error(`MISSING_FILES: ${missing.join(', ')}`);
-    await this.install(id, onProgress, async (file) => byName.get(file.fileName)!.stream());
+    // A file of the wrong size is the wrong file: refuse it before anything is written.
+    const wrongSize = spec.files.find(
+      (f) => f.sizeBytes !== undefined && byName.get(f.fileName)!.size !== f.sizeBytes,
+    );
+    if (wrongSize) throw new Error(`CHECKSUM_MISMATCH: ${wrongSize.fileName}`);
+    await this.withModelLock(id, () =>
+      this.install(id, onProgress, async (file) => byName.get(file.fileName)!.stream()),
+    );
     return true;
   }
 
   async remove(id: string): Promise<void> {
     this.entry(id); // throws for unknown ids
-    await removeIfPresent(await this.modelsDir(), id);
+    await this.withModelLock(id, async () => removeIfPresent(await this.modelsDir(), id));
+  }
+
+  /** Serialises installing and deleting one model across all tabs that share this OPFS. */
+  private withModelLock<T>(id: string, task: () => Promise<T>): Promise<T> {
+    return this.lock(`ava-negar:model:${id}`, task);
   }
 
   private async install(
@@ -128,18 +151,29 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
         const target = await dir.getFileHandle(file.fileName, { create: true });
         if (typeof target.createWritable !== 'function') throw new Error('OPFS_UNSUPPORTED');
         const writable = await target.createWritable();
+        let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+        let fileBytes = 0;
         try {
-          const reader = (await open(file)).getReader();
+          reader = (await open(file)).getReader();
           for (;;) {
             const { done, value } = await reader.read();
             if (done) break;
+            fileBytes += value.byteLength;
+            // Never write more than the catalog promises: a larger file is the wrong file.
+            if (file.sizeBytes !== undefined && fileBytes > file.sizeBytes) {
+              throw new Error(`CHECKSUM_MISMATCH: ${file.fileName}`);
+            }
             hash.update(value);
             await writable.write(value as Uint8Array<ArrayBuffer>);
             written += value.byteLength;
             onProgress?.(Math.min(100, (written / total) * 100));
           }
+          if (file.sizeBytes !== undefined && fileBytes !== file.sizeBytes) {
+            throw new Error(`CHECKSUM_MISMATCH: ${file.fileName}`);
+          }
           await writable.close();
         } catch (e) {
+          await reader?.cancel().catch(() => undefined);
           await writable.abort().catch(() => undefined);
           throw e;
         }
@@ -150,6 +184,10 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
       await writeText(dir, COMPLETE_MARKER, new Date().toISOString());
     } catch (e) {
       await removeIfPresent(models, id).catch(() => undefined);
+      // The quota can shrink during the download, e.g. while another tab loads a model.
+      if (isQuotaExceeded(e)) {
+        throw new Error(`NO_SPACE: ${Math.ceil(model.sizeBytes / 1e6)} MB`, { cause: e });
+      }
       throw e;
     }
     onProgress?.(100);
@@ -211,6 +249,16 @@ async function removeIfPresent(dir: FileSystemDirectoryHandle, name: string): Pr
   } catch (e) {
     if (!isNotFound(e)) throw e;
   }
+}
+
+/** Web Locks where available; without them (very old browsers) the task simply runs. */
+function webLock<T>(name: string, task: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  return locks ? (locks.request(name, task) as Promise<T>) : task();
+}
+
+function isQuotaExceeded(e: unknown): boolean {
+  return e instanceof DOMException && e.name === 'QuotaExceededError';
 }
 
 function isNotFound(e: unknown): boolean {
