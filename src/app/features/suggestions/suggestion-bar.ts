@@ -21,7 +21,12 @@ import type { EditorWord } from './suggestions.store';
   selector: 'app-suggestion-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Arrow keys on the host: the toolbar itself is no Tab stop, its buttons are.
-  host: { '(keydown)': 'onKeydown($event)' },
+  host: {
+    '(keydown)': 'onKeydown($event)',
+    '(pointerdown)': 'onPointerDown($event)',
+    '(pointerup)': 'onPointerUp($event)',
+    '(pointercancel)': 'swipe = null',
+  },
   template: `
     <div
       class="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] rounded-xl border border-amber-200 bg-amber-50/95 p-1.5 shadow-sm"
@@ -69,6 +74,9 @@ export class SuggestionBar {
   readonly word = input.required<EditorWord>();
   readonly picked = output<string>();
   readonly kept = output<void>();
+  /** A swipe across the bar on a touch screen: on to the next or back to the previous word. */
+  readonly swiped = output<1 | -1>();
+  protected swipe: { x: number; y: number; scroll: number } | null = null;
   protected readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
   /** The button that takes the Tab stop. */
@@ -86,6 +94,27 @@ export class SuggestionBar {
       this.word();
       this.focusIndex.set(0);
     });
+  }
+
+  protected onPointerDown(event: PointerEvent): void {
+    if (event.pointerType !== 'touch') return;
+    const bar = (event.currentTarget as HTMLElement).firstElementChild as HTMLElement;
+    this.swipe = { x: event.clientX, y: event.clientY, scroll: bar.scrollLeft };
+  }
+
+  /**
+   * A clear sideways swipe that did not scroll the bar (its variants fit, or it was at its end).
+   * The words run right to left, so a swipe to the left goes on to the next one.
+   */
+  protected onPointerUp(event: PointerEvent): void {
+    const start = this.swipe;
+    this.swipe = null;
+    if (!start) return;
+    const bar = (event.currentTarget as HTMLElement).firstElementChild as HTMLElement;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < 60 || Math.abs(dy) > 40 || bar.scrollLeft !== start.scroll) return;
+    this.swiped.emit(dx < 0 ? 1 : -1);
   }
 
   protected onKeydown(event: KeyboardEvent): void {

@@ -113,6 +113,11 @@ export const FA = {
     },
   },
   suggestions: {
+    position: (at: string, n: string) => `${at} از ${n}`,
+    positionLabel: (at: string, n: string) => `واژهٔ نامطمئن ${at} از ${n}`,
+    next: 'واژهٔ نامطمئن بعدی',
+    nextHint:
+      'واژهٔ نامطمئن بعدی (Alt+↓، قبلی: Alt+↑). Alt+1 تا ۹ گزینه‌ای را برمی‌گزیند، Esc واژه را نگه می‌دارد.',
     bar: (word: string) => `گزینه‌های «\u2068${word}\u2069»`,
     pick: (option: string) => `به جای آن «\u2068${option}\u2069»`,
     keep: 'همین بماند',

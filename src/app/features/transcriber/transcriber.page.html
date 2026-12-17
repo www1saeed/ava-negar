@@ -208,6 +208,7 @@
         (input)="onTextInput($event)"
         (scroll)="marks.scrollTop = editor.scrollTop"
         (click)="trackCaret(editor)"
+        (keydown)="onEditorKey($event, editor)"
         (keyup)="trackCaret(editor)"
         (select)="trackCaret(editor)"
         (focus)="trackCaret(editor)"
@@ -215,8 +216,32 @@
     </div>
     <p class="sr-only" role="status" aria-live="polite">{{ uncertainLabel() }}</p>
 
+    @if (suggestions.uncertainCount() && store.suggestionsEnabled()) {
+      <div class="flex justify-end">
+        <button
+          type="button"
+          class="btn-secondary inline-flex items-center gap-2 py-1.5 text-sm"
+          [appTooltip]="t().suggestions.nextHint"
+          [tooltipLabel]="t().suggestions.next + ', ' + uncertainLabel()"
+          (mousedown)="$event.preventDefault()"
+          (click)="goToUncertain(editor)"
+        >
+          <app-icon name="next" [size]="18" />
+          {{ t().suggestions.next }}
+          <span class="rounded-full bg-amber-100 px-2 text-xs text-amber-900">{{
+            uncertainCounter()
+          }}</span>
+        </button>
+      </div>
+    }
+
     @if (activeWord(); as word) {
-      <app-suggestion-bar [word]="word" (picked)="pick(editor, word, $event)" (kept)="keep(word)" />
+      <app-suggestion-bar
+        [word]="word"
+        (picked)="pick(editor, word, $event)"
+        (kept)="keep(word)"
+        (swiped)="goToUncertain(editor, $event)"
+      />
     }
 
     @if (keyboard.mode() === 'bar' && keyboard.characterBar() && editorFocused()) {

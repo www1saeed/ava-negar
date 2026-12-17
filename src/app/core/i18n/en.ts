@@ -110,6 +110,11 @@ export const EN: Messages = {
     },
   },
   suggestions: {
+    position: (at: string, n: string) => `${at} of ${n}`,
+    positionLabel: (at: string, n: string) => `Uncertain word ${at} of ${n}`,
+    next: 'Next uncertain word',
+    nextHint:
+      'Next uncertain word (Alt+↓, back: Alt+↑). Alt+1 … 9 picks a variant, Esc keeps the word.',
     bar: (word: string) => `Options for “\u2068${word}\u2069”`,
     pick: (option: string) => `Use “\u2068${option}\u2069”`,
     keep: 'Keep',

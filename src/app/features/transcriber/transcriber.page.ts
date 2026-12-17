@@ -95,9 +95,27 @@ export class TranscriberPage implements OnInit {
       ? this.suggestions.at(this.store.text(), caret)
       : null;
   });
+  /** Where the word at the cursor stands among the words in doubt (1-based), or null. */
+  protected readonly uncertainPosition = computed(() => {
+    const word = this.activeWord();
+    if (!word || word.kind !== 'uncertain') return null;
+    const i = this.suggestions.uncertainWords().findIndex((w) => w.start === word.start);
+    return i < 0 ? null : i + 1;
+  });
+  /** The counter on the button and for screen readers: "3 of 7", or the number of words. */
+  protected readonly uncertainCounter = computed(() => {
+    const n = this.suggestions.uncertainCount();
+    const at = this.uncertainPosition();
+    const num = (v: number) => this.i18n.number(v);
+    return at ? this.t().suggestions.position(num(at), num(n)) : num(n);
+  });
   protected readonly uncertainLabel = computed(() => {
     const n = this.suggestions.uncertainCount();
-    return n ? this.t().suggestions.count(n, this.i18n.number(n)) : '';
+    if (!n) return '';
+    const at = this.uncertainPosition();
+    return at
+      ? this.t().suggestions.positionLabel(this.i18n.number(at), this.i18n.number(n))
+      : this.t().suggestions.count(n, this.i18n.number(n));
   });
 
   constructor() {
@@ -194,6 +212,50 @@ export class TranscriberPage implements OnInit {
 
   protected keep(word: EditorWord): void {
     this.suggestions.keep(word);
+  }
+
+  /**
+   * Puts the cursor at the end of the next (or previous) word in doubt, which opens its bar, and
+   * scrolls it into view.
+   */
+  protected goToUncertain(editor: HTMLTextAreaElement, direction: 1 | -1 = 1): void {
+    const from = this.caret() ?? (direction === 1 ? -1 : editor.value.length + 1);
+    const word = this.suggestions.nextUncertain(from, direction);
+    if (!word) return;
+    // Focusing again scrolls the textarea to its cursor in every browser.
+    editor.blur();
+    editor.setSelectionRange(word.end, word.end);
+    editor.focus();
+    this.trackCaret(editor);
+  }
+
+  /**
+   * Quick review from the keyboard, as in Negar: Alt+1 … Alt+9 picks a variant, Alt+↓ and Alt+↑
+   * go to the next and previous word in doubt, Esc keeps the word and goes on.
+   */
+  protected onEditorKey(event: KeyboardEvent, editor: HTMLTextAreaElement): void {
+    const word = this.activeWord();
+    if (event.altKey && !event.ctrlKey && !event.metaKey) {
+      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
+      if (digit && word) {
+        const option = word.options[Number(digit[1]) - 1];
+        if (option === undefined) return;
+        event.preventDefault();
+        this.pick(editor, word, option);
+        return;
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (!this.suggestions.uncertainCount()) return;
+        event.preventDefault();
+        this.goToUncertain(editor, event.key === 'ArrowDown' ? 1 : -1);
+      }
+      return;
+    }
+    if (event.key === 'Escape' && word && !event.shiftKey) {
+      event.preventDefault();
+      this.keep(word);
+      this.goToUncertain(editor);
+    }
   }
 
   protected onNegarToggle(event: Event): void {

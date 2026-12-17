@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import {
   BookCheck,
+  ChevronsLeft,
   Copy,
   FileAudio,
   GitCompareArrows,
@@ -31,6 +32,7 @@ import {
 const ICONS = {
   copy: Copy,
   written: BookCheck,
+  next: ChevronsLeft,
   share: Share2,
   file: FileAudio,
   clear: Trash2,
