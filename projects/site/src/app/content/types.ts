@@ -78,7 +78,7 @@ export interface SiteContent {
     readonly sisterText: string;
     readonly source: string;
     readonly license: string;
-    /** Before the author's name, e.g. "Made by". */
+    /** Before the author's name, e.g. "Made by"; may be empty. */
     readonly madeBy: string;
     readonly author: string;
   };

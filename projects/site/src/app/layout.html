@@ -49,7 +49,10 @@
         >
         <span class="block text-slate-500">{{ t().footer.license }}</span>
         <span class="block text-slate-500"
-          >© 2026 {{ t().footer.madeBy }}
+          >© 2026
+          @if (t().footer.madeBy) {
+            {{ t().footer.madeBy }}
+          }
           <a [href]="links.author" rel="author" class="text-slate-700 hover:text-brand-700">{{
             t().footer.author
           }}</a></span

@@ -230,7 +230,7 @@ export const FA: SiteContent = {
     sisterText: 'تبدیل پینگلیش به فارسی',
     source: 'کد منبع',
     license: 'بدون تبلیغ، بدون ردیابی.',
-    madeBy: 'ساختهٔ',
+    madeBy: '',
     author: 'سعید حاتمی',
   },
 };
