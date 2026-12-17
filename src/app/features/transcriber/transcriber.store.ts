@@ -120,6 +120,12 @@ export class TranscriberStore {
     if (enabled) this.setText(this.normalizer.normalize(this.text()), false);
   }
 
+  /** Puts back text carried over a reload (e.g. into a new app version). */
+  load(text: string, rawText: string): void {
+    this.rawText.set(rawText);
+    this.setText(text, false);
+  }
+
   /** The user edited the text in the editor. */
   editText(text: string): void {
     this.setText(text, true);

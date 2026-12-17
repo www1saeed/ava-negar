@@ -124,6 +124,16 @@ export const EN: Messages = {
       corrected: 'Changed by the app',
     },
   },
+  update: {
+    available: 'A new version of AVA Negar is ready.',
+    availableVersion: (v: string) => `AVA Negar ${v} is available.`,
+    reload: 'Reload',
+    download: 'Download',
+    later: 'Not now',
+    broken: 'The saved app files are damaged. Reload to load them again.',
+    carryFailed: 'Your text could not be kept for the reload. Copy it first, then reload.',
+    reloadAnyway: 'Reload without text',
+  },
   prefs: {
     title: 'Settings',
     close: 'Close',
@@ -144,6 +154,10 @@ export const EN: Messages = {
     about: 'About AVA Negar',
     saved: 'Changes apply at once and are kept on this device.',
     notSaved: 'Your choices could not be stored on this device; they apply until the app closes.',
+    updates: 'Check for updates',
+    updatesHintApp:
+      'Once a day the app asks GitHub for the latest release. No data is sent; GitHub sees the IP address.',
+    updatesHintWeb: 'The web app asks only its own website for a new version.',
   },
   info: {
     title: 'About AVA Negar',
@@ -167,5 +181,7 @@ export const EN: Messages = {
       'Vazirmatn font: SIL Open Font License',
       'Lucide icons: ISC',
     ],
+    updates:
+      'Check for updates when the app opens. Android: once a day the app asks GitHub for the latest release; no data is sent, GitHub sees the IP address. Turn it off in Settings.',
   },
 };

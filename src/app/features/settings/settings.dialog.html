@@ -125,6 +125,22 @@
           }
         </select>
       </div>
+      <label class="settings-row">
+        <input
+          type="checkbox"
+          class="settings-check"
+          aria-labelledby="updates-label"
+          aria-describedby="updates-hint"
+          [checked]="settings.updates()"
+          (change)="settings.setUpdates($any($event.target).checked)"
+        />
+        <span>
+          <span id="updates-label" class="block font-medium">{{ t().prefs.updates }}</span>
+          <span id="updates-hint" class="block text-sm text-slate-500">{{
+            native ? t().prefs.updatesHintApp : t().prefs.updatesHintWeb
+          }}</span>
+        </span>
+      </label>
       <div class="px-1">
         <button type="button" class="btn-secondary" aria-haspopup="dialog" (click)="go('about')">
           {{ t().prefs.about }}

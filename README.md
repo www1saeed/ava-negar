@@ -39,6 +39,7 @@ src/app/
 │  │  ├─ speech-model-manager.ts    SpeechModelManager (choose, download, import, delete models)
 │  │  ├─ speech-to-text-engine.ts   SpeechToTextEngine
 │  │  ├─ text-normalizer.ts         TextNormalizer, NegarOptions
+│  │  ├─ update-checker.ts          UpdateChecker, AvailableUpdate
 │  │  └─ word-suggester.ts          WordSuggester, WordSuggestion
 │  └─ di/                InjectionTokens + provideAvaNegar({ asr })
 ├─ infrastructure/
@@ -53,7 +54,7 @@ plugins/capacitor-offline-asr/   local Capacitor plugin (TS API, web fallback, A
 ```
 
 DI tokens: `SPEECH_TO_TEXT_ENGINE`, `SPEECH_MODEL_MANAGER`, `TEXT_NORMALIZER`, `WORD_SUGGESTER`,
-`AUDIO_FILE_PICKER`.
+`AUDIO_FILE_PICKER`, `UPDATE_CHECKER`.
 [`app.config.ts`](src/app/app.config.ts) picks the engine:
 `provideAvaNegar({ asr: 'mock' | 'native' | 'auto' })`. The default `auto` uses the native engine on
 Android/iOS and the WebAssembly engine in the browser (the simulated one where the browser lacks
@@ -339,10 +340,26 @@ per language, the type makes sure no language misses a field).
 - No outgoing requests at runtime: the font and all assets are bundled.
 - `index.html` sets a Content Security Policy with `default-src 'self'`; `connect-src` allows only
   the app itself, `blob:` (picked audio files) and Hugging Face (`huggingface.co` and its download
-  hosts) for the model download; `worker-src 'self'` for the speech worker. A server that sends its
+  hosts) for the model download, and `api.github.com` for the update check; `worker-src 'self'` for the speech worker. A server that sends its
   own CSP header must also allow `'wasm-unsafe-eval'` in `script-src`, or the engine cannot start.
-- The only network use is the one-time model download (native plugin or browser, https only), which
-  the offline import replaces completely.
+- Network use: the one-time model download (native plugin or browser, https only), which the offline
+  import replaces completely, and the optional update check (below). Neither is needed to work.
+
+## Update check
+
+When the app opens (and when the web app comes back to the front), it looks for a newer version, if
+_Check for updates_ is on in the settings (default). Offline or on any error it finds nothing and
+the app starts as usual; the check never delays the start.
+
+- **Web app:** Angular's service worker (`SwUpdate`) asks the app's own site. A downloaded version
+  shows the notice _Reload_; the editor text is carried over the reload (`sessionStorage`). A broken
+  cache (`unrecoverable`) gets its own notice.
+- **Android app:** at most once a day one request to
+  `api.github.com/repos/www1saeed/ava-negar/releases/latest`. A newer tag shows _Download_, which
+  opens the release page; nothing is downloaded or installed by the app. No data is sent; GitHub sees
+  the IP address. The About page and the settings say so.
+- Port `UpdateChecker` (token `UPDATE_CHECKER`) with `PwaUpdateChecker` and `GithubReleaseChecker`
+  (`infrastructure/update`); `UpdateStore` (`features/update`) shows the notice.
 
 ## Plugin `capacitor-offline-asr`
 

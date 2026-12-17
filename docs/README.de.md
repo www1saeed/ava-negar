@@ -53,7 +53,7 @@ src/app/
 plugins/capacitor-offline-asr/   lokales Capacitor-Plugin (TS-API, Web-Fallback, Android: Aufnahme, Download, sherpa-onnx)
 ```
 
-DI-Tokens: `SPEECH_TO_TEXT_ENGINE`, `SPEECH_MODEL_MANAGER`, `TEXT_NORMALIZER`, `WORD_SUGGESTER`, `AUDIO_FILE_PICKER`. Welche Engine läuft, legt
+DI-Tokens: `SPEECH_TO_TEXT_ENGINE`, `SPEECH_MODEL_MANAGER`, `TEXT_NORMALIZER`, `WORD_SUGGESTER`, `AUDIO_FILE_PICKER`, `UPDATE_CHECKER`. Welche Engine läuft, legt
 [`app.config.ts`](../src/app/app.config.ts) fest: `provideAvaNegar({ asr: 'mock' | 'native' | 'auto' })`.
 Eingestellt ist `auto`: nativ auf Android/iOS, WebAssembly im Browser (simuliert, wo dem Browser
 OPFS, Worker oder WebAssembly fehlen); `mock` ist für Tests und UI-Arbeit.
@@ -349,11 +349,29 @@ ein Feld fehlt).
 - Keine Laufzeit-Requests nach außen: Schrift und alle Assets werden gebündelt.
 - `index.html` setzt eine Content-Security-Policy mit `default-src 'self'`; `connect-src` erlaubt nur
   die App selbst, `blob:` (gewählte Audiodateien) und Hugging Face (`huggingface.co` und seine
-  Download-Hosts) für den Modell-Download; `worker-src 'self'` für den Sprach-Worker. Ein Server, der
+  Download-Hosts) für den Modell-Download sowie `api.github.com` für die Update-Prüfung;
+  `worker-src 'self'` für den Sprach-Worker. Ein Server, der
   einen eigenen CSP-Header sendet, muss in `script-src` auch `'wasm-unsafe-eval'` erlauben, sonst
   startet die Engine nicht.
-- Einzige Netzwerknutzung: der einmalige Modell-Download (natives Plugin oder Browser, nur https), den
-  der Offline-Import vollständig ersetzt.
+- Netzwerknutzung: der einmalige Modell-Download (natives Plugin oder Browser, nur https), den der
+  Offline-Import vollständig ersetzt, und die abschaltbare Update-Prüfung (unten). Für die Arbeit
+  braucht die App keins von beiden.
+
+## Update-Prüfung
+
+Beim Öffnen (und wenn die Web-App wieder in den Vordergrund kommt) sucht die App nach einer neueren
+Version, sofern _Nach Updates suchen_ in den Einstellungen an ist (Standard). Offline oder bei einem
+Fehler findet sie nichts und startet wie immer; die Prüfung verzögert den Start nie.
+
+- **Web-App:** Angulars Service Worker (`SwUpdate`) fragt die eigene Website. Eine heruntergeladene
+  Version zeigt den Hinweis _Neu laden_; der Editortext wird über das Neuladen mitgenommen
+  (`sessionStorage`). Ein beschädigter Cache (`unrecoverable`) bekommt einen eigenen Hinweis.
+- **Android-App:** höchstens einmal am Tag eine Anfrage an
+  `api.github.com/repos/www1saeed/ava-negar/releases/latest`. Ein neuerer Tag zeigt _Herunterladen_,
+  das die Release-Seite öffnet; die App lädt oder installiert selbst nichts. Es werden keine Daten
+  gesendet; GitHub sieht die IP-Adresse. Info-Seite und Einstellungen sagen das.
+- Port `UpdateChecker` (Token `UPDATE_CHECKER`) mit `PwaUpdateChecker` und `GithubReleaseChecker`
+  (`infrastructure/update`); `UpdateStore` (`features/update`) zeigt den Hinweis.
 
 ## Plugin `capacitor-offline-asr`
 

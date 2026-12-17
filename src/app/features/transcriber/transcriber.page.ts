@@ -25,6 +25,8 @@ import { SuggestionBar } from '../suggestions/suggestion-bar';
 import { type EditorWord, SuggestionsStore } from '../suggestions/suggestions.store';
 import { Icon } from '../../shared/icon';
 import { Tooltip } from '../../shared/tooltip.directive';
+import { CARRY_OVER, UpdateStore } from '../update/update.store';
+import type { AvailableUpdate } from '../../core/domain';
 import { TranscriberStore } from './transcriber.store';
 
 @Component({
@@ -48,6 +50,7 @@ import { TranscriberStore } from './transcriber.store';
 export class TranscriberPage implements OnInit {
   protected readonly store = inject(TranscriberStore);
   protected readonly suggestions = inject(SuggestionsStore);
+  protected readonly updates = inject(UpdateStore);
   private readonly shareService = inject(ShareService);
 
   protected readonly showDiff = signal(false);
@@ -117,7 +120,55 @@ export class TranscriberPage implements OnInit {
   protected readonly statusLabel = computed(() => this.t().status[this.store.recordingStatus()]);
 
   ngOnInit(): void {
+    this.takeCarryOver();
     void this.store.init();
+    void this.updates.start();
+  }
+
+  /** Android: open the release page. Web: switch to the new version; the text comes along. */
+  protected async applyUpdate(update: AvailableUpdate): Promise<void> {
+    if (update.action === 'open') {
+      if (update.url) window.open(update.url, '_blank', 'noopener');
+      this.updates.dismiss();
+      return;
+    }
+    this.reload();
+  }
+
+  /** The text could not be stored for the reload: the user copies it or reloads without it. */
+  protected readonly carryFailed = signal(false);
+
+  /**
+   * Reloads into the new version, with the editor text. Never while recording or converting (the
+   * buttons are disabled then). If the text cannot be stored, the page stays and says so, unless
+   * the user confirmed to reload without it.
+   */
+  protected reload(withoutText = false): void {
+    if (this.busy()) return;
+    if (!withoutText && this.store.hasText()) {
+      try {
+        sessionStorage.setItem(
+          CARRY_OVER,
+          JSON.stringify({ text: this.store.text(), raw: this.store.rawText() }),
+        );
+      } catch {
+        this.carryFailed.set(true);
+        return;
+      }
+    }
+    void this.updates.activate().finally(() => location.reload());
+  }
+
+  private takeCarryOver(): void {
+    try {
+      const saved = sessionStorage.getItem(CARRY_OVER);
+      if (!saved) return;
+      sessionStorage.removeItem(CARRY_OVER);
+      const { text, raw } = JSON.parse(saved) as { text?: string; raw?: string };
+      if (text || raw) this.store.load(text ?? '', raw ?? '');
+    } catch {
+      // Nothing to carry over.
+    }
   }
 
   protected onTextInput(event: Event): void {

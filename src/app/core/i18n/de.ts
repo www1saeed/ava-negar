@@ -126,6 +126,17 @@ export const DE: Messages = {
       corrected: 'Von der App geändert',
     },
   },
+  update: {
+    available: 'Eine neue Version von AVA Negar ist bereit.',
+    availableVersion: (v: string) => `AVA Negar ${v} ist verfügbar.`,
+    reload: 'Neu laden',
+    download: 'Herunterladen',
+    later: 'Nicht jetzt',
+    broken: 'Die gespeicherten App-Dateien sind beschädigt. Neu laden, um sie wieder zu laden.',
+    carryFailed:
+      'Der Text ließ sich für das Neuladen nicht aufbewahren. Kopiere ihn zuerst, dann neu laden.',
+    reloadAnyway: 'Ohne Text neu laden',
+  },
   prefs: {
     title: 'Einstellungen',
     close: 'Schließen',
@@ -148,6 +159,10 @@ export const DE: Messages = {
     saved: 'Änderungen gelten sofort und bleiben auf diesem Gerät gespeichert.',
     notSaved:
       'Die Auswahl ließ sich auf diesem Gerät nicht speichern; sie gilt, bis die App geschlossen wird.',
+    updates: 'Nach Updates suchen',
+    updatesHintApp:
+      'Einmal am Tag fragt die App bei GitHub nach dem neuesten Release. Es werden keine Daten gesendet; GitHub sieht die IP-Adresse.',
+    updatesHintWeb: 'Die Web-App fragt nur die eigene Website nach einer neuen Version.',
   },
   info: {
     title: 'Über AVA Negar',
@@ -171,5 +186,7 @@ export const DE: Messages = {
       'Schrift Vazirmatn: SIL Open Font License',
       'Lucide-Icons: ISC',
     ],
+    updates:
+      'Beim Öffnen nach Updates suchen. Android: Einmal am Tag fragt die App bei GitHub nach dem neuesten Release; es werden keine Daten gesendet, GitHub sieht die IP-Adresse. Abschaltbar in den Einstellungen.',
   },
 };

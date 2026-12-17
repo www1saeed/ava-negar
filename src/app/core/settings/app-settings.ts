@@ -12,6 +12,7 @@ export const APP_PREFS = new InjectionToken<KeyValueStore>('APP_PREFS', {
 const KEYS = {
   negar: 'text.negar',
   suggestions: 'text.suggestions',
+  updates: 'app.updates',
 } as const;
 
 /**
@@ -26,6 +27,8 @@ export class AppSettings {
   readonly negar = signal(true);
   /** Word suggestions (needs Negar): likely spellings for new text, marks and variants. */
   readonly suggestions = signal(true);
+  /** Look for a newer version when the app opens. */
+  readonly updates = signal(true);
   /** A choice could not be stored (storage blocked or full): it applies until the app closes. */
   readonly saveFailed = signal(false);
 
@@ -44,6 +47,11 @@ export class AppSettings {
     this.save('suggestions', on);
   }
 
+  setUpdates(on: boolean): void {
+    this.updates.set(on);
+    this.save('updates', on);
+  }
+
   private save(key: keyof typeof KEYS, on: boolean): void {
     this.changed.add(key);
     this.prefs.set(KEYS[key], String(on)).then(
@@ -56,9 +64,11 @@ export class AppSettings {
     const stored = await Promise.all([
       this.prefs.get(KEYS.negar),
       this.prefs.get(KEYS.suggestions),
+      this.prefs.get(KEYS.updates),
     ]).catch(() => null);
     if (!stored) return; // Storage not readable: the defaults stay.
-    const [negar, suggestions] = stored;
+    const [negar, suggestions, updates] = stored;
+    if (updates !== null && !this.changed.has('updates')) this.updates.set(updates === 'true');
     if (negar !== null && !this.changed.has('negar')) this.negar.set(negar === 'true');
     if (suggestions !== null && !this.changed.has('suggestions')) {
       this.suggestions.set(suggestions === 'true');

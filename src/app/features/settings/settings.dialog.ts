@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 import { APP_LANGUAGES, I18n, LANGUAGE_NAMES } from '../../core/i18n/i18n';
 import { AppSettings } from '../../core/settings/app-settings';
 import { KeyboardSettings } from '../keyboard/keyboard-settings';
@@ -36,6 +37,8 @@ export class SettingsDialog implements AfterViewInit {
   protected readonly settings = inject(AppSettings);
   protected readonly keyboard = inject(KeyboardSettings);
   private readonly store = inject(TranscriberStore);
+  /** The Android app asks GitHub; the web app only its own site. */
+  protected readonly native = Capacitor.isNativePlatform();
   protected readonly languages = APP_LANGUAGES.map((code) => ({
     code,
     name: LANGUAGE_NAMES[code],
