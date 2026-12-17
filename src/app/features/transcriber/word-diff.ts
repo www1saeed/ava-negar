@@ -4,10 +4,42 @@ export interface DiffToken {
   readonly kind: 'same' | 'added' | 'removed';
 }
 
-/** Word-level diff (LCS over whitespace-separated tokens). Inputs are short: O(n·m) is fine. */
+/** Above this many cells the middle part is shown as replaced instead of diffed word by word. */
+export const MAX_DIFF_CELLS = 1_000_000;
+
+/**
+ * Word-level diff (LCS over whitespace-separated tokens). The common start and end are matched
+ * first, so an edit in a long text only diffs the changed middle; a middle too large for the LCS
+ * table (MAX_DIFF_CELLS) is shown as removed and added, so typing never stalls.
+ */
 export function diffWords(before: string, after: string): DiffToken[] {
   const a = before.split(/\s+/u).filter(Boolean);
   const b = after.split(/\s+/u).filter(Boolean);
+  let head = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head++;
+  let tail = 0;
+  while (
+    tail < a.length - head &&
+    tail < b.length - head &&
+    a[a.length - 1 - tail] === b[b.length - 1 - tail]
+  ) {
+    tail++;
+  }
+  const same = (t: string): DiffToken => ({ text: t, kind: 'same' });
+  return [
+    ...a.slice(0, head).map(same),
+    ...diffMiddle(a.slice(head, a.length - tail), b.slice(head, b.length - tail)),
+    ...a.slice(a.length - tail).map(same),
+  ];
+}
+
+function diffMiddle(a: string[], b: string[]): DiffToken[] {
+  if ((a.length + 1) * (b.length + 1) > MAX_DIFF_CELLS) {
+    return [
+      ...a.map((text): DiffToken => ({ text, kind: 'removed' })),
+      ...b.map((text): DiffToken => ({ text, kind: 'added' })),
+    ];
+  }
   const lcs: number[][] = Array.from({ length: a.length + 1 }, () =>
     new Array<number>(b.length + 1).fill(0),
   );

@@ -20,6 +20,8 @@ export const DE: Messages = {
     placeholder: 'Mikrofon antippen und Persisch sprechen',
     negar: 'Automatisch mit Negar bearbeiten',
     openKeyboard: 'Persische Tastatur',
+    written: 'Schriftsprache',
+    writtenDone: (shown: string) => `${shown} umgangssprachliche Wörter in Schriftsprache`,
     characterBar: 'Leiste für Halbleerzeichen und Satzzeichen',
     compare: 'Rohtext und bearbeiteten Text vergleichen',
     comparison: 'Vergleich',
@@ -147,6 +149,12 @@ export const DE: Messages = {
     suggestions: 'Wortvorschläge',
     suggestionsHint:
       'Neuer Text bekommt die wahrscheinlichste Schreibung; unsichere Wörter werden markiert und bieten beim Antippen Varianten an. Braucht Negar.',
+    colloquial: 'Umgangssprachliche Wörter',
+    colloquialHint:
+      'Gesprochenes ist oft umgangssprachlich (دیگه, نیومدی). Die Schriftform ist دیگر, نیامدی.',
+    colloquialKeep: 'Wie gesprochen lassen',
+    colloquialOffer: 'Schriftform anbieten',
+    colloquialReplace: 'In Schriftform schreiben',
     input: 'Eingabe',
     keyboard: 'Persische Bildschirmtastatur zeigen',
     characterBar: 'Leiste mit Halbleerzeichen und Satzzeichen über der Tastatur',

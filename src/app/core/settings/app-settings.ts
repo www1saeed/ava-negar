@@ -1,4 +1,5 @@
 import { inject, Injectable, InjectionToken, signal } from '@angular/core';
+import type { ColloquialMode } from '../domain';
 import {
   capacitorPreferences,
   type KeyValueStore,
@@ -14,6 +15,7 @@ const KEYS = {
   suggestions: 'text.suggestions',
   updates: 'app.updates',
   learn: 'text.learn',
+  colloquial: 'text.colloquial',
 } as const;
 
 /**
@@ -30,6 +32,8 @@ export class AppSettings {
   readonly suggestions = signal(true);
   /** Learn from the user's corrections (picked variants, retyped words). */
   readonly learn = signal(true);
+  /** Colloquial words in new text: kept, written form offered (default) or used. */
+  readonly colloquial = signal<ColloquialMode>('offer');
   /** Look for a newer version when the app opens. */
   readonly updates = signal(true);
   /** A choice could not be stored (storage blocked or full): it applies until the app closes. */
@@ -55,14 +59,19 @@ export class AppSettings {
     this.save('learn', on);
   }
 
+  setColloquial(mode: ColloquialMode): void {
+    this.colloquial.set(mode);
+    this.save('colloquial', mode);
+  }
+
   setUpdates(on: boolean): void {
     this.updates.set(on);
     this.save('updates', on);
   }
 
-  private save(key: keyof typeof KEYS, on: boolean): void {
+  private save(key: keyof typeof KEYS, value: boolean | string): void {
     this.changed.add(key);
-    this.prefs.set(KEYS[key], String(on)).then(
+    this.prefs.set(KEYS[key], String(value)).then(
       () => this.saveFailed.set(false),
       () => this.saveFailed.set(true),
     );
@@ -74,9 +83,11 @@ export class AppSettings {
       this.prefs.get(KEYS.suggestions),
       this.prefs.get(KEYS.updates),
       this.prefs.get(KEYS.learn),
+      this.prefs.get(KEYS.colloquial),
     ]).catch(() => null);
     if (!stored) return; // Storage not readable: the defaults stay.
-    const [negar, suggestions, updates, learn] = stored;
+    const [negar, suggestions, updates, learn, colloquial] = stored;
+    if (isMode(colloquial) && !this.changed.has('colloquial')) this.colloquial.set(colloquial);
     if (learn !== null && !this.changed.has('learn')) this.learn.set(learn === 'true');
     if (updates !== null && !this.changed.has('updates')) this.updates.set(updates === 'true');
     if (negar !== null && !this.changed.has('negar')) this.negar.set(negar === 'true');
@@ -85,3 +96,6 @@ export class AppSettings {
     }
   }
 }
+
+const isMode = (v: string | null): v is ColloquialMode =>
+  v === 'keep' || v === 'offer' || v === 'replace';

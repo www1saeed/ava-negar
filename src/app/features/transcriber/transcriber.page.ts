@@ -12,6 +12,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { ShareService } from '../../infrastructure/platform/share.service';
 import { InfoPanel } from '../info/info.panel';
 import { CharacterBar } from '../keyboard/character-bar';
+import { AppSettings } from '../../core/settings/app-settings';
 import { KeyboardSettings } from '../keyboard/keyboard-settings';
 import { PersianKeyboard } from '../keyboard/persian-keyboard';
 import { FocusWithin } from '../keyboard/focus-within.directive';
@@ -70,6 +71,7 @@ export class TranscriberPage implements OnInit {
     this.keyboard.mode() === 'keyboard' ? this.keyboard.keyboardVisible() : this.editorFocused(),
   );
   protected readonly settings = inject(ModelSettingsStore);
+  protected readonly appSettings = inject(AppSettings);
   /** Blocks model changes in the panel: recording, transcription or a main-screen download. */
   protected readonly activeModelName = computed(
     () => this.settings.rows().find((r) => r.active)?.model.name ?? null,
@@ -107,6 +109,7 @@ export class TranscriberPage implements OnInit {
     effect(() => {
       const text = this.store.text();
       const on = this.store.suggestionsEnabled();
+      this.appSettings.colloquial(); // A new setting changes what is offered.
       untracked(() => (on ? this.suggestions.update(text) : this.suggestions.pause()));
     });
     // Re-check the active model after every change in the settings, even when it finishes
@@ -209,6 +212,13 @@ export class TranscriberPage implements OnInit {
 
   protected closeSettings(): void {
     this.showSettings.set(false);
+  }
+
+  /** All colloquial words in written form at once, with an undo for a few seconds. */
+  protected async toWritten(): Promise<void> {
+    const n = this.suggestions.colloquialCount();
+    const undo = await this.store.toWritten();
+    if (undo) this.flash(this.t().editor.writtenDone(this.i18n.number(n)), undo);
   }
 
   /** Clears at once and offers an undo for a few seconds, instead of asking first. */

@@ -245,6 +245,16 @@ phones, a panel on wide screens, Esc closes). Changes apply at once and are kept
 The text settings live in `AppSettings` (`core/settings`); keyboard, language and model keep their
 own stores, and the dialog shows them together.
 
+## Colloquial to written
+
+Speech is often colloquial (دیگه, نیومدی, میخوام). The setting _Colloquial words_ decides what new
+dictations do with them: _Keep as spoken_, _Offer the written form_ (default: the word is marked and
+دیگر is one tap away) or _Write them out_. The button _Written language_ next to the editor converts
+the whole text at once, typed words included; each converted word is marked as corrected, so the
+spoken form stays one tap away, and the toast offers an undo. The comparison view now shows
+everything that changed from the recognizer's text to the editor's (cleanup, corrections,
+conversion, edits). Source: the curated table and `colloquial` option of `@1irani/negar/suggest`.
+
 ## Learned corrections
 
 When you pick a variant in the suggestion bar, or retype a marked or corrected word, AVA Negar learns

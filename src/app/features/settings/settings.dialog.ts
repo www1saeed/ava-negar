@@ -37,6 +37,11 @@ export class SettingsDialog implements AfterViewInit {
   protected readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
   protected readonly settings = inject(AppSettings);
+  protected readonly colloquialModes = [
+    { value: 'keep', label: 'colloquialKeep' },
+    { value: 'offer', label: 'colloquialOffer' },
+    { value: 'replace', label: 'colloquialReplace' },
+  ] as const;
   protected readonly keyboard = inject(KeyboardSettings);
   private readonly store = inject(TranscriberStore);
   /** The Android app asks GitHub; the web app only its own site. */

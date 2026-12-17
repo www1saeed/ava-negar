@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { WORD_SUGGESTER } from '../../core/di/tokens';
-import type { LearnedLookup, SuggestionReason, WordSuggestion } from '../../core/domain';
+import type { SuggestionReason, SuggestRequest, WordSuggestion } from '../../core/domain';
 import { AppSettings } from '../../core/settings/app-settings';
 import { type Context, LearnedCorrections } from '../learning/learned-corrections';
 import {
@@ -50,6 +50,10 @@ export class SuggestionsStore {
    * where it is now. Learned after a pause in typing (with the next suggestions).
    */
   private pending: { key: string; context: Context; start: number; end: number } | null = null;
+  /** The text the current suggestions belong to. */
+  private readonly rawText = signal('');
+  /** Colloquial words of that text, found without learned corrections. */
+  private readonly colloquial = signal<readonly WordSuggestion[]>([]);
   private readonly raw = signal<readonly WordSuggestion[]>([]);
   private readonly spans = signal<readonly Span[]>([]);
   private version = 0;
@@ -57,19 +61,60 @@ export class SuggestionsStore {
 
   readonly words = computed<readonly EditorWord[]>(() => {
     const spans = this.spans();
-    return this.raw().map((w) => {
-      const correction = spans.find(
-        (s) => s.kind === 'corrected' && s.start === w.start && s.end === w.end,
-      );
-      const quiet = spans.some((s) => s.kind === 'quiet' && s.start < w.end && s.end > w.start);
-      const options = unique([...(correction?.originals ?? []), w.best, ...w.candidates], w.text);
-      const reasons: readonly SuggestionReason[] = correction?.learned ? ['learned'] : w.reasons;
-      const doubtful = correction ? !!correction.uncertain : w.uncertain || w.best !== w.text;
-      const kind: MarkKind | null =
-        quiet || !options.length ? null : doubtful ? 'uncertain' : correction ? 'corrected' : null;
-      return { ...w, reasons, kind, corrected: !!correction, options };
-    });
+    const text = this.rawText();
+    // A correction that became several words (حقیقتیه → حقیقتی است) is one word to pick from.
+    const phrases = spans.filter(
+      (s) => s.kind === 'corrected' && /\s/u.test(text.slice(s.start, s.end)),
+    );
+    const inPhrase = (w: Pick<WordSuggestion, 'start' | 'end'>) =>
+      phrases.some((s) => s.start <= w.start && w.end <= s.end);
+    const phraseWords: EditorWord[] = phrases
+      .filter((s) => s.end <= text.length)
+      .map((s) => {
+        const quiet = spans.some((q) => q.kind === 'quiet' && q.start < s.end && q.end > s.start);
+        const phrase = text.slice(s.start, s.end);
+        const options = unique([...(s.originals ?? [])], phrase);
+        return {
+          start: s.start,
+          end: s.end,
+          text: phrase,
+          best: phrase,
+          candidates: [],
+          confidence: 1,
+          reasons: s.learned ? ['learned'] : [],
+          uncertain: !!s.uncertain,
+          kind: quiet || !options.length ? null : s.uncertain ? 'uncertain' : 'corrected',
+          corrected: true,
+          options,
+        };
+      });
+    const single = this.raw()
+      .filter((w) => !inPhrase(w))
+      .map((w) => {
+        const correction = spans.find(
+          (s) => s.kind === 'corrected' && s.start === w.start && s.end === w.end,
+        );
+        const quiet = spans.some((s) => s.kind === 'quiet' && s.start < w.end && s.end > w.start);
+        const options = unique([...(correction?.originals ?? []), w.best, ...w.candidates], w.text);
+        const reasons: readonly SuggestionReason[] = correction?.learned ? ['learned'] : w.reasons;
+        const doubtful = correction ? !!correction.uncertain : w.uncertain || w.best !== w.text;
+        const kind: MarkKind | null =
+          quiet || !options.length
+            ? null
+            : doubtful
+              ? 'uncertain'
+              : correction
+                ? 'corrected'
+                : null;
+        return { ...w, reasons, kind, corrected: !!correction, options };
+      });
+    return [...single, ...phraseWords].sort((a, b) => a.start - b.start);
   });
+  /**
+   * Colloquial words in the text that have a written form, counted without the learned
+   * corrections (a learned word reports only "learned", but Written language converts it too).
+   */
+  readonly colloquialCount = computed(() => this.colloquial().filter(isColloquial).length);
   readonly uncertainCount = computed(
     () => this.words().filter((w) => w.kind === 'uncertain').length,
   );
@@ -81,7 +126,7 @@ export class SuggestionsStore {
   async correct(text: string): Promise<Correction> {
     let words: readonly WordSuggestion[];
     try {
-      words = await this.suggester.suggest(text, this.lookup());
+      words = await this.suggester.suggest(text, this.request());
     } catch {
       return { text, spans: [] };
     }
@@ -89,7 +134,10 @@ export class SuggestionsStore {
     let at = 0;
     const spans: Span[] = [];
     for (const w of [...words].sort((a, b) => a.start - b.start)) {
-      if (w.best === w.text || w.reasons.includes('colloquial') || w.start < at) continue;
+      // Colloquial words stay as spoken unless the setting says to write them.
+      const keepSpoken =
+        w.reasons.includes('colloquial') && this.settings.colloquial() !== 'replace';
+      if (w.best === w.text || keepSpoken || w.start < at) continue;
       out += text.slice(at, w.start);
       spans.push({
         start: out.length,
@@ -137,18 +185,36 @@ export class SuggestionsStore {
     this.text = text;
     const version = ++this.version;
     if (!text.trim()) {
-      this.raw.set([]);
+      this.set('', [], []);
       return;
     }
     this.timer = setTimeout(async () => {
       this.learnPending();
       try {
-        const words = await this.suggester.suggest(text, this.lookup());
-        if (version === this.version) this.raw.set(words);
+        const request = this.request();
+        const words = await this.suggester.suggest(text, request);
+        // Learned corrections hide that a word is colloquial: a second pass without them, only then.
+        const colloquial =
+          request.colloquial === 'keep'
+            ? []
+            : request.learned && words.some((w) => w.reasons.includes('learned'))
+              ? await this.suggester.suggest(text, { colloquial: request.colloquial })
+              : words;
+        if (version === this.version) this.set(text, words, colloquial);
       } catch {
-        if (version === this.version) this.raw.set([]);
+        if (version === this.version) this.set('', [], []);
       }
     }, delay);
+  }
+
+  private set(
+    text: string,
+    words: readonly WordSuggestion[],
+    colloquial: readonly WordSuggestion[],
+  ) {
+    this.rawText.set(text);
+    this.raw.set(words);
+    this.colloquial.set(colloquial);
   }
 
   /** The word at a cursor position in the text, if it has anything to offer. */
@@ -179,6 +245,65 @@ export class SuggestionsStore {
     this.spans.update((s) => addQuiet(s, word));
   }
 
+  /**
+   * The whole text in written language: every colloquial word gets its written form (دیگه → دیگر),
+   * marked as corrected, so the spoken form stays one tap away (the user asked for the whole text,
+   * typed words included). Remembered places follow. Null when
+   * there is nothing to change or the word list is not available.
+   */
+  async written(text: string): Promise<Correction | null> {
+    let words: readonly WordSuggestion[];
+    try {
+      // Colloquial forms only: a learned correction must not hide a colloquial word here.
+      words = await this.suggester.suggest(text, { colloquial: 'replace' });
+    } catch {
+      return null;
+    }
+    const changes = [...words]
+      .filter((w) => isColloquial(w) && w.best !== w.text)
+      .sort((a, b) => a.start - b.start)
+      .filter((w, i, all) => i === 0 || all[i - 1].end <= w.start);
+    if (!changes.length) return null;
+    const old = this.spans();
+    let out = '';
+    let at = 0;
+    const added: Span[] = [];
+    for (const w of changes) {
+      out += text.slice(at, w.start);
+      const before = old.find(
+        (s) => s.kind === 'corrected' && s.start === w.start && s.end === w.end,
+      );
+      added.push({
+        start: out.length,
+        end: out.length + w.best.length,
+        kind: 'corrected',
+        originals: unique([w.text, ...(before?.originals ?? []), ...w.candidates], w.best),
+      });
+      out += w.best;
+      at = w.end;
+    }
+    out += text.slice(at);
+    // Other places move by the length changes before them; places on a changed word go.
+    const moved = old.flatMap((s) => {
+      if (changes.some((w) => w.start < s.end && s.start < w.end)) return [];
+      const delta = changes
+        .filter((w) => w.end <= s.start)
+        .reduce((d, w) => d + w.best.length - (w.end - w.start), 0);
+      return [{ ...s, start: s.start + delta, end: s.end + delta }];
+    });
+    return { text: out, spans: [...moved, ...added].sort((a, b) => a.start - b.start) };
+  }
+
+  /** The remembered places as they are, and a way to set them (for a whole-text change and its undo). */
+  snapshot(): readonly Span[] {
+    return this.spans();
+  }
+
+  restore(spans: readonly Span[]): void {
+    this.pending = null;
+    this.spans.set(spans);
+  }
+
   /** Suggestions off (Negar unchecked): nothing is marked. */
   pause(): void {
     clearTimeout(this.timer);
@@ -198,8 +323,8 @@ export class SuggestionsStore {
     return () => this.spans.set(spans);
   }
 
-  private lookup(): LearnedLookup | undefined {
-    return this.settings.learn() ? this.learned.lookup : undefined;
+  private request(colloquial = this.settings.colloquial()): SuggestRequest {
+    return { learned: this.settings.learn() ? this.learned.lookup : undefined, colloquial };
   }
 
   /** The user starts changing a word: remember which, if it was marked or corrected. */
@@ -269,3 +394,6 @@ export function neighbours(text: string, start: number, end: number): Context {
   const next = AFTER.exec(text.slice(end))?.[1];
   return { ...(prev ? { prev } : {}), ...(next ? { next } : {}) };
 }
+
+const isColloquial = (w: WordSuggestion) =>
+  w.reasons.includes('colloquial') && (w.best !== w.text || w.candidates.length > 0);

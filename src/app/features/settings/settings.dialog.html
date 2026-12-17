@@ -58,6 +58,25 @@
     </fieldset>
 
     @if (settings.negar() && settings.suggestions()) {
+      <fieldset class="settings-group" aria-describedby="colloquial-hint">
+        <legend class="settings-legend">{{ t().prefs.colloquial }}</legend>
+        <p id="colloquial-hint" class="px-1 text-sm text-slate-500">
+          {{ t().prefs.colloquialHint }}
+        </p>
+        @for (mode of colloquialModes; track mode.value) {
+          <label class="settings-row">
+            <input
+              type="radio"
+              name="colloquial"
+              class="settings-check"
+              [value]="mode.value"
+              [checked]="settings.colloquial() === mode.value"
+              (change)="settings.setColloquial(mode.value)"
+            />
+            <span class="font-medium">{{ t().prefs[mode.label] }}</span>
+          </label>
+        }
+      </fieldset>
       <app-learned-panel />
     }
 

@@ -95,7 +95,7 @@ export const EN: SiteContent = {
           list: [
             '“Auto-edit with Negar” is on by default and cleans the text as it comes in.',
             '“Compare raw and edited text” shows every change Negar made.',
-            'As in Negar, AVA Negar shows the most likely spelling of misheard words; words in doubt get a dotted underline. Tap a word to see its variants or keep it as it is. Picked variants are learned on the device and applied next time; the list, export and import (Negar’s format) are in the settings.',
+            'As in Negar, AVA Negar shows the most likely spelling of misheard words; words in doubt get a dotted underline. Tap a word to see its variants or keep it as it is. Picked variants are learned on the device and applied next time; the list, export and import (Negar’s format) are in the settings. Colloquial words (دیگه) can be kept, offered in written form or written out; the Written language button converts the whole text at once, with an undo.',
             'Edit freely, then copy or share the text.',
             'The interface speaks Persian, English or German (chosen in the settings, the gear button at the top, together with Negar, word suggestions and the keyboard); “About” shows the version and links back to this website. The editor always stays Persian.',
           ],

@@ -7,12 +7,16 @@ import { neighbours, SuggestionsStore } from '../suggestions/suggestions.store';
 import { LEARNED_PREFS, LearnedCorrections, STORAGE_KEY } from './learned-corrections';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// One adapter for all tests, its word list loaded once up front: the short waits below then only
+// cover the suggestion run, never the first load of the list.
+const suggester = new NegarWordSuggesterAdapter();
+beforeAll(() => suggester.suggest('سلام'));
 
 function setup(prefs = memoryStore({}), app = memoryStore({})) {
   TestBed.configureTestingModule({
     providers: [
       SuggestionsStore,
-      { provide: WORD_SUGGESTER, useValue: new NegarWordSuggesterAdapter() },
+      { provide: WORD_SUGGESTER, useValue: suggester },
       { provide: LEARNED_PREFS, useValue: prefs },
       { provide: APP_PREFS, useValue: app },
     ],

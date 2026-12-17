@@ -259,6 +259,17 @@
           <app-icon name="keyboard" />
         </button>
       }
+      @if (store.suggestionsEnabled() && appSettings.colloquial() !== 'keep') {
+        <button
+          type="button"
+          class="btn-icon"
+          [appTooltip]="t().editor.written"
+          [disabled]="!suggestions.colloquialCount() || busy()"
+          (click)="toWritten()"
+        >
+          <app-icon name="written" />
+        </button>
+      }
       <button
         type="button"
         class="btn-icon"
