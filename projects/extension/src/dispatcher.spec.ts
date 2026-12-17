@@ -27,6 +27,7 @@ function fakes(replies: Partial<Record<ToRecorder['type'], RecorderReply>> = {})
     send: vi.fn(async (m: ToRecorder): Promise<RecorderReply> => replies[m.type] ?? { ok: true }),
     release: vi.fn(async () => undefined),
     ready: vi.fn(),
+    probe: vi.fn(async () => null),
   };
   return {
     api,
@@ -95,6 +96,43 @@ describe('Dispatcher', () => {
     expect(host.send).not.toHaveBeenCalled();
     await dispatcher.handle({ type: 'toggle', source: 'popup' }, {});
     await dispatcher.cancel();
+    expect(state()).toMatchObject({ status: 'idle' });
+  });
+
+  it('ignores a second toggle while the recorder starts, so no stop comes before the start', async () => {
+    const { dispatcher, host, state } = fakes();
+    let finish!: () => void;
+    (host.open as ReturnType<typeof vi.fn>).mockImplementation(
+      () => new Promise<void>((r) => (finish = r)),
+    );
+    const starting = dispatcher.handle({ type: 'toggle', source: 'page' }, page);
+    await vi.waitFor(() => expect(state()).toMatchObject({ status: 'starting' }));
+    await dispatcher.handle({ type: 'toggle', source: 'page' }, page);
+    expect(host.send).not.toHaveBeenCalledWith({ type: 'recorder-stop' });
+    finish();
+    await starting;
+    expect(state()).toMatchObject({ status: 'recording' });
+  });
+
+  it('finishes a dictation a restarted background finds still recording', async () => {
+    const { api, host, sent } = fakes({ 'recorder-stop': { ok: true, text: 'باز' } });
+    await api.storage.local.set({
+      [STATE_KEY]: { status: 'recording', session: { source: 'page', tabId: 3, frameId: 2 } },
+    });
+    (host.probe as ReturnType<typeof vi.fn>).mockResolvedValue({ recording: true });
+    const fresh = new Dispatcher(api, host);
+    await fresh.handle({ type: 'toggle', source: 'page' }, page);
+    expect(host.send).toHaveBeenCalledWith({ type: 'recorder-stop' });
+    expect(sent.at(-1)).toEqual({ tabId: 3, frameId: 2, message: { type: 'insert', text: 'باز' } });
+  });
+
+  it('resets a stored dictation whose recorder is gone', async () => {
+    const { api, host, state } = fakes();
+    await api.storage.local.set({
+      [STATE_KEY]: { status: 'recording', session: { source: 'popup' } },
+    });
+    const fresh = new Dispatcher(api, host);
+    await fresh.handle({ type: 'field-focused' }, page);
     expect(state()).toMatchObject({ status: 'idle' });
   });
 });

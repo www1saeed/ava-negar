@@ -1,6 +1,7 @@
 /** Messages between the parts of the add-on. */
 
-export type DictationStatus = 'idle' | 'recording' | 'transcribing';
+/** `starting`: the recorder is opening the microphone; no stop yet. */
+export type DictationStatus = 'idle' | 'starting' | 'recording' | 'transcribing';
 
 /** Why a dictation failed, so the page and the popup can say what to do. */
 export type DictationError = 'no-model' | 'microphone' | 'failed';
@@ -26,10 +27,12 @@ export type ToBackground =
  */
 export type ToRecorder =
   | { readonly type: 'recorder-start'; readonly modelId: string | null; readonly negar: boolean }
-  | { readonly type: 'recorder-stop' };
+  | { readonly type: 'recorder-stop' }
+  /** Is a recorder page there, and is it recording? (after the background was restarted) */
+  | { readonly type: 'recorder-ping' };
 
 export type RecorderReply =
-  | { readonly ok: true; readonly text?: string }
+  | { readonly ok: true; readonly text?: string; readonly recording?: boolean }
   | { readonly ok: false; readonly error: DictationError; readonly message: string };
 
 /** Background → content script. */
@@ -42,8 +45,16 @@ export type ToContent =
 /** Kept in storage for the popup (it may be closed while a dictation runs). */
 export interface DictationState {
   readonly status: DictationStatus;
+  /** The running dictation, so a restarted background can finish it. */
+  readonly session?: Session;
   readonly lastText?: string;
   readonly lastError?: DictationError;
+}
+
+export interface Session {
+  readonly source: 'page' | 'popup' | 'recorder';
+  readonly tabId?: number;
+  readonly frameId?: number;
 }
 
 export const STATE_KEY = 'dictation';

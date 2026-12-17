@@ -2,6 +2,7 @@ import { NegarNormalizerAdapter } from '../../../src/app/infrastructure/negar/ne
 import { OpfsSpeechModelManager } from '../../../src/app/infrastructure/asr/opfs-speech-model-manager';
 import { WasmSherpaOnnxAdapter } from '../../../src/app/infrastructure/asr/wasm-sherpa-onnx.adapter';
 import { extensionApi } from './api';
+import { startError } from './errors';
 import { applyLanguage } from './i18n';
 import { memoryStore } from '../../../src/app/infrastructure/platform/key-value-store';
 import { isMessage, type RecorderReply, type ToRecorder } from './messages';
@@ -16,6 +17,7 @@ const models = new OpfsSpeechModelManager({ prefs: memoryStore({}) });
 const engine = new WasmSherpaOnnxAdapter(models);
 const normalizer = new NegarNormalizerAdapter();
 let negar = true;
+let recording = false;
 
 async function start(
   message: Extract<ToRecorder, { type: 'recorder-start' }>,
@@ -29,16 +31,15 @@ async function start(
       return { ok: false, error: 'no-model', message: 'No speech model' };
     }
     await engine.startRecording();
+    recording = true;
     return { ok: true };
   } catch (e) {
-    const name = (e as { name?: string }).name;
-    const microphone =
-      name === 'NotAllowedError' || name === 'NotFoundError' || name === 'SecurityError';
-    return { ok: false, error: microphone ? 'microphone' : 'failed', message: String(e) };
+    return { ok: false, error: startError(e), message: String(e) };
   }
 }
 
 async function stop(): Promise<RecorderReply> {
+  recording = false;
   try {
     const { rawText } = await engine.stopAndTranscribe();
     return { ok: true, text: negar ? normalizer.normalize(rawText) : rawText.trim() };
@@ -53,19 +54,31 @@ api.runtime.onMessage.addListener((message, _sender, reply) => {
     void start(message as Extract<ToRecorder, { type: 'recorder-start' }>).then((r) => {
       reply(r);
       showStatus(r.ok ? 'recording' : 'idle');
+      if (!r.ok) closeWindow();
     });
     return true;
   }
   if (message.type === 'recorder-stop') {
     showStatus('transcribing');
-    void stop().then(reply);
+    void stop().then((r) => {
+      reply(r);
+      closeWindow();
+    });
     return true;
+  }
+  if (message.type === 'recorder-ping') {
+    reply({ ok: true, recording });
+    return undefined;
   }
   return undefined;
 });
 
 // Firefox: a window the user sees, with a button to stop.
 const inWindow = new URLSearchParams(location.search).has('window');
+/** The window closes itself after a dictation (the background may have lost its id). */
+function closeWindow(): void {
+  if (inWindow) setTimeout(() => window.close(), 300);
+}
 const t = applyLanguage(document);
 function showStatus(status: 'idle' | 'recording' | 'transcribing'): void {
   if (!inWindow) return;

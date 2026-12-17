@@ -24,6 +24,19 @@ class ReadySignal {
   }
 }
 
+/** Asks the recorder page, if one is open, whether it records (it may outlive the background). */
+async function probe(api: ExtensionApi): Promise<{ recording: boolean } | null> {
+  try {
+    const reply = (await Promise.race([
+      api.runtime.sendMessage({ type: 'recorder-ping' }),
+      new Promise((resolve) => setTimeout(() => resolve(null), 1000)),
+    ])) as RecorderReply | null | undefined;
+    return reply?.ok ? { recording: !!reply.recording } : null;
+  } catch {
+    return null; // No page listens.
+  }
+}
+
 /** Chrome: the recorder is an offscreen document, kept open (the model stays loaded). */
 class OffscreenHost implements RecorderHost {
   private readonly signal = new ReadySignal();
@@ -31,6 +44,8 @@ class OffscreenHost implements RecorderHost {
 
   async open(): Promise<void> {
     const offscreen = this.api.offscreen!;
+    // A document from before a restart of this worker sent its "ready" to the old worker: ask it.
+    if (await this.probe()) return;
     if (!(await offscreen.hasDocument?.())) {
       this.signal.reset();
       await offscreen.createDocument({
@@ -50,6 +65,10 @@ class OffscreenHost implements RecorderHost {
 
   ready(): void {
     this.signal.ready();
+  }
+
+  probe(): Promise<{ recording: boolean } | null> {
+    return probe(this.api);
   }
 }
 
@@ -72,7 +91,7 @@ class WindowHost implements RecorderHost {
   }
 
   async open(): Promise<void> {
-    if (this.windowId === undefined) {
+    if (this.windowId === undefined && !(await this.probe())) {
       this.signal.reset();
       const win = await this.api.windows!.create({
         url: this.api.runtime.getURL(`${RECORDER}?window`),
@@ -93,11 +112,16 @@ class WindowHost implements RecorderHost {
   async release(): Promise<void> {
     const id = this.windowId;
     this.windowId = undefined;
+    // After a restart of the background the id is gone: the window closes itself after a stop.
     if (id !== undefined) await this.api.windows!.remove(id);
   }
 
   ready(): void {
     this.signal.ready();
+  }
+
+  probe(): Promise<{ recording: boolean } | null> {
+    return probe(this.api);
   }
 }
 

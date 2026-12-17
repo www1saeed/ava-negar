@@ -6,6 +6,7 @@ import {
   type DictationState,
   type DictationStatus,
   type RecorderReply,
+  type Session,
   STATE_KEY,
   type ToBackground,
   type ToContent,
@@ -21,12 +22,8 @@ export interface RecorderHost {
   release(): Promise<void>;
   /** The page said it is ready. */
   ready(): void;
-}
-
-interface Session {
-  readonly source: 'page' | 'popup' | 'recorder';
-  readonly tabId?: number;
-  readonly frameId?: number;
+  /** Asks an open recorder page whether it records; null when there is none. */
+  probe(): Promise<{ recording: boolean } | null>;
 }
 
 /**
@@ -39,6 +36,8 @@ export class Dispatcher {
   private session: Session | null = null;
   /** Per tab: the frame whose text field had the focus last. */
   private readonly lastFrame = new Map<number, number>();
+  /** Picks up a dictation that a previous background (before a restart) left running. */
+  private restored: Promise<void> | null = null;
 
   constructor(
     private readonly api: ExtensionApi,
@@ -47,6 +46,7 @@ export class Dispatcher {
 
   /** Handles a message; the returned value is the reply. */
   async handle(message: ToBackground, sender: MessageSender): Promise<unknown> {
+    if (message.type !== 'recorder-ready') await this.restore();
     switch (message.type) {
       case 'recorder-ready':
         this.host.ready();
@@ -66,7 +66,8 @@ export class Dispatcher {
         return undefined;
       case 'toggle':
         if (this.status === 'recording') return this.stop();
-        if (this.status === 'transcribing' || message.source === 'recorder') return undefined;
+        // Starting or transcribing: one step at a time, no second start or early stop.
+        if (this.status !== 'idle' || message.source === 'recorder') return undefined;
         return this.start({
           source: message.source,
           tabId: message.source === 'page' ? sender.tab?.id : message.tabId,
@@ -77,6 +78,7 @@ export class Dispatcher {
 
   /** The keyboard shortcut: stops a running dictation, or asks the focused frame to start one. */
   async shortcut(): Promise<void> {
+    await this.restore();
     if (this.status === 'recording') {
       await this.stop();
       return;
@@ -94,9 +96,29 @@ export class Dispatcher {
     await this.setStatus('idle', session);
   }
 
+  /**
+   * The background may have been stopped and started again (Chrome ends idle service workers)
+   * while a recorder page kept running: the stored state and the recorder say where things stand.
+   */
+  private restore(): Promise<void> {
+    this.restored ??= (async () => {
+      const stored = (await this.api.storage.local.get(STATE_KEY))[STATE_KEY] as
+        DictationState | undefined;
+      if (!stored || stored.status === 'idle') return;
+      const recorder = await this.host.probe().catch(() => null);
+      if (recorder?.recording) {
+        this.status = 'recording';
+        this.session = stored.session ?? null;
+      } else {
+        await this.setStatus('idle', stored.session ?? null);
+      }
+    })();
+    return this.restored;
+  }
+
   private async start(session: Session): Promise<void> {
     this.session = session;
-    await this.setStatus('recording', session);
+    await this.setStatus('starting', session);
     let reply: RecorderReply;
     try {
       const [stored, settings] = await Promise.all([
@@ -114,6 +136,7 @@ export class Dispatcher {
       reply = { ok: false, error: 'failed', message: String(e) };
     }
     if (!reply.ok) await this.fail(session, reply.error);
+    else await this.setStatus('recording', session);
   }
 
   private async stop(): Promise<void> {
@@ -156,7 +179,11 @@ export class Dispatcher {
     extra: Partial<DictationState> = {},
   ): Promise<void> {
     this.status = status;
-    const state: DictationState = { status, ...extra };
+    const state: DictationState = {
+      status,
+      ...(status === 'idle' || !session ? {} : { session }),
+      ...extra,
+    };
     const stored = (await this.api.storage.local.get(STATE_KEY))[STATE_KEY] as
       DictationState | undefined;
     await this.api.storage.local.set({

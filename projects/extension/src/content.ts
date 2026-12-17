@@ -23,7 +23,8 @@ root.innerHTML = `
       border-radius: 50%; background: #1d4ed8; color: #fff; display: grid; place-items: center;
       cursor: pointer; box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
     button[data-status="recording"] { background: #dc2626; animation: pulse 1.2s infinite; }
-    button[data-status="transcribing"] { background: #64748b; cursor: progress; }
+    button[data-status="transcribing"], button[data-status="starting"] { background: #64748b; cursor: progress; }
+    button[hidden] { display: none; }
     button:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
     @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgb(220 38 38 / .25); } }
     .toast { all: initial; position: fixed; z-index: 2147483647; inset-inline: 16px; bottom: 16px;
@@ -43,7 +44,7 @@ root.innerHTML = `
 const button = root.querySelector('button')!;
 
 function label(): string {
-  return status === 'recording' ? t.stop : status === 'transcribing' ? t.transcribing : t.start;
+  return status === 'recording' ? t.stop : status === 'idle' ? t.start : t[status];
 }
 
 /** Places the button at the end corner of the field (left for right-to-left fields). */
@@ -98,7 +99,7 @@ button.addEventListener('mousedown', (e) => e.preventDefault());
 button.addEventListener('click', () => toggle());
 
 function toggle(): void {
-  if (status === 'transcribing') return;
+  if (status === 'transcribing' || status === 'starting') return;
   void api.runtime.sendMessage({ type: 'toggle', source: 'page' }).catch(() => undefined);
 }
 
@@ -141,7 +142,8 @@ api.runtime.onMessage.addListener((message) => {
   switch (m.type) {
     case 'shortcut':
       // Only the frame the user is in starts it, with its focused field (or none).
-      if (document.hasFocus()) {
+      // A focused document whose focus is in a child frame leaves it to that frame.
+      if (document.hasFocus() && !isFrame(document.activeElement)) {
         const field = focusedEditable(document);
         if (field) target = field;
         else target = null;
@@ -178,3 +180,7 @@ api.storage.onChanged.addListener((changes, area) => {
     place();
   });
 });
+
+function isFrame(el: Element | null): boolean {
+  return el instanceof HTMLIFrameElement || el?.tagName === 'FRAME';
+}

@@ -24,7 +24,7 @@ function show(state: DictationState): void {
   const recording = state.status === 'recording';
   mic.textContent = recording ? t.stop : t.start;
   mic.dataset['status'] = state.status;
-  mic.disabled = state.status === 'transcribing';
+  mic.disabled = state.status === 'transcribing' || state.status === 'starting';
   status.textContent =
     state.lastError && state.status === 'idle'
       ? t[
