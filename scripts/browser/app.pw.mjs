@@ -1,0 +1,159 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+import { servePages } from './serve-pages.mjs';
+
+const appTest = test.extend({
+  pages: async ({}, use) => {
+    const pages = await servePages();
+    try {
+      await use(pages);
+    } finally {
+      await pages.close();
+    }
+  },
+});
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 900 },
+]) {
+  appTest(
+    `settings are reachable by keyboard at ${viewport.width}px`,
+    async ({ page, pages, browserName }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(pages.url);
+      const settings = page.getByRole('button', { name: 'Settings', exact: true });
+      await expect(settings).toBeVisible();
+      const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+      for (let attempt = 0; attempt < 20; attempt++) {
+        if (await settings.evaluate((element) => element === document.activeElement)) break;
+        await page.keyboard.press(tab);
+      }
+      await expect(settings).toBeFocused();
+      await page.keyboard.press('Enter');
+
+      const dialog = page.getByRole('dialog', { name: 'Settings' });
+      await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+      await page.keyboard.press(tab);
+      await expect
+        .poll(() => dialog.evaluate((element) => element.contains(document.activeElement)))
+        .toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(settings).toBeFocused();
+    },
+  );
+}
+
+appTest('remembers the selected model and exports learned corrections', async ({ page, pages }) => {
+  await page.goto(pages.url);
+  const models = page.getByRole('button', { name: 'Models', exact: true });
+  await models.click();
+  const rizeh = page.getByRole('radio', { name: 'Shenava Rizeh' });
+  await rizeh.check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+  await page.reload();
+  await models.click();
+  await expect(rizeh).toBeChecked();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await settings.getByLabel('Import', { exact: true }).setInputFiles({
+    name: 'corrections.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ موزوع: 'موضوع' })),
+  });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    settings.getByRole('button', { name: 'Export', exact: true }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('ava-negar-corrections.json');
+  const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
+  expect(exported).toMatchObject({
+    format: 'pinglish-corrections',
+    version: 1,
+    entries: [{ key: 'موزوع', value: 'موضوع' }],
+  });
+});
+
+const offlineTest = test.extend({
+  profile: async ({}, use) => {
+    const profile = await mkdtemp(join(tmpdir(), 'ava-pwa-'));
+    try {
+      await use(profile);
+    } finally {
+      await rm(profile, { recursive: true, force: true, maxRetries: 3 });
+    }
+  },
+});
+
+offlineTest(
+  'launches the cached PWA in a new browser process with the origin stopped',
+  async ({ playwright, browserName, profile }) => {
+    test.skip(
+      browserName !== 'chromium',
+      'Installability diagnostics use the Chromium DevTools API.',
+    );
+    const pages = await servePages();
+    const launchOptions = { channel: 'chromium', locale: 'en-US' };
+    let context;
+
+    try {
+      context = await playwright.chromium.launchPersistentContext(profile, launchOptions);
+      const [page] = context.pages();
+      await page.goto(pages.url);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect
+        .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+        .toBe(true);
+      // Registration can claim the page before Angular finishes caching this version.
+      const manifest = await (await fetch(new URL('ngsw.json', pages.url))).json();
+      const prefetched = manifest.assetGroups
+        .filter((group) => group.installMode === 'prefetch')
+        .flatMap((group) => group.urls);
+      expect(prefetched).toContain('/app/index.html');
+      await expect
+        .poll(() =>
+          page.evaluate(async (urls) => {
+            await fetch('index.html');
+            const entries = await Promise.all(urls.map((url) => caches.match(url)));
+            return urls.filter((_, index) => !entries[index]);
+          }, prefetched),
+        )
+        .toEqual([]);
+
+      const session = await context.newCDPSession(page);
+      await expect
+        .poll(async () => (await session.send('Page.getInstallabilityErrors')).installabilityErrors)
+        .toEqual([]);
+      await context.close();
+      context = undefined;
+    } finally {
+      try {
+        await context?.close();
+      } finally {
+        await pages.close();
+      }
+    }
+
+    context = await playwright.chromium.launchPersistentContext(profile, {
+      ...launchOptions,
+      offline: true,
+    });
+    try {
+      const [page] = context.pages();
+      const navigation = await page.goto(pages.url);
+      expect(navigation?.fromServiceWorker()).toBe(true);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(
+        page.getByText('The Persian model is not on this device yet.', { exact: false }),
+      ).toBeVisible();
+      await expect(page.getByRole('textbox').first()).toBeEditable();
+    } finally {
+      await context.close();
+    }
+  },
+);

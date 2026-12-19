@@ -32,7 +32,6 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run build
-      - run: npm run build:site
       - run: npm run build:extension
       - uses: actions/upload-artifact@v7
         with:
@@ -43,6 +42,16 @@ jobs:
         with:
           name: browser-extension
           path: dist/extension
+          retention-days: 7
+      - run: npm run build:pages
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:browser
+        id: browser-tests
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.browser-tests.outcome == 'failure'
+        with:
+          name: browser-test-results
+          path: dist/browser-test-results/
           retention-days: 7
 
   android:
