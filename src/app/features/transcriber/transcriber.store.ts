@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
+import { isDownloadCancelled } from '../../core/domain';
 import { AppSettings } from '../../core/settings/app-settings';
 import { type Correction, SuggestionsStore } from '../suggestions/suggestions.store';
 import { diffWords } from './word-diff';
@@ -19,6 +20,9 @@ export class TranscriberStore {
 
   readonly modelStatus = signal<ModelStatus>('checking');
   readonly downloadPercent = signal(0);
+  /** A cancel of the running download was asked for and has not ended it yet. */
+  readonly cancellingDownload = signal(false);
+  private download: AbortController | null = null;
   readonly recordingStatus = signal<RecordingStatus>('idle');
   private readonly settings = inject(AppSettings);
   /** Clean up new text with Negar (a remembered setting). */
@@ -66,16 +70,38 @@ export class TranscriberStore {
   }
 
   async downloadModel(): Promise<void> {
+    if (this.download) return;
+    const download = (this.download = new AbortController());
     this.error.set(null);
     this.downloadPercent.set(0);
     this.modelStatus.set('downloading');
     try {
-      await this.engine.downloadModel((p) => this.downloadPercent.set(Math.round(p)));
-      // The active model may have changed meanwhile: ask again instead of assuming "ready".
+      await this.engine.downloadModel(
+        (p) => this.downloadPercent.set(Math.round(p)),
+        download.signal,
+      );
+    } catch (e) {
+      if (!isDownloadCancelled(e)) {
+        this.fail(e);
+        return;
+      }
+    } finally {
+      this.download = null;
+      this.cancellingDownload.set(false);
+    }
+    // The active model may have changed meanwhile: ask again instead of assuming "ready".
+    try {
       this.modelStatus.set((await this.engine.isModelDownloaded()) ? 'ready' : 'missing');
     } catch (e) {
       this.fail(e);
     }
+  }
+
+  /** Stops the running download; the model is then not on the device, and that is no error. */
+  cancelDownload(): void {
+    if (!this.download || this.cancellingDownload()) return;
+    this.cancellingDownload.set(true);
+    this.download.abort();
   }
 
   async toggleRecording(): Promise<void> {

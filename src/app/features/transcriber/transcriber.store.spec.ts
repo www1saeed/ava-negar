@@ -59,6 +59,20 @@ describe('TranscriberStore', () => {
     expect(store.downloadPercent()).toBe(100);
   });
 
+  it('cancels a download: the model is missing again, with no error', async () => {
+    const store = setup(false);
+    await store.init();
+    const download = store.downloadModel();
+    store.cancelDownload();
+    expect(store.cancellingDownload()).toBe(true);
+    await download;
+    expect(store.modelStatus()).toBe('missing');
+    expect(store.error()).toBeNull();
+    expect(store.cancellingDownload()).toBe(false);
+    await store.downloadModel();
+    expect(store.modelStatus()).toBe('ready');
+  });
+
   it('shows the Negar-cleaned text and keeps the raw text', async () => {
     const store = setup();
     await store.init();

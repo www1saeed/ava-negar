@@ -1,7 +1,12 @@
 import type { AsrModelFile } from 'capacitor-offline-asr';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
-import type { ModelProgressCallback, SpeechModelState } from '../../core/domain';
+import {
+  DownloadCancelledError,
+  isDownloadCancelled,
+  type ModelProgressCallback,
+  type SpeechModelState,
+} from '../../core/domain';
 import type { KeyValueStore } from '../platform/key-value-store';
 import { type CatalogEntry, catalogEntry } from './asr-models';
 import { CatalogModelManager } from './catalog-model-manager';
@@ -24,8 +29,11 @@ export interface OpfsSpeechModelOptions {
   readonly persist?: () => Promise<unknown>;
   /** Catalog lookup; replaced in tests with small files. */
   readonly entry?: (id: string) => CatalogEntry;
-  /** Runs `task` while holding the named lock in every tab of this origin (Web Locks API). */
-  readonly lock?: <T>(name: string, task: () => Promise<T>) => Promise<T>;
+  /**
+   * Runs `task` while holding the named lock in every tab of this origin (Web Locks API). Aborting
+   * `signal` while the lock is still awaited rejects with an `AbortError`, as Web Locks does.
+   */
+  readonly lock?: <T>(name: string, task: () => Promise<T>, signal?: AbortSignal) => Promise<T>;
 }
 
 /**
@@ -43,7 +51,11 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
   private readonly freeBytes: () => Promise<number | null>;
   private readonly persist: () => Promise<unknown>;
   private readonly entry: (id: string) => CatalogEntry;
-  private readonly lock: <T>(name: string, task: () => Promise<T>) => Promise<T>;
+  private readonly lock: <T>(
+    name: string,
+    task: () => Promise<T>,
+    signal?: AbortSignal,
+  ) => Promise<T>;
 
   constructor(options: OpfsSpeechModelOptions) {
     super(options.prefs);
@@ -79,21 +91,32 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     return { installed: complete, bytesOnDevice };
   }
 
-  async download(id: string, onProgress?: ModelProgressCallback): Promise<void> {
-    await this.withModelLock(id, async () => {
-      // Another tab may have installed it while this one waited for the lock.
-      if ((await this.state(id)).installed) {
-        onProgress?.(100);
-        return;
-      }
-      await this.install(id, onProgress, async (file) => {
-        const response = await this.fetchFn(file.url);
-        if (!response.ok || !response.body) {
-          throw new Error(`DOWNLOAD_FAILED: ${file.fileName} (HTTP ${response.status})`);
+  async download(
+    id: string,
+    onProgress?: ModelProgressCallback,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (signal?.aborted) throw new DownloadCancelledError();
+    await this.withModelLock(
+      id,
+      async () => {
+        // Cancelled while another tab held the lock: stop here, whatever that tab did.
+        if (signal?.aborted) throw new DownloadCancelledError();
+        // Another tab may have installed it while this one waited for the lock.
+        if ((await this.state(id)).installed) {
+          onProgress?.(100);
+          return;
         }
-        return response.body;
-      });
-    });
+        await this.install(id, onProgress, signal, async (file) => {
+          const response = await this.fetchFn(file.url, { signal });
+          if (!response.ok || !response.body) {
+            throw new Error(`DOWNLOAD_FAILED: ${file.fileName} (HTTP ${response.status})`);
+          }
+          return response.body;
+        });
+      },
+      signal,
+    );
   }
 
   async importFromFolder(id: string, onProgress?: ModelProgressCallback): Promise<boolean> {
@@ -111,7 +134,7 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     );
     if (wrongSize) throw new Error(`CHECKSUM_MISMATCH: ${wrongSize.fileName}`);
     await this.withModelLock(id, () =>
-      this.install(id, onProgress, async (file) => byName.get(file.fileName)!.stream()),
+      this.install(id, onProgress, undefined, async (file) => byName.get(file.fileName)!.stream()),
     );
     return true;
   }
@@ -122,13 +145,23 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
   }
 
   /** Serialises installing and deleting one model across all tabs that share this OPFS. */
-  private withModelLock<T>(id: string, task: () => Promise<T>): Promise<T> {
-    return this.lock(`ava-negar:model:${id}`, task);
+  /** With `signal`, a cancel also ends the wait for another tab's lock. */
+  private async withModelLock<T>(
+    id: string,
+    task: () => Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    try {
+      return await this.lock(`ava-negar:model:${id}`, task, signal);
+    } catch (e) {
+      throw signal?.aborted && isDownloadCancelled(e) ? new DownloadCancelledError() : e;
+    }
   }
 
   private async install(
     id: string,
     onProgress: ModelProgressCallback | undefined,
+    signal: AbortSignal | undefined,
     open: (file: AsrModelFile) => Promise<ReadableStream<Uint8Array>>,
   ): Promise<void> {
     const { spec, model } = this.entry(id);
@@ -153,10 +186,16 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
         const writable = await target.createWritable();
         let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
         let fileBytes = 0;
+        // A read that waits for the network ends at once on abort (it then reports `done`).
+        const stop = () => void reader?.cancel().catch(() => undefined);
+        signal?.addEventListener('abort', stop, { once: true });
         try {
           reader = (await open(file)).getReader();
+          if (signal?.aborted) throw new DownloadCancelledError();
           for (;;) {
             const { done, value } = await reader.read();
+            // A stream that ignores the signal (or a chunk that was already on its way) stops here.
+            if (signal?.aborted) throw new DownloadCancelledError();
             if (done) break;
             fileBytes += value.byteLength;
             // Never write more than the catalog promises: a larger file is the wrong file.
@@ -176,14 +215,19 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
           await reader?.cancel().catch(() => undefined);
           await writable.abort().catch(() => undefined);
           throw e;
+        } finally {
+          signal?.removeEventListener('abort', stop);
         }
         if (file.sha256 && bytesToHex(hash.digest()) !== file.sha256) {
           throw new Error(`CHECKSUM_MISMATCH: ${file.fileName}`);
         }
       }
+      // The last check: a cancel during the final write or hash must not end in an installed model.
+      if (signal?.aborted) throw new DownloadCancelledError();
       await writeText(dir, COMPLETE_MARKER, new Date().toISOString());
     } catch (e) {
       await removeIfPresent(models, id).catch(() => undefined);
+      if (isDownloadCancelled(e)) throw new DownloadCancelledError();
       // The quota can shrink during the download, e.g. while another tab loads a model.
       if (isQuotaExceeded(e)) {
         throw new Error(`NO_SPACE: ${Math.ceil(model.sizeBytes / 1e6)} MB`, { cause: e });
@@ -252,9 +296,9 @@ async function removeIfPresent(dir: FileSystemDirectoryHandle, name: string): Pr
 }
 
 /** Web Locks where available; without them (very old browsers) the task simply runs. */
-function webLock<T>(name: string, task: () => Promise<T>): Promise<T> {
+function webLock<T>(name: string, task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
-  return locks ? (locks.request(name, task) as Promise<T>) : task();
+  return locks ? (locks.request(name, { signal }, task) as Promise<T>) : task();
 }
 
 function isQuotaExceeded(e: unknown): boolean {

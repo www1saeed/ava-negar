@@ -7,6 +7,9 @@ export const FA = {
   tagline: 'تبدیل گفتار به نوشتار، بدون اینترنت',
   header: { models: 'مدل‌ها', info: 'درباره', settings: 'تنظیمات' },
   model: {
+    cancel: 'لغو',
+    cancelLabel: (name: string) => `لغو دانلود ${name}`,
+    cancelling: 'در حال لغو…',
     checking: 'در حال بررسی مدل گفتار…',
     missing: 'مدل فارسی هنوز روی دستگاه نیست. فقط یک بار دانلود می‌شود.',
     importOffline: 'وارد کردن بدون اینترنت',

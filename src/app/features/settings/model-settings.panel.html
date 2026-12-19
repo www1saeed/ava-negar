@@ -77,11 +77,28 @@
           @if (store.job(); as job) {
             @if (job.id === row.model.id) {
               <div class="mt-3 text-sm text-brand-900" role="status">
-                <div class="mb-1 flex justify-between">
+                <div class="mb-1 flex items-center justify-between gap-3">
                   <span>{{
-                    job.kind === 'download' ? t().settings.downloading : t().settings.importing
+                    job.cancelling
+                      ? t().model.cancelling
+                      : job.kind === 'download'
+                        ? t().settings.downloading
+                        : t().settings.importing
                   }}</span>
-                  <span dir="ltr">{{ i18n.number(job.percent) }} %</span>
+                  <span class="flex items-center gap-3">
+                    <span dir="ltr">{{ i18n.number(job.percent) }} %</span>
+                    @if (job.kind === 'download') {
+                      <button
+                        type="button"
+                        class="btn-secondary min-h-9 px-3"
+                        [disabled]="job.cancelling"
+                        [attr.aria-label]="t().model.cancelLabel(row.model.name)"
+                        (click)="store.cancel()"
+                      >
+                        {{ t().model.cancel }}
+                      </button>
+                    }
+                  </span>
                 </div>
                 <div
                   class="h-2 overflow-hidden rounded-full bg-brand-100"

@@ -47,8 +47,8 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
     return installed;
   }
 
-  async downloadModel(onProgress?: DownloadProgressCallback): Promise<void> {
-    await this.models.download(this.models.activeModelId(), onProgress);
+  async downloadModel(onProgress?: DownloadProgressCallback, signal?: AbortSignal): Promise<void> {
+    await this.models.download(this.models.activeModelId(), onProgress, signal);
     this.warmUp();
   }
 

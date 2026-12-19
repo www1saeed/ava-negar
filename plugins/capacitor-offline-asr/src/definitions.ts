@@ -112,10 +112,19 @@ export interface OfflineAsrPlugin {
   requestPermissions(): Promise<MicrophonePermissionStatus>;
 
   getModelInfo(options: ModelOptions): Promise<ModelInfo>;
-  /** Downloads missing files (resumes partial ones) and verifies checksums. */
+  /**
+   * Downloads missing files (resumes partial ones) and verifies checksums. Rejects with the code
+   * `DOWNLOAD_RUNNING` while a download of the same model runs, and `CANCELLED` after
+   * `cancelDownload`.
+   */
   downloadModel(options: ModelOptions): Promise<ModelInfo>;
   /** Copies the model from a folder on the device (offline install). Verifies size and SHA-256. */
   importModel(options: ImportModelOptions): Promise<ImportModelResult>;
+  /**
+   * Stops a running `downloadModel` of this model and deletes its partial files; that call then
+   * rejects with the code `CANCELLED`. Does nothing when no download of the model runs.
+   */
+  cancelDownload(options: { modelId: string }): Promise<void>;
   deleteModel(options: { modelId: string }): Promise<void>;
   /** Optional warm-up: loads the model into memory so the first transcription is fast. */
   loadModel(options: ModelOptions & { threads?: number }): Promise<void>;

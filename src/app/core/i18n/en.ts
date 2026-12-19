@@ -5,6 +5,9 @@ export const EN: Messages = {
   tagline: 'Speech to text, offline',
   header: { models: 'Models', info: 'About', settings: 'Settings' },
   model: {
+    cancel: 'Cancel',
+    cancelLabel: (name: string) => `Cancel the download of ${name}`,
+    cancelling: 'Cancelling…',
     checking: 'Checking the speech model…',
     missing: 'The Persian model is not on this device yet. It is downloaded only once.',
     importOffline: 'Import without internet',

@@ -1,4 +1,5 @@
 import type { DownloadProgressEvent, OfflineAsrPlugin } from 'capacitor-offline-asr';
+import { DownloadCancelledError } from '../../core/domain';
 import { memoryStore } from '../platform/key-value-store';
 import { ASR_MODEL_CATALOG } from './asr-models';
 import { CapacitorSherpaOnnxAdapter } from './capacitor-sherpa-onnx.adapter';
@@ -21,6 +22,7 @@ function fakePlugin() {
     }),
     importModel: vi.fn(async () => ({ ...info, cancelled: false })),
     deleteModel: vi.fn(async () => undefined),
+    cancelDownload: vi.fn(async () => undefined),
     loadModel: vi.fn(async () => undefined),
     transcribe: vi.fn(async () => ({ text: 'x', elapsedMs: 1, audioMs: 1 })),
     addListener: vi.fn(async (_n: string, l: (e: DownloadProgressEvent) => void) => {
@@ -46,6 +48,36 @@ describe('CapacitorSpeechModelManager', () => {
     await manager.download(KOOCHIK.model.id, progress);
     expect(progress.mock.calls).toEqual([[40]]);
     expect(remove).toHaveBeenCalled();
+  });
+
+  it('asks the plugin to cancel an aborted download and reports it as cancelled', async () => {
+    const { plugin } = fakePlugin();
+    let reject: (e: unknown) => void = () => undefined;
+    vi.mocked(plugin.downloadModel).mockImplementationOnce(
+      () => new Promise((_, r) => (reject = r)),
+    );
+    vi.mocked(plugin.cancelDownload).mockImplementationOnce(async () => {
+      reject(Object.assign(new Error('Download cancelled'), { code: 'CANCELLED' }));
+    });
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    const abort = new AbortController();
+    const done = manager.download(KOOCHIK.model.id, undefined, abort.signal);
+    await Promise.resolve();
+    abort.abort();
+    await expect(done).rejects.toBeInstanceOf(DownloadCancelledError);
+    expect(plugin.cancelDownload).toHaveBeenCalledWith({ modelId: KOOCHIK.spec.id });
+  });
+
+  it('keeps a real download error as it is', async () => {
+    const { plugin } = fakePlugin();
+    vi.mocked(plugin.downloadModel).mockRejectedValueOnce(
+      Object.assign(new Error('HTTP 500'), { code: 'DOWNLOAD_FAILED' }),
+    );
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    await expect(
+      manager.download(KOOCHIK.model.id, undefined, new AbortController().signal),
+    ).rejects.toThrow('HTTP 500');
+    expect(plugin.cancelDownload).not.toHaveBeenCalled();
   });
 
   it('imports via the folder picker and reports a cancel', async () => {

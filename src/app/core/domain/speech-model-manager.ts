@@ -1,3 +1,19 @@
+/** The user cancelled a model download. Not a failure: the model is simply not on the device. */
+export class DownloadCancelledError extends Error {
+  override readonly name = 'DownloadCancelledError';
+  constructor() {
+    super('CANCELLED');
+  }
+}
+
+/** Whether `e` is a cancelled download: ours, a fetch aborted by its signal, or the plugin's code. */
+export function isDownloadCancelled(e: unknown): boolean {
+  if (e instanceof DownloadCancelledError) return true;
+  if (typeof e !== 'object' || e === null) return false;
+  const { name, code } = e as { name?: unknown; code?: unknown };
+  return name === 'AbortError' || code === 'CANCELLED';
+}
+
 /** A speech model the user can choose, download, import and delete. */
 export interface SpeechModel {
   readonly id: string;
@@ -33,7 +49,11 @@ export interface SpeechModelManager {
   activeModelId(): string;
   setActiveModel(id: string): Promise<void>;
   state(id: string): Promise<SpeechModelState>;
-  download(id: string, onProgress?: ModelProgressCallback): Promise<void>;
+  /**
+   * Downloads the model once. Aborting `signal` stops it, removes the partial files and rejects
+   * with a {@link DownloadCancelledError}.
+   */
+  download(id: string, onProgress?: ModelProgressCallback, signal?: AbortSignal): Promise<void>;
   /** Lets the user pick a folder that contains the model files. `false` when cancelled. */
   importFromFolder(id: string, onProgress?: ModelProgressCallback): Promise<boolean>;
   remove(id: string): Promise<void>;

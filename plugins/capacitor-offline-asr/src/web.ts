@@ -39,6 +39,10 @@ export class OfflineAsrWeb extends WebPlugin implements OfflineAsrPlugin {
     throw this.unimplemented('importModel is not available on web yet.');
   }
 
+  async cancelDownload(): Promise<void> {
+    // Nothing downloads here.
+  }
+
   async deleteModel(): Promise<void> {
     throw this.unimplemented('deleteModel is not available on web yet.');
   }

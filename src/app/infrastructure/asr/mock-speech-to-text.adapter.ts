@@ -1,9 +1,10 @@
-import type {
-  DownloadProgressCallback,
-  SpeechModelManager,
-  FileTranscriptionResult,
-  SpeechToTextEngine,
-  TranscriptionResult,
+import {
+  DownloadCancelledError,
+  type DownloadProgressCallback,
+  type SpeechModelManager,
+  type FileTranscriptionResult,
+  type SpeechToTextEngine,
+  type TranscriptionResult,
 } from '../../core/domain';
 
 /**
@@ -45,9 +46,10 @@ export class MockSpeechToTextAdapter implements SpeechToTextEngine {
     return this.ready();
   }
 
-  async downloadModel(onProgress?: DownloadProgressCallback): Promise<void> {
-    if (this.models) return this.models.download(this.models.activeModelId(), onProgress);
+  async downloadModel(onProgress?: DownloadProgressCallback, signal?: AbortSignal): Promise<void> {
+    if (this.models) return this.models.download(this.models.activeModelId(), onProgress, signal);
     for (let percent = 0; percent <= 100; percent += 10) {
+      if (signal?.aborted) throw new DownloadCancelledError();
       onProgress?.(percent);
       await this.sleep(this.delayMs / 4);
     }

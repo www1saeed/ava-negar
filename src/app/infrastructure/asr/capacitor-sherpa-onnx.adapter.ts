@@ -6,6 +6,7 @@ import type {
   TranscriptionResult,
 } from '../../core/domain';
 import { DEFAULT_ASR_MODEL } from './asr-models';
+import { cancellableDownload } from './capacitor-speech-model-manager';
 
 /**
  * SpeechToTextEngine on top of the local `capacitor-offline-asr` plugin (sherpa-onnx).
@@ -33,7 +34,7 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     return info.available;
   }
 
-  async downloadModel(onProgress?: DownloadProgressCallback): Promise<void> {
+  async downloadModel(onProgress?: DownloadProgressCallback, signal?: AbortSignal): Promise<void> {
     const model = this.model;
     const handle = onProgress
       ? await this.plugin.addListener('downloadProgress', (e) => {
@@ -41,7 +42,9 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
         })
       : undefined;
     try {
-      await this.plugin.downloadModel({ model });
+      await cancellableDownload(this.plugin, model.id, signal, () =>
+        this.plugin.downloadModel({ model }),
+      );
       onProgress?.(100);
     } finally {
       await handle?.remove();

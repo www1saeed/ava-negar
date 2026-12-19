@@ -130,9 +130,22 @@
     }
     @case ('downloading') {
       <div class="rounded-xl bg-brand-50 p-3 text-sm text-brand-900" role="status">
-        <div class="mb-2 flex justify-between">
-          <span>{{ t().model.downloading }}</span>
-          <span dir="ltr">{{ i18n.number(store.downloadPercent()) }} %</span>
+        <div class="mb-2 flex items-center justify-between gap-3">
+          <span>{{
+            store.cancellingDownload() ? t().model.cancelling : t().model.downloading
+          }}</span>
+          <span class="flex items-center gap-3">
+            <span dir="ltr">{{ i18n.number(store.downloadPercent()) }} %</span>
+            <button
+              type="button"
+              class="btn-secondary min-h-9 px-3"
+              [disabled]="store.cancellingDownload()"
+              [attr.aria-label]="t().model.cancelLabel(activeModel()?.name ?? '')"
+              (click)="store.cancelDownload()"
+            >
+              {{ t().model.cancel }}
+            </button>
+          </span>
         </div>
         <div
           class="h-2 overflow-hidden rounded-full bg-brand-100"

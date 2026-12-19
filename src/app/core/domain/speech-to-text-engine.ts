@@ -20,8 +20,11 @@ export type DownloadProgressCallback = (percent: number) => void;
 export interface SpeechToTextEngine {
   /** True when the local Persian model is present and usable. */
   isModelDownloaded(): Promise<boolean>;
-  /** One-time model download. `percent` goes from 0 to 100. */
-  downloadModel(onProgress?: DownloadProgressCallback): Promise<void>;
+  /**
+   * One-time model download. `percent` goes from 0 to 100. Aborting `signal` stops it, removes the
+   * partial files and rejects with a {@link DownloadCancelledError}.
+   */
+  downloadModel(onProgress?: DownloadProgressCallback, signal?: AbortSignal): Promise<void>;
   /** Starts recording 16 kHz mono audio from the microphone. */
   startRecording(): Promise<void>;
   /** Stops recording and transcribes the audio locally. */
