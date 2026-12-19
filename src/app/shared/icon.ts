@@ -9,6 +9,8 @@ import {
 } from '@angular/core';
 import {
   BookCheck,
+  ChevronLeft,
+  ChevronRight,
   ChevronsLeft,
   Copy,
   FileAudio,
@@ -18,6 +20,8 @@ import {
   Keyboard,
   Languages,
   PackageOpen,
+  Pencil,
+  Search,
   Settings,
   Share2,
   Trash2,
@@ -44,12 +48,16 @@ const ICONS = {
   settings: Settings,
   undo: Undo2,
   close: X,
+  edit: Pencil,
+  search: Search,
+  back: ChevronLeft,
+  forward: ChevronRight,
 } satisfies Record<string, IconNode>;
 
 export type IconName = keyof typeof ICONS;
 
 /** Icons that point a direction and are mirrored in right-to-left text. */
-const MIRRORED: ReadonlySet<IconName> = new Set(['undo', 'share']);
+const MIRRORED: ReadonlySet<IconName> = new Set(['undo', 'share', 'back', 'forward']);
 
 const SVG = 'http://www.w3.org/2000/svg';
 

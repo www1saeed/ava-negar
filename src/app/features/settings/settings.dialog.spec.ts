@@ -147,9 +147,13 @@ describe('settings dialog', () => {
     expect(panel.textContent).toContain('learned correction');
     const button = (label: string) =>
       Array.from(panel.querySelectorAll('button')).find((b) => b.textContent?.trim() === label)!;
-    button('Show list').click();
+    button('Manage').click();
     await fixture.whenStable();
-    expect(panel.textContent).toContain('after “\u2068این\u2069”');
+    const manager = panel.querySelector('app-learned-dialog') as HTMLElement;
+    expect(manager.textContent).toContain('after “\u2068این\u2069”');
+    (manager.querySelector('button[aria-label="Close"]') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(panel.querySelector('app-learned-dialog')).toBeNull();
 
     const input = panel.querySelector('input[type="file"]') as HTMLInputElement;
     const file = new File([JSON.stringify({ salam: 'سلام' })], 'c.json');

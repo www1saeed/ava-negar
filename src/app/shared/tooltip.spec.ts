@@ -62,6 +62,18 @@ describe('Tooltip', () => {
     expect(tip()).toBeNull();
   });
 
+  it('shows inside an open modal dialog, above the page', () => {
+    const { fixture, button } = setup();
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.appendChild(dialog);
+    dialog.appendChild(fixture.nativeElement);
+    button.dispatchEvent(new MouseEvent('mouseenter'));
+    vi.advanceTimersByTime(TOOLTIP_DELAY);
+    expect(tip()!.parentElement).toBe(dialog);
+    dialog.remove();
+  });
+
   it('hides on Escape and on scrolling', () => {
     const { button } = setup();
     button.dispatchEvent(new MouseEvent('mouseenter'));

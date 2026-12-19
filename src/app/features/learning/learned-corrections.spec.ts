@@ -183,6 +183,31 @@ describe('LearnedCorrections review fixes', () => {
     expect(learned.lookup('سد', 'و', 'تومان')).toBe('سدّ');
     expect(learned.size()).toBe(1);
   });
+
+  it('edits an item without overwriting rules of another learning step', () => {
+    const { learned } = setup();
+    learned.learn('سد', 'صد', { prev: 'و', next: 'تومان' });
+    learned.learn('سد', 'سدّ', { prev: 'و', next: 'آب' });
+    // The second step owns the rule after و alone.
+    expect(learned.lookup('سد', 'و')).toBe('سدّ');
+    const first = learned.items().find((i) => i.value === 'صد')!;
+    expect(learned.edit(first.entries, { key: 'سد', value: 'صدِ', prev: 'و', next: 'تومان' })).toBe(
+      'ok',
+    );
+    expect(learned.lookup('سد', 'و', 'تومان')).toBe('صدِ');
+    expect(learned.lookup('سد', undefined, 'تومان')).toBe('صدِ');
+    expect(learned.lookup('سد', 'و')).toBe('سدّ');
+  });
+
+  it('refuses an edit onto a word and neighbours another correction holds', () => {
+    const { learned } = setup();
+    learned.learn('سد', 'صد', { prev: 'و' });
+    learned.learn('سد', 'سدّ', { prev: 'آن' });
+    const before = learned.snapshot();
+    const first = learned.items().find((i) => i.value === 'صد')!;
+    expect(learned.edit(first.entries, { key: 'سد', value: 'صد', prev: 'آن' })).toBe('taken');
+    expect(learned.snapshot()).toBe(before);
+  });
 });
 
 describe('learning in the editor', () => {
