@@ -1,8 +1,9 @@
-import type {
-  CandidatesRequest,
-  SuggestRequest,
-  WordSuggester,
-  WordSuggestion,
+import {
+  type CandidatesRequest,
+  learnedLookup,
+  type SuggestRequest,
+  type WordSuggester,
+  type WordSuggestion,
 } from '../../core/domain';
 
 type SuggestModule = typeof import('@1irani/negar/suggest');
@@ -24,7 +25,7 @@ export class NegarWordSuggesterAdapter implements WordSuggester {
     const { suggest } = await this.negar();
     const mode = request.colloquial ?? 'offer';
     const words = suggest(text, {
-      learned: request.learned,
+      learned: request.learned?.size ? learnedLookup(request.learned) : undefined,
       colloquial: mode === 'keep' ? 'offer' : mode,
       mark: request.marking === 'unknown' ? 'unknown' : 'doubtful',
     });

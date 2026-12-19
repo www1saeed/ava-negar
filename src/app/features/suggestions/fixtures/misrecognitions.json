@@ -1,0 +1,18 @@
+{
+  "about": "Recognizer errors of the kind a poor recording with unclear speech produces: dropped vowels, letters that sound alike, a wrong stem consonant, made-up words. Written for this test, no real recording. Each error lists the word as recognized and the word meant (null when there is no real word).",
+  "cases": [
+    { "text": "امروز صبح به بیمرستن رفتم", "errors": [["بیمرستن", "بیمارستان"]] },
+    { "text": "او زنبلیک گفت که فردا میاد", "errors": [["زنبلیک", null]] },
+    { "text": "کتبخنه شهر بسته بود", "errors": [["کتبخنه", "کتابخانه"]] },
+    { "text": "من این درس را فهمیتم", "errors": [["فهمیتم", "فهمیدم"]] },
+    { "text": "سد تومان پول به او دادم", "errors": [["سد", "صد"]] },
+    { "text": "اغتصاد کشور ضعیف شده", "errors": [["اغتصاد", "اقتصاد"]] },
+    { "text": "پدرم یک خانه بزرک خرید", "errors": [["بزرک", "بزرگ"]] },
+    { "text": "لطفا اینجا بنویصید", "errors": [["بنویصید", "بنویسید"]] },
+    { "text": "دیروز گرتاشیف آمده بود", "errors": [["گرتاشیف", null]] },
+    { "text": "این موزوع خیلی مهم است", "errors": [["موزوع", "موضوع"]] },
+    { "text": "پلمسوک را روی میز گذاشت", "errors": [["پلمسوک", null]] },
+    { "text": "ما با همکارانمان صحبت کردیم", "errors": [] },
+    { "text": "بعد از ظهر به خانه برگشتیم", "errors": [] }
+  ]
+}

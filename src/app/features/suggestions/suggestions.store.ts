@@ -431,7 +431,7 @@ export class SuggestionsStore {
 
   private request(colloquial = this.settings.colloquial()): SuggestRequest {
     return {
-      learned: this.settings.learn() ? this.learned.lookup : undefined,
+      learned: this.settings.learn() ? this.learned.table() : undefined,
       colloquial,
       marking: this.settings.marking(),
     };

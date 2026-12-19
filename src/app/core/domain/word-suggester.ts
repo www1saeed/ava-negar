@@ -30,6 +30,40 @@ export interface WordSuggestion {
 /** A learned correction for a word, with the neighbouring words as context (as in Negar). */
 export type LearnedLookup = (word: string, prev?: string, next?: string) => string | undefined;
 
+/**
+ * The user's corrections as data (they go to a web worker): what a word should read, by its
+ * storage id with the context (see `learnedId`).
+ */
+export type LearnedTable = ReadonlyMap<string, string>;
+
+const PREV_SEP = '\u241f';
+const NEXT_SEP = '\u241e';
+
+/** Storage id of a correction with its context, as in Negar. */
+export const learnedId = (key: string, prev?: string, next?: string) =>
+  `${prev ? prev + PREV_SEP : ''}${key}${next ? NEXT_SEP + next : ''}`;
+
+/** The correction for a word: both neighbours first, then each one, then the word alone. */
+export function learnedValue<T>(
+  table: ReadonlyMap<string, T>,
+  key: string,
+  prev?: string,
+  next?: string,
+): T | undefined {
+  return (
+    (prev && next ? table.get(learnedId(key, prev, next)) : undefined) ??
+    (prev ? table.get(learnedId(key, prev)) : undefined) ??
+    (next ? table.get(learnedId(key, undefined, next)) : undefined) ??
+    table.get(key)
+  );
+}
+
+/** A lookup over a table of corrections. */
+export const learnedLookup =
+  (table: LearnedTable): LearnedLookup =>
+  (key, prev, next) =>
+    learnedValue(table, key, prev, next);
+
 /** Colloquial words (دیگه, نیومدی): kept as spoken, written form offered, or written form as best. */
 export type ColloquialMode = 'keep' | 'offer' | 'replace';
 
@@ -41,7 +75,7 @@ export type MarkingLevel = 'few' | 'unknown';
 
 export interface SuggestRequest {
   /** The user's own corrections, which win over everything else (reason "learned"). */
-  readonly learned?: LearnedLookup;
+  readonly learned?: LearnedTable;
   /** Default "offer". */
   readonly colloquial?: ColloquialMode;
   /** Default "few". */
