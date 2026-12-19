@@ -72,10 +72,10 @@ export class TranscriberPage implements OnInit {
   );
   protected readonly settings = inject(ModelSettingsStore);
   protected readonly appSettings = inject(AppSettings);
-  /** Blocks model changes in the panel: recording, transcription or a main-screen download. */
-  protected readonly activeModelName = computed(
-    () => this.settings.rows().find((r) => r.active)?.model.name ?? null,
+  protected readonly activeModel = computed(
+    () => this.settings.rows().find((row) => row.active)?.model,
   );
+  /** Blocks model changes in the panel: recording, transcription or a main-screen download. */
   protected readonly busy = computed(
     () =>
       this.store.recordingStatus() !== 'idle' ||

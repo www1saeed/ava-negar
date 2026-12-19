@@ -29,6 +29,19 @@ describe('site', () => {
     expect(document.documentElement.lang).toBe('fa');
   });
 
+  it('associates the dictation link with the setup instructions in every language', async () => {
+    const harness = await RouterTestingHarness.create();
+    for (const lang of LANGS) {
+      await harness.navigateByUrl(lang === 'fa' ? '/' : `/${lang}`);
+      const page = harness.routeNativeElement;
+      const link = page?.querySelector('a[href="/app/"][aria-describedby="first-run"]');
+      expect(link?.textContent?.trim()).toBe(CONTENT[lang].home.primary);
+      expect(page?.querySelector('#first-run')?.textContent?.trim()).toBe(
+        CONTENT[lang].home.firstRun,
+      );
+    }
+  });
+
   it('serves every page in every language', async () => {
     const harness = await RouterTestingHarness.create();
     for (const lang of LANGS) {
@@ -100,6 +113,33 @@ describe('search engines', () => {
         ),
       ],
     });
+  });
+
+  it('keeps canonical and alternate links consistent when changing language', async () => {
+    const harness = await RouterTestingHarness.create('/guide');
+    const origin = 'https://ava.1irani.com';
+    for (const [lang, prefix] of [
+      ['fa', ''],
+      ['de', 'de/'],
+      ['en', 'en/'],
+    ]) {
+      await harness.navigateByUrl('/' + prefix + 'guide');
+      expect(document.documentElement.lang).toBe(lang);
+      const canonicals = Array.from(
+        document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]'),
+      );
+      expect(canonicals.map((link) => link.href)).toEqual([`${origin}/${prefix}guide/`]);
+      const alternates = Array.from(
+        document.head.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]'),
+      );
+      expect(alternates).toHaveLength(4);
+      expect(Object.fromEntries(alternates.map((link) => [link.hreflang, link.href]))).toEqual({
+        fa: `${origin}/guide/`,
+        de: `${origin}/de/guide/`,
+        en: `${origin}/en/guide/`,
+        'x-default': `${origin}/guide/`,
+      });
+    }
   });
 
   it('gives search engines a description, Open Graph tags and structured data', async () => {

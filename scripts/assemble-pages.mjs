@@ -30,20 +30,25 @@ const pages = readdirSync(site, { recursive: true })
   .map((file) => file.slice(0, -'index.html'.length));
 const languages = { fa: '', en: 'en/', de: 'de/' };
 const page = (path) => path.replace(/^(en|de)\//, '');
-const today = new Date().toISOString().slice(0, 10);
-const urls = [...new Set(pages.map(page))].sort().flatMap((p) =>
-  Object.values(languages).map((prefix) => {
-    const links = Object.entries(languages)
+const pagePaths = new Set(pages);
+const urls = [...new Set(pages.map(page))].sort().flatMap((p) => {
+  const variants = Object.entries(languages).filter(([, prefix]) => pagePaths.has(prefix + p));
+  return variants.map(([, prefix]) => {
+    const links = variants
       .map(
         ([l, pre]) =>
           `    <xhtml:link rel="alternate" hreflang="${l}" href="${origin}/${pre}${p}"/>`,
       )
-      .concat(`    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}/${p}"/>`)
+      .concat(
+        pagePaths.has(p)
+          ? [`    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}/${p}"/>`]
+          : [],
+      )
       .join('\n');
-    return `  <url>\n    <loc>${origin}/${prefix}${p}</loc>\n    <lastmod>${today}</lastmod>\n${links}\n  </url>`;
-  }),
-);
-urls.push(`  <url>\n    <loc>${origin}/app/</loc>\n    <lastmod>${today}</lastmod>\n  </url>`);
+    return `  <url>\n    <loc>${origin}/${prefix}${p}</loc>\n${links}\n  </url>`;
+  });
+});
+urls.push(`  <url>\n    <loc>${origin}/app/</loc>\n  </url>`);
 writeFileSync(
   `${out}/sitemap.xml`,
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`,

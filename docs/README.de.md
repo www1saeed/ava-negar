@@ -412,7 +412,10 @@ ein Feld fehlt).
 
 ## Offline-Garantie
 
-- Keine Laufzeit-Requests nach außen: Schrift und alle Assets werden gebündelt.
+- Die Spracherkennung verarbeitet Audio lokal. Schrift und Engine-Dateien sind gebündelt.
+  Netzwerkzugriffe gibt es für die Auslieferung der Web-App, für Modell-Downloads und für
+  Update-Prüfungen. Dabei werden weder Audio noch Transkripte übertragen. Beim Teilen oder
+  Einfügen von Text kann das gewählte Ziel den Text erhalten.
 - `index.html` setzt eine Content-Security-Policy mit `default-src 'self'`; `connect-src` erlaubt nur
   die App selbst, `blob:` (gewählte Audiodateien) und Hugging Face (`huggingface.co` und seine
   Download-Hosts) für den Modell-Download sowie `api.github.com` für die Update-Prüfung;

@@ -5,7 +5,11 @@
       <p class="mt-4 text-xl leading-9 text-brand-100">{{ t().home.tagline }}</p>
       <p class="mt-4 max-w-2xl leading-8 text-brand-50/90">{{ t().home.intro }}</p>
       <div class="mt-8 flex flex-wrap gap-3">
-        <a [href]="links.app" class="btn-primary bg-amber-400! text-slate-900! hover:bg-amber-300!">
+        <a
+          [href]="links.app"
+          aria-describedby="first-run"
+          class="btn-primary bg-amber-400! text-slate-900! hover:bg-amber-300!"
+        >
           {{ t().home.primary }}
         </a>
         <a
@@ -15,6 +19,9 @@
           {{ t().home.secondary }}
         </a>
       </div>
+      <p id="first-run" class="mt-3 max-w-2xl text-sm leading-7 text-brand-100">
+        {{ t().home.firstRun }}
+      </p>
     </div>
     <img
       src="/icons/icon-512x512.png"

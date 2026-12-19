@@ -73,6 +73,7 @@ export interface SiteContent {
     readonly description: string;
     readonly intro: string;
     readonly primary: string;
+    readonly firstRun: string;
     readonly secondary: string;
     readonly featuresTitle: string;
     readonly features: readonly Feature[];

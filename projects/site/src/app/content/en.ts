@@ -22,7 +22,9 @@ export const EN: SiteContent = {
       'Free offline Persian speech-to-text for Android, the web, iPhone (PWA) and Chrome/Firefox: dictate or convert audio files, cleaned up with Negar. No cloud, no account.',
     intro:
       'AVA Negar turns Persian speech into text right on your phone or computer. No cloud, no account, no upload: your voice never leaves the device. The text is then cleaned up with Negar, so it comes out with proper Persian letters, half-spaces and punctuation.',
-    primary: 'Open the online app',
+    primary: 'Start Persian dictation',
+    firstRun:
+      'Download the speech model in the web app. Once the app and model are available on your device, you can dictate offline.',
     secondary: 'Download: Android, iPhone, add-on',
     featuresTitle: 'Why AVA Negar',
     features: [
@@ -110,7 +112,7 @@ export const EN: SiteContent = {
       },
       {
         q: 'What happens to my voice?',
-        a: 'Your audio and your text never leave the device: there is no upload and no server of ours. The app only goes online when you ask for it, to download a speech model from Hugging Face, and the Android app checks GitHub for updates (can be turned off). These services see your IP address, as with any download.',
+        a: 'Speech recognition runs on your device without uploading audio or transcripts. The web app loads its files and checks for updates on this site. Model downloads use Hugging Face. Android checks GitHub for updates by default, and you can disable that in Settings. These services can see your IP address. If you share a transcript or paste it into a website, the destination can receive the text.',
       },
     ],
   },

@@ -21,8 +21,10 @@ export const DE: SiteContent = {
     description:
       'Kostenlose persische Spracherkennung offline für Android, Web, iPhone (PWA) und Chrome/Firefox: diktieren oder Audiodateien umwandeln, mit Negar bereinigt. Ohne Cloud.',
     intro:
-      'AVA Negar wandelt persische Sprache direkt auf dem Handy oder Computer in Text um. Keine Cloud, kein Konto, kein Upload: Ihre Stimme verlässt das Gerät nie. Danach bereinigt Negar den Text, mit korrekten persischen Buchstaben, Halbleerzeichen und Satzzeichen.',
-    primary: 'Online-App öffnen',
+      'AVA Negar wandelt persische Sprache direkt auf dem Handy oder Computer in Text um. Keine Cloud, kein Konto, kein Upload: Deine Stimme verlässt das Gerät nie. Danach bereinigt Negar den Text, mit korrekten persischen Buchstaben, Halbleerzeichen und Satzzeichen.',
+    primary: 'Persisches Diktat starten',
+    firstRun:
+      'Lade das Sprachmodell in der Web-App herunter. Sobald App und Modell auf deinem Gerät verfügbar sind, kannst du offline diktieren.',
     secondary: 'Download: Android, iPhone, Add-on',
     featuresTitle: 'Warum AVA Negar',
     features: [
@@ -110,7 +112,7 @@ export const DE: SiteContent = {
       },
       {
         q: 'Was passiert mit meiner Stimme?',
-        a: 'Deine Aufnahmen und dein Text verlassen das Gerät nie: Es gibt keinen Upload und keinen eigenen Server. Online geht die App nur, wenn du es willst, um ein Sprachmodell von Hugging Face zu laden, und die Android-App fragt bei GitHub nach Updates (abschaltbar). Diese Dienste sehen dabei, wie bei jedem Download, deine IP-Adresse.',
+        a: 'Die Spracherkennung läuft auf deinem Gerät und lädt weder Audio noch Transkripte hoch. Die Web-App lädt ihre Dateien von dieser Website und prüft dort auf Updates. Modelle werden von Hugging Face geladen. Die Android-App prüft standardmäßig bei GitHub auf Updates. Das lässt sich in den Einstellungen abschalten. Diese Dienste können deine IP-Adresse sehen. Wenn du Text teilst oder in eine Website einfügst, kann das Ziel den Text erhalten.',
       },
     ],
   },
@@ -187,7 +189,7 @@ export const DE: SiteContent = {
     },
     how: {
       title: 'So funktioniert’s',
-      lead: 'Was zwischen Ihrer Stimme und dem Text passiert – alles auf Ihrem Gerät.',
+      lead: 'Was zwischen deiner Stimme und dem Text passiert – alles auf deinem Gerät.',
       sections: [
         {
           title: 'Der Ablauf',
