@@ -52,7 +52,14 @@ export class SuggestionsStore {
    * A marked or corrected word the user is changing: what the recognizer wrote, its neighbours and
    * where it is now. Learned after a pause in typing (with the next suggestions).
    */
-  private pending: { key: string; context: Context; start: number; end: number } | null = null;
+  private pending: {
+    key: string;
+    context: Context;
+    start: number;
+    end: number;
+    /** Picked or typed in the bar: learned even as several words (a split, هیچ وقت). */
+    chosen?: boolean;
+  } | null = null;
   /** The text the current suggestions belong to. */
   private readonly rawText = signal('');
   /** Colloquial words of that text, found without learned corrections. */
@@ -274,8 +281,10 @@ export class SuggestionsStore {
     let found: readonly string[] = [];
     try {
       const context = neighbours(text, word.start, word.end);
-      const colloquial = this.settings.colloquial() !== 'keep';
-      found = await this.suggester.candidates(word.text, { ...context, colloquial });
+      found = await this.suggester.candidates(word.text, {
+        ...context,
+        colloquial: offersWritten(key),
+      });
     } catch {
       // Word list not available: nothing more to offer, the word can still be typed over.
     }
@@ -312,13 +321,18 @@ export class SuggestionsStore {
       context: neighbours(text, word.start, word.end),
       start: word.start,
       end: word.end,
+      chosen: true,
     };
   }
 
-  /** A word in its context: the spellings offered depend on nothing else. */
+  /**
+   * A word in its context and whether written forms are offered: the spellings depend on nothing
+   * else. A search still running for another setting fills only its own entry.
+   */
   private keyOf(text: string, word: Pick<EditorWord, 'start' | 'end' | 'text'>): string {
     const { prev = '', next = '' } = neighbours(text, word.start, word.end);
-    return `${prev} ${word.text} ${next}`;
+    const written = this.settings.colloquial() === 'keep' ? '-' : '+';
+    return `${written} ${prev} ${word.text} ${next}`;
   }
 
   /**
@@ -474,7 +488,8 @@ export class SuggestionsStore {
     const p = this.pending;
     if (!p || !this.settings.learn()) return;
     const value = word ?? this.text.slice(p.start, p.end);
-    if (!value || /\s/.test(value)) return;
+    // Typing goes word by word; a picked or typed replacement may be several words.
+    if (!value.trim() || (!p.chosen && /\s/.test(value))) return;
     this.learned.learn(p.key, value, p.context);
   }
 }
@@ -493,6 +508,9 @@ export function neighbours(text: string, start: number, end: number): Context {
   const next = AFTER.exec(text.slice(end))?.[1];
   return { ...(prev ? { prev } : {}), ...(next ? { next } : {}) };
 }
+
+/** Whether a candidate key (see `keyOf`) is for written forms offered. */
+const offersWritten = (key: string) => key.startsWith('+');
 
 const isColloquial = (w: WordSuggestion) =>
   w.reasons.includes('colloquial') && (w.best !== w.text || w.candidates.length > 0);

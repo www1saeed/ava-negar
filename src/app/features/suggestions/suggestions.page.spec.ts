@@ -85,6 +85,10 @@ describe('word suggestions in the editor', () => {
     const field = bar.querySelector('input')!;
     expect(field.value).toBe('زنبلیک');
     field.value = 'زنبیل';
+    // Esc for an input method's candidates keeps the field and the draft.
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true }));
+    await fixture.whenStable();
+    expect(bar.querySelector('input')?.value).toBe('زنبیل');
     bar.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
     await fixture.whenStable();
     expect(editor.value).toBe('او زنبیل گفت');

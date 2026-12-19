@@ -47,7 +47,7 @@ import type { EditorWord } from './suggestions.store';
           spellcheck="false"
           [attr.aria-label]="t().suggestions.editLabel(word().text)"
           [value]="word().text"
-          (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); cancel()"
+          (keydown.escape)="onEscape($event)"
         />
         <button type="submit" class="btn-primary shrink-0 px-3 py-1 text-sm">
           {{ t().suggestions.editApply }}
@@ -197,6 +197,14 @@ export class SuggestionBar {
     this.editing.set(false);
     if (word && word !== this.word().text) this.picked.emit(word);
     else this.cancelled.emit();
+  }
+
+  /** Esc closes the field, unless an input method uses it to drop its candidates. */
+  protected onEscape(event: Event): void {
+    if ((event as KeyboardEvent).isComposing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.cancel();
   }
 
   protected cancel(): void {

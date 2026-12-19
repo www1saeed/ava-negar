@@ -248,6 +248,39 @@ describe('SuggestionsStore for any word', () => {
     expect(store.isSearching('کتاب', { start: 0, end: 4, text: 'کتاب' })).toBe(false);
   });
 
+  it('searches again when written forms are no longer offered', async () => {
+    const asked: boolean[] = [];
+    const store = setup({
+      suggest: async () => [],
+      candidates: async (_word, request) => {
+        asked.push(request?.colloquial ?? true);
+        return request?.colloquial === false ? [] : ['دیگر'];
+      },
+    });
+    const settings = TestBed.inject(AppSettings);
+    const word = { start: 0, end: 4, text: 'دیگه' };
+    await store.expand('دیگه', word);
+    settings.colloquial.set('keep');
+    await store.expand('دیگه', word);
+    expect(asked).toEqual([true, false]);
+    settings.colloquial.set('offer');
+    await store.expand('دیگه', word);
+    expect(asked).toEqual([true, false]);
+  });
+
+  it('learns a replacement of several words picked or typed in the bar', async () => {
+    const store = setup();
+    const learned = TestBed.inject(LearnedCorrections);
+    const text = 'من هیچوقت رفتم';
+    await analyze(store, text);
+    const word = store.at(text, 5)!;
+    store.choose(text, word);
+    const next = 'من هیچ وقت رفتم';
+    store.edited(text, next, true);
+    await analyze(store, next);
+    expect(learned.lookup('هیچوقت', 'من', 'رفتم')).toBe('هیچ وقت');
+  });
+
   it('learns a word typed over one that was not marked', async () => {
     const store = setup();
     const learned = TestBed.inject(LearnedCorrections);
