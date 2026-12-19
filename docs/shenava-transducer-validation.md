@@ -4,16 +4,20 @@ This evaluates the alternative from [issue #74](https://github.com/www1saeed/ava
 
 ## Results
 
-The local export passed ONNX validation and produced 136,481,470 bytes of model and vocabulary files. Native sherpa-onnx decoded 402.06 seconds of public audio with 576 reference words. Both recognizers used greedy search and four CPU threads.
+The local export passed ONNX validation and produced 136,481,470 bytes of model and vocabulary files. A second export from the same checkpoint reproduced that total. Native sherpa-onnx decoded the first recording of all 324 distinct sentences in the test split: 5,092 seconds of audio with 8,192 reference words. Both recognizers used greedy search and four CPU threads.
 
-| Recognizer               | Word errors |    WER |   CER | Model load |  Decode |
-| ------------------------ | ----------: | -----: | ----: | ---------: | ------: |
-| Current Koochik CTC int8 |         164 | 28.47% | 6.03% |     2.12 s | 15.96 s |
-| Shenava 115M RNNT int8   |         175 | 30.38% | 5.70% |     1.55 s | 16.06 s |
+| Recognizer               | Word errors |    WER |   CER | Model load |   Decode |
+| ------------------------ | ----------: | -----: | ----: | ---------: | -------: |
+| Current Koochik CTC int8 |       1,080 | 13.18% | 5.67% |     1.84 s | 173.53 s |
+| Shenava 115M RNNT int8   |       1,028 | 12.55% | 4.73% |     1.35 s | 170.22 s |
+
+A paired bootstrap over sentences (10,000 rounds) gives 95% intervals for the transducer minus the CTC model. The WER difference lies between −1.48 and +0.20 percentage points and the CER difference between −1.30 and −0.61 points. The transducer makes fewer character errors at the same speed. Its lower word error rate is not significant on this sample.
+
+An earlier 24-sentence pilot reported 28.47% and 30.38% WER. Its normalization deleted ZWNJ, so a reference "می‌خواهم" became one word while both recognizers write "می خواهم" as two. Neither recognizer emits ZWNJ, and the comparison now treats it as a word break. The same 24 sentences then give 15.07% and 16.05% WER, with a 95% difference interval of −1.87 to +3.50 points. That sample was too small to separate the models.
 
 A browser smoke test also used the repository's shipped sherpa-onnx 2.0.4 WebAssembly engine with the exported transducer configuration. One 28-second excerpt from FLEURS sentence 1735 produced Persian text. This exercised the engine directly, ahead of any app worker or Android integration.
 
-The 24-clip comparison measures the greedy recognizers on public FLEURS audio. The private recording reported in the issue remains a separate result. The public sample favors the current CTC model on word errors and the transducer on character errors. Keep Koochik as the default. A broader paired quality check, hotword evaluation, Android integration, and artifact publication remain open.
+The private recording reported in the issue showed the same direction with a larger gap: 26.8% WER for Koochik CTC and 23.7% for the transducer. Hotword evaluation, Android integration, and artifact publication remain open.
 
 ## Reproduce the export and comparison
 
@@ -34,7 +38,7 @@ python scripts/export-shenava-transducer.py \
 python scripts/benchmark-shenava-transducer.py \
   --references dist/asr-inputs/test.tsv --audio dist/asr-inputs/test.tar.gz \
   --ctc dist/asr-inputs/koochik --transducer dist/asr-inputs/shenava-rnnt-int8 \
-  --limit 24 --threads 4
+  --threads 4
 ```
 
-The export writes the three INT8 ONNX graphs, recognition tokens, SentencePiece vocabulary, and a manifest of byte sizes and SHA-256 hashes. The comparison takes the first recording for each of the first 24 distinct sentence IDs in the pinned TSV. Both recognizers receive the same 16 kHz mono samples and use greedy decoding with four CPU threads. It compares normalized raw hypotheses with the references and reports corpus-level WER and CER. Character error rate excludes spaces. Timed decoding starts with prepared audio and model loading is reported separately.
+The export writes the three INT8 ONNX graphs, recognition tokens, SentencePiece vocabulary, and a manifest of byte sizes and SHA-256 hashes. The comparison takes the first recording for each distinct sentence ID in the pinned TSV; `--limit N` keeps the first N IDs. Both recognizers receive the same 16 kHz mono samples and use greedy decoding with four CPU threads. It compares normalized raw hypotheses with the references and reports corpus-level WER and CER with paired bootstrap intervals for their differences. Normalization treats ZWNJ as a word break. Character error rate excludes spaces. Timed decoding starts with prepared audio and model loading is reported separately.
