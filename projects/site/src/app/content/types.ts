@@ -2,6 +2,11 @@ export type Lang = 'fa' | 'en' | 'de';
 export type PageKey = 'guide' | 'how' | 'algorithm' | 'download' | 'about' | 'privacy';
 
 export const LANGS: readonly Lang[] = ['fa', 'en', 'de'];
+export const LANGUAGE_NAMES: Readonly<Record<Lang, string>> = {
+  fa: 'فارسی',
+  en: 'English',
+  de: 'Deutsch',
+};
 export const PAGES: readonly PageKey[] = [
   'guide',
   'how',
@@ -63,7 +68,6 @@ export interface Feature {
 export interface SiteContent {
   readonly lang: Lang;
   readonly dir: 'rtl' | 'ltr';
-  readonly languageName: string;
   readonly siteName: string;
   readonly nav: Readonly<Record<'home' | PageKey, string>> & { readonly openApp: string };
   readonly home: {

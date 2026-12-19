@@ -3,7 +3,16 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { CONTENT, LANGS, LINKS, NAV_PAGES, langPrefix, pageOf, type Lang } from './content';
+import {
+  LANGS,
+  LANGUAGE_NAMES,
+  LINKS,
+  NAV_PAGES,
+  langPrefix,
+  pageOf,
+  type Lang,
+  type SiteContent,
+} from './content/types';
 
 /** Header with navigation, the page, and a footer with the Negar link and the language switch. */
 @Component({
@@ -14,7 +23,7 @@ import { CONTENT, LANGS, LINKS, NAV_PAGES, langPrefix, pageOf, type Lang } from 
 })
 export class Layout {
   readonly lang = input.required<Lang>();
-  protected readonly t = computed(() => CONTENT[this.lang()]);
+  readonly content = input.required<SiteContent>();
   protected readonly prefix = computed(() => langPrefix(this.lang()));
   protected readonly pages = NAV_PAGES;
   protected readonly links = LINKS;
@@ -33,7 +42,7 @@ export class Layout {
   protected readonly languages = computed(() =>
     LANGS.map((code) => ({
       code,
-      name: CONTENT[code].languageName,
+      name: LANGUAGE_NAMES[code],
       href: langPrefix(code) + this.page(),
     })),
   );

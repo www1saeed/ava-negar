@@ -5,46 +5,46 @@
   @if (page() === 'download') {
     @if (!apkReleased) {
       <p class="mt-8 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900!">
-        {{ t().download.apkPending }}
+        {{ content().download.apkPending }}
       </p>
     }
     <div class="mt-4 flex flex-wrap gap-3">
       @if (apkReleased) {
-        <a [href]="links.apk" class="btn-primary" download>{{ t().download.apk }}</a>
+        <a [href]="links.apk" class="btn-primary" download>{{ content().download.apk }}</a>
       }
       <a [href]="links.app" [class]="apkReleased ? 'btn-secondary' : 'btn-primary'">{{
-        t().download.web
+        content().download.web
       }}</a>
     </div>
     <p class="mt-3 text-sm! text-slate-500!">
       @if (apkReleased) {
-        <a [href]="links.releases">{{ t().download.apkRelease }} ↗</a> ·
+        <a [href]="links.releases">{{ content().download.apkRelease }} ↗</a> ·
       }
-      {{ t().download.stores }}
+      {{ content().download.stores }}
     </p>
 
     @if (apkReleased) {
       <section id="android" class="mt-10 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-6">
-        <h2 class="mt-0!">{{ t().download.androidTitle }}</h2>
-        <p>{{ t().download.androidLead }}</p>
+        <h2 class="mt-0!">{{ content().download.androidTitle }}</h2>
+        <p>{{ content().download.androidLead }}</p>
         <ol>
-          @for (step of t().download.androidSteps; track $index) {
+          @for (step of content().download.androidSteps; track $index) {
             <li>{{ step }}</li>
           }
         </ol>
-        <a [href]="links.apk" class="btn-primary mt-2" download>{{ t().download.apk }}</a>
+        <a [href]="links.apk" class="btn-primary mt-2" download>{{ content().download.apk }}</a>
       </section>
     }
 
     <section id="ios" class="mt-10 rounded-2xl border-2 border-brand-300 bg-brand-50 p-6">
-      <h2 class="mt-0!">{{ t().download.iosTitle }}</h2>
-      <p>{{ t().download.iosLead }}</p>
+      <h2 class="mt-0!">{{ content().download.iosTitle }}</h2>
+      <p>{{ content().download.iosLead }}</p>
       <ol>
-        @for (step of t().download.iosSteps; track $index) {
+        @for (step of content().download.iosSteps; track $index) {
           <li>{{ step }}</li>
         }
       </ol>
-      <a [href]="links.app" class="btn-primary mt-2">{{ t().download.web }}</a>
+      <a [href]="links.app" class="btn-primary mt-2">{{ content().download.web }}</a>
     </section>
   }
 
@@ -74,7 +74,7 @@
   @if (page() === 'about') {
     <p class="mt-8 flex flex-wrap gap-3">
       <a [href]="links.negar" class="btn-primary bg-emerald-700! hover:bg-emerald-800!"
-        >{{ t().footer.sister }} ↗</a
+        >{{ content().footer.sister }} ↗</a
       >
       <a [href]="links.negarRepo" class="btn-secondary">GitHub: negar ↗</a>
       <a [href]="links.issues" class="btn-secondary">GitHub Issues ↗</a>

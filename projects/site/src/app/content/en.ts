@@ -3,7 +3,6 @@ import type { SiteContent } from './types';
 export const EN: SiteContent = {
   lang: 'en',
   dir: 'ltr',
-  languageName: 'English',
   siteName: 'AVA Negar',
   nav: {
     home: 'Home',
