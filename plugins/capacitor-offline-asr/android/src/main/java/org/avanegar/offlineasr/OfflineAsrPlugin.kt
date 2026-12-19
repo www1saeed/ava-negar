@@ -16,6 +16,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -45,6 +46,9 @@ class OfflineAsrPlugin : Plugin() {
     /** Inference and model loading: one thread, so the engine is never used concurrently. */
     private val inference: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "OfflineAsr-inference") }
     private val io: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "OfflineAsr-io") }
+
+    /** Downloads that have not ended yet (also those waiting for the io thread), by model id. */
+    private val downloads = ConcurrentHashMap<String, ModelDownloader>()
 
     private fun spec(call: PluginCall): ModelSpec? = try {
         ModelSpec.from(call.getObject("model"))
@@ -105,14 +109,30 @@ class OfflineAsrPlugin : Plugin() {
     @PluginMethod
     fun downloadModel(call: PluginCall) {
         val spec = spec(call) ?: return
+        val downloader = ModelDownloader(modelsRoot)
+        downloads[spec.id] = downloader
         io.execute {
             try {
-                ModelDownloader(modelsRoot).download(spec, progressNotifier(spec))
+                downloader.download(spec, progressNotifier(spec))
                 call.resolve(modelInfo(spec))
             } catch (e: Exception) {
-                call.fail(e, "DOWNLOAD_FAILED")
+                if (downloader.isCancelled) {
+                    // Partial files would only take space: an incomplete model goes entirely.
+                    if (!spec.isComplete(modelsRoot)) spec.dir(modelsRoot).deleteRecursively()
+                    call.fail(e, "CANCELLED")
+                } else {
+                    call.fail(e, "DOWNLOAD_FAILED")
+                }
+            } finally {
+                downloads.remove(spec.id, downloader)
             }
         }
+    }
+
+    @PluginMethod
+    fun cancelDownload(call: PluginCall) {
+        downloads[call.getString("modelId") ?: ""]?.cancel()
+        call.resolve()
     }
 
     @PluginMethod

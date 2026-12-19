@@ -1,7 +1,12 @@
 import type { AsrModelFile } from 'capacitor-offline-asr';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
-import type { ModelProgressCallback, SpeechModelState } from '../../core/domain';
+import {
+  DownloadCancelledError,
+  isDownloadCancelled,
+  type ModelProgressCallback,
+  type SpeechModelState,
+} from '../../core/domain';
 import type { KeyValueStore } from '../platform/key-value-store';
 import { type CatalogEntry, catalogEntry } from './asr-models';
 import { CatalogModelManager } from './catalog-model-manager';
@@ -79,15 +84,21 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     return { installed: complete, bytesOnDevice };
   }
 
-  async download(id: string, onProgress?: ModelProgressCallback): Promise<void> {
+  async download(
+    id: string,
+    onProgress?: ModelProgressCallback,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (signal?.aborted) throw new DownloadCancelledError();
     await this.withModelLock(id, async () => {
       // Another tab may have installed it while this one waited for the lock.
       if ((await this.state(id)).installed) {
         onProgress?.(100);
         return;
       }
-      await this.install(id, onProgress, async (file) => {
-        const response = await this.fetchFn(file.url);
+      if (signal?.aborted) throw new DownloadCancelledError();
+      await this.install(id, onProgress, signal, async (file) => {
+        const response = await this.fetchFn(file.url, { signal });
         if (!response.ok || !response.body) {
           throw new Error(`DOWNLOAD_FAILED: ${file.fileName} (HTTP ${response.status})`);
         }
@@ -111,7 +122,7 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     );
     if (wrongSize) throw new Error(`CHECKSUM_MISMATCH: ${wrongSize.fileName}`);
     await this.withModelLock(id, () =>
-      this.install(id, onProgress, async (file) => byName.get(file.fileName)!.stream()),
+      this.install(id, onProgress, undefined, async (file) => byName.get(file.fileName)!.stream()),
     );
     return true;
   }
@@ -129,6 +140,7 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
   private async install(
     id: string,
     onProgress: ModelProgressCallback | undefined,
+    signal: AbortSignal | undefined,
     open: (file: AsrModelFile) => Promise<ReadableStream<Uint8Array>>,
   ): Promise<void> {
     const { spec, model } = this.entry(id);
@@ -153,10 +165,16 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
         const writable = await target.createWritable();
         let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
         let fileBytes = 0;
+        // A read that waits for the network ends at once on abort (it then reports `done`).
+        const stop = () => void reader?.cancel().catch(() => undefined);
+        signal?.addEventListener('abort', stop, { once: true });
         try {
           reader = (await open(file)).getReader();
+          if (signal?.aborted) throw new DownloadCancelledError();
           for (;;) {
             const { done, value } = await reader.read();
+            // A stream that ignores the signal (or a chunk that was already on its way) stops here.
+            if (signal?.aborted) throw new DownloadCancelledError();
             if (done) break;
             fileBytes += value.byteLength;
             // Never write more than the catalog promises: a larger file is the wrong file.
@@ -176,6 +194,8 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
           await reader?.cancel().catch(() => undefined);
           await writable.abort().catch(() => undefined);
           throw e;
+        } finally {
+          signal?.removeEventListener('abort', stop);
         }
         if (file.sha256 && bytesToHex(hash.digest()) !== file.sha256) {
           throw new Error(`CHECKSUM_MISMATCH: ${file.fileName}`);
@@ -184,6 +204,7 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
       await writeText(dir, COMPLETE_MARKER, new Date().toISOString());
     } catch (e) {
       await removeIfPresent(models, id).catch(() => undefined);
+      if (isDownloadCancelled(e)) throw new DownloadCancelledError();
       // The quota can shrink during the download, e.g. while another tab loads a model.
       if (isQuotaExceeded(e)) {
         throw new Error(`NO_SPACE: ${Math.ceil(model.sizeBytes / 1e6)} MB`, { cause: e });

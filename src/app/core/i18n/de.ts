@@ -5,6 +5,9 @@ export const DE: Messages = {
   tagline: 'Sprache zu Text, offline',
   header: { models: 'Modelle', info: 'Über', settings: 'Einstellungen' },
   model: {
+    cancel: 'Abbrechen',
+    cancelLabel: (name: string) => `Download von ${name} abbrechen`,
+    cancelling: 'Wird abgebrochen…',
     checking: 'Sprachmodell wird geprüft…',
     missing: 'Das persische Modell ist noch nicht auf dem Gerät. Es wird nur einmal geladen.',
     importOffline: 'Ohne Internet importieren',

@@ -39,7 +39,11 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   }
 
   abstract state(id: string): Promise<SpeechModelState>;
-  abstract download(id: string, onProgress?: ModelProgressCallback): Promise<void>;
+  abstract download(
+    id: string,
+    onProgress?: ModelProgressCallback,
+    signal?: AbortSignal,
+  ): Promise<void>;
   abstract importFromFolder(id: string, onProgress?: ModelProgressCallback): Promise<boolean>;
   abstract remove(id: string): Promise<void>;
 }

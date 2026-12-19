@@ -1,4 +1,8 @@
-import type { ModelProgressCallback, SpeechModelState } from '../../core/domain';
+import {
+  DownloadCancelledError,
+  type ModelProgressCallback,
+  type SpeechModelState,
+} from '../../core/domain';
 import { type KeyValueStore, memoryStore } from '../platform/key-value-store';
 import { catalogEntry } from './asr-models';
 import { CatalogModelManager } from './catalog-model-manager';
@@ -37,9 +41,13 @@ export class MockSpeechModelManager extends CatalogModelManager {
     return { installed, bytesOnDevice: installed ? model.sizeBytes : 0 };
   }
 
-  async download(id: string, onProgress?: ModelProgressCallback): Promise<void> {
+  async download(
+    id: string,
+    onProgress?: ModelProgressCallback,
+    signal?: AbortSignal,
+  ): Promise<void> {
     catalogEntry(id);
-    await this.simulateProgress(onProgress);
+    await this.simulateProgress(onProgress, signal);
     this.installed.add(id);
   }
 
@@ -59,8 +67,12 @@ export class MockSpeechModelManager extends CatalogModelManager {
     this.installed.delete(id);
   }
 
-  private async simulateProgress(onProgress?: ModelProgressCallback): Promise<void> {
+  private async simulateProgress(
+    onProgress?: ModelProgressCallback,
+    signal?: AbortSignal,
+  ): Promise<void> {
     for (let percent = 0; percent <= 100; percent += 10) {
+      if (signal?.aborted) throw new DownloadCancelledError();
       onProgress?.(percent);
       if (this.delayMs > 0) await new Promise((r) => setTimeout(r, this.delayMs / 4));
     }

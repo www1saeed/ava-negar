@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import type { SpeechModel, SpeechModelState } from '../../core/domain';
+import { isDownloadCancelled, type SpeechModel, type SpeechModelState } from '../../core/domain';
 import { SPEECH_MODEL_MANAGER } from '../../core/di/tokens';
 
 export interface ModelRow {
@@ -12,6 +12,8 @@ export interface ModelJob {
   readonly id: string;
   readonly kind: 'download' | 'import';
   readonly percent: number;
+  /** A cancel was asked for and has not ended the job yet. */
+  readonly cancelling?: boolean;
 }
 
 /**
@@ -26,6 +28,7 @@ export class ModelSettingsStore {
   readonly states = signal<ReadonlyMap<string, SpeechModelState>>(new Map());
   /** The running download or import; only one at a time. */
   readonly job = signal<ModelJob | null>(null);
+  private abort: AbortController | null = null;
   /** Id whose deletion waits for confirmation. */
   readonly confirmDelete = signal<string | null>(null);
   readonly error = signal<string | null>(null);
@@ -66,7 +69,17 @@ export class ModelSettingsStore {
   }
 
   download(id: string): Promise<void> {
-    return this.runJob(id, 'download', (p) => this.manager.download(id, p).then(() => true));
+    return this.runJob(id, 'download', (p, signal) =>
+      this.manager.download(id, p, signal).then(() => true),
+    );
+  }
+
+  /** Stops the running download; its model is then simply not on the device. */
+  cancel(): void {
+    const job = this.job();
+    if (!job || job.kind !== 'download' || job.cancelling || !this.abort) return;
+    this.job.set({ ...job, cancelling: true });
+    this.abort.abort();
   }
 
   importFromFolder(id: string): Promise<void> {
@@ -92,17 +105,22 @@ export class ModelSettingsStore {
   private async runJob(
     id: string,
     kind: ModelJob['kind'],
-    run: (onProgress: (percent: number) => void) => Promise<boolean>,
+    run: (onProgress: (percent: number) => void, signal: AbortSignal) => Promise<boolean>,
   ): Promise<void> {
     if (this.job()) return;
     this.error.set(null);
     this.confirmDelete.set(null);
     this.job.set({ id, kind, percent: 0 });
+    const abort = (this.abort = new AbortController());
     try {
-      await run((percent) => this.job.set({ id, kind, percent: Math.round(percent) }));
+      await run(
+        (percent) => this.job.update((j) => j && { ...j, percent: Math.round(percent) }),
+        abort.signal,
+      );
     } catch (e) {
-      this.fail(e);
+      if (!isDownloadCancelled(e)) this.fail(e);
     } finally {
+      this.abort = null;
       this.job.set(null);
     }
     await this.refresh();

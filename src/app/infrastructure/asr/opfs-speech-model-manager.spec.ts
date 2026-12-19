@@ -1,5 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
+import { DownloadCancelledError } from '../../core/domain';
 import { memoryStore } from '../platform/key-value-store';
 import { ASR_MODEL_CATALOG, type CatalogEntry } from './asr-models';
 import { MockSpeechToTextAdapter } from './mock-speech-to-text.adapter';
@@ -198,6 +199,41 @@ describe('OpfsSpeechModelManager', () => {
     await expect(manager.download(ID)).rejects.toThrow('CHECKSUM_MISMATCH: model.int8.onnx');
     expect(modelFolder()).toBeUndefined();
     expect((await manager.state(ID)).installed).toBe(false);
+  });
+
+  it('stops a cancelled download mid-stream and leaves nothing behind', async () => {
+    const { manager, fetchFn, modelFolder } = setup();
+    const abort = new AbortController();
+    // A stream that hands over half the file, then waits for the network forever.
+    fetchFn.mockImplementationOnce(async (_url, init?: RequestInit) => {
+      expect(init?.signal).toBe(abort.signal);
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(MODEL_BYTES.slice(0, 4));
+        },
+      });
+      return { ok: true, status: 200, body } as unknown as Response;
+    });
+    const progress = vi.fn((percent: number) => {
+      if (percent > 0) abort.abort();
+    });
+    const done = manager.download(ID, progress, abort.signal);
+    await expect(done).rejects.toBeInstanceOf(DownloadCancelledError);
+    expect(modelFolder()).toBeUndefined();
+    expect(await manager.state(ID)).toEqual({ installed: false, bytesOnDevice: 0 });
+    // Nothing is stuck: a new download works.
+    await manager.download(ID);
+    expect((await manager.state(ID)).installed).toBe(true);
+  });
+
+  it('does not start a download that was cancelled before', async () => {
+    const { manager, fetchFn } = setup();
+    const abort = new AbortController();
+    abort.abort();
+    await expect(manager.download(ID, undefined, abort.signal)).rejects.toBeInstanceOf(
+      DownloadCancelledError,
+    );
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 
   it('reports a failed request and leaves nothing behind', async () => {

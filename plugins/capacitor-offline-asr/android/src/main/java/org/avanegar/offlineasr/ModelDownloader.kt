@@ -10,9 +10,30 @@ import java.security.MessageDigest
 /**
  * Downloads the files of a [ModelSpec] once. Partial files (`*.part`) are resumed with an
  * HTTP Range request; complete files are verified against their SHA-256 and then renamed.
- * Runs on the caller's thread – call it from a background executor.
+ * Runs on the caller's thread – call it from a background executor. [cancel] stops it from any
+ * thread: the download then throws [DownloadCancelledException].
  */
 class ModelDownloader(private val modelsRoot: File) {
+
+    /** Thrown by [download] after [cancel]. */
+    class DownloadCancelledException : IOException("Download cancelled")
+
+    @Volatile
+    var isCancelled = false
+        private set
+
+    @Volatile
+    private var connection: HttpURLConnection? = null
+
+    /** Stops the download: also a read that waits for the network, by closing its connection. */
+    fun cancel() {
+        isCancelled = true
+        connection?.disconnect()
+    }
+
+    private fun checkCancelled() {
+        if (isCancelled || Thread.currentThread().isInterrupted) throw DownloadCancelledException()
+    }
 
     fun interface Progress {
         fun onProgress(receivedBytes: Long, totalBytes: Long)
@@ -24,6 +45,7 @@ class ModelDownloader(private val modelsRoot: File) {
         var doneBefore = 0L
 
         for (f in spec.files) {
+            checkCancelled()
             val target = File(dir, f.fileName)
             if (target.isFile && (f.sizeBytes == null || target.length() == f.sizeBytes)) {
                 doneBefore += target.length()
@@ -33,7 +55,13 @@ class ModelDownloader(private val modelsRoot: File) {
             target.delete()
             val part = File(dir, "${f.fileName}.part")
             val base = doneBefore
-            fetch(f.url, part) { received -> progress.onProgress(base + received, maxOf(total, base + received)) }
+            try {
+                fetch(f.url, part) { received -> progress.onProgress(base + received, maxOf(total, base + received)) }
+            } catch (e: IOException) {
+                // A closed connection fails with its own error: report it as what it is.
+                checkCancelled()
+                throw e
+            }
             if (f.sizeBytes != null && part.length() != f.sizeBytes) {
                 throw IOException("${f.fileName}: expected ${f.sizeBytes} bytes, got ${part.length()}")
             }
@@ -61,7 +89,9 @@ class ModelDownloader(private val modelsRoot: File) {
                 instanceFollowRedirects = false
                 if (offset > 0) setRequestProperty("Range", "bytes=$offset-")
             }
+            connection = conn
             try {
+                checkCancelled()
                 when (val code = conn.responseCode) {
                     in 300..399 -> {
                         val location = conn.getHeaderField("Location") ?: throw IOException("Redirect without Location")
@@ -79,7 +109,7 @@ class ModelDownloader(private val modelsRoot: File) {
                                 val buf = ByteArray(64 * 1024)
                                 var lastReport = 0L
                                 while (true) {
-                                    if (Thread.currentThread().isInterrupted) throw IOException("Download cancelled")
+                                    checkCancelled()
                                     val n = input.read(buf)
                                     if (n < 0) break
                                     out.write(buf, 0, n)
@@ -98,6 +128,7 @@ class ModelDownloader(private val modelsRoot: File) {
                     else -> throw IOException("HTTP $code for $current")
                 }
             } finally {
+                connection = null
                 conn.disconnect()
             }
         }

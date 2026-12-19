@@ -1,5 +1,10 @@
 import type { OfflineAsrPlugin } from 'capacitor-offline-asr';
-import type { ModelProgressCallback, SpeechModelState } from '../../core/domain';
+import {
+  DownloadCancelledError,
+  isDownloadCancelled,
+  type ModelProgressCallback,
+  type SpeechModelState,
+} from '../../core/domain';
 import type { KeyValueStore } from '../platform/key-value-store';
 import { catalogEntry } from './asr-models';
 import { CatalogModelManager } from './catalog-model-manager';
@@ -18,9 +23,16 @@ export class CapacitorSpeechModelManager extends CatalogModelManager {
     return { installed: info.available, bytesOnDevice: info.sizeBytes };
   }
 
-  async download(id: string, onProgress?: ModelProgressCallback): Promise<void> {
+  async download(
+    id: string,
+    onProgress?: ModelProgressCallback,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const { spec } = catalogEntry(id);
     await this.withProgress(id, onProgress, () =>
-      this.plugin.downloadModel({ model: catalogEntry(id).spec }),
+      cancellableDownload(this.plugin, spec.id, signal, () =>
+        this.plugin.downloadModel({ model: spec }),
+      ),
     );
   }
 
@@ -50,5 +62,27 @@ export class CapacitorSpeechModelManager extends CatalogModelManager {
     } finally {
       await handle?.remove();
     }
+  }
+}
+
+/**
+ * Runs a plugin download that `signal` can stop: aborting asks the plugin to cancel it, and the
+ * plugin's rejection (code `CANCELLED`) becomes a {@link DownloadCancelledError}.
+ */
+export async function cancellableDownload<T>(
+  plugin: Pick<OfflineAsrPlugin, 'cancelDownload'>,
+  modelId: string,
+  signal: AbortSignal | undefined,
+  run: () => Promise<T>,
+): Promise<T> {
+  if (signal?.aborted) throw new DownloadCancelledError();
+  const cancel = () => void plugin.cancelDownload({ modelId }).catch(() => undefined);
+  signal?.addEventListener('abort', cancel, { once: true });
+  try {
+    return await run();
+  } catch (e) {
+    throw isDownloadCancelled(e) || signal?.aborted ? new DownloadCancelledError() : e;
+  } finally {
+    signal?.removeEventListener('abort', cancel);
   }
 }

@@ -38,6 +38,20 @@ describe('ModelSettingsStore', () => {
     expect(store.rows()[0].state?.installed).toBe(true);
   });
 
+  it('cancels a download without an error, and a new download works', async () => {
+    const { store } = setup({ delayMs: 4 });
+    const download = store.download(KOOCHIK);
+    store.cancel();
+    expect(store.job()?.cancelling).toBe(true);
+    store.cancel(); // a second tap changes nothing
+    await download;
+    expect(store.job()).toBeNull();
+    expect(store.error()).toBeNull();
+    expect(store.rows()[0].state?.installed).toBe(false);
+    await store.download(KOOCHIK);
+    expect(store.rows()[0].state?.installed).toBe(true);
+  });
+
   it('imports from a folder, and a cancelled picker changes nothing', async () => {
     const { manager, store } = setup({ importOutcome: 'cancel' });
     await store.importFromFolder(KOOCHIK);
