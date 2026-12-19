@@ -7,15 +7,17 @@ Offline-Spracherkennung für Persisch: sprechen, auf dem Gerät transkribieren, 
 persische statt arabischer Glyphen, Satzzeichen, Ziffern). Keine Cloud, kein CDN – die App läuft im
 Flugmodus.
 
-Status: **v0.1.0 in Arbeit**. Im Browser läuft die App mit sherpa-onnx als WebAssembly, auf
-Android mit [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) und einem persischen Modell
-([#8](https://github.com/www1saeed/ava-negar/issues/8)). Der Android-Teil ist noch nicht auf einem
-Gerät getestet.
-Plan: [Milestones](https://github.com/www1saeed/ava-negar/milestones).
+Version [0.1.0](https://github.com/www1saeed/ava-negar/releases/tag/v0.1.0) ist auf GitHub verfügbar.
 
 Website und Online-App: **https://ava.1irani.com** (Anleitungen, Funktionsweise, Downloads; die App
 liegt unter [`/app/`](https://ava.1irani.com/app/)). Schwesterprojekt: [Negar](https://negar.1irani.com/),
 der Pinglish-zu-Persisch-Konverter.
+
+## Erste Schritte
+
+1. Öffne die [Web-App](https://ava.1irani.com/app/) in einem Browser mit WebAssembly, Web Workers und privatem Dateispeicher für die Website (OPFS). Unter Android 8.0 oder neuer kannst du die signierte APK aus dem [GitHub-Release](https://github.com/www1saeed/ava-negar/releases/latest) installieren. Auf dem iPhone und iPad öffnest du die Web-App ab iOS bzw. iPadOS 26 in Safari und wählst **Teilen** und dann **Zum Home-Bildschirm**. Das Release enthält auch ZIP-Dateien für die Erweiterungen. Entpacke die passende Datei und folge der [Anleitung für Browser-Add-ons](#browser-add-on). Chrome und Edge verwenden den Entwicklermodus und **Entpackte Erweiterung laden**. In Firefox wird das temporär geladene Add-on beim Neustart entfernt.
+2. Öffne **Modelle** und lade einmalig ein Modell herunter oder importiere die Modelldateien aus dem lokalen Speicher. Shenava Koochik benötigt rund 132 MB Speicherplatz, Shenava Rizeh rund 38 MB und Whisper Small rund 375 MB. App und Erkennungsmodul benötigen zusätzlichen Speicherplatz.
+3. Erlaube den Mikrofonzugriff für eine Aufnahme oder öffne eine vorhandene Audiodatei. Nach der Einrichtung funktioniert die Transkription offline. Negar kann persische Schreibkonventionen, Abstände und Satzzeichen vereinheitlichen. Prüfe Wortvorschläge im Editor und wähle in den Einstellungen, ob Umgangssprache stehen bleibt, schriftliche Formen vorgeschlagen oder erkannte umgangssprachliche Wörter ersetzt werden.
 
 ## Tech-Stack
 
@@ -186,6 +188,8 @@ löscht es wieder. Standard ist das erste Modell im Katalog.
 **Lizenzhinweis:** Die sherpa-onnx-Exporte der Shenava-Modelle (`mah92/…` auf Hugging Face) sind als
 cc-by-nc-4.0 (nicht kommerziell) markiert, das Basismodell `Reza2kn/Shenava-Koochik-v1.0` als
 apache-2.0. Vor einer kommerziellen Veröffentlichung klären oder auf Whisper wechseln.
+
+Der App-Quellcode und Negar stehen unter der MIT-Lizenz. Für heruntergeladene Sprachmodelle gelten eigene Bedingungen. Lizenzquellen sind [Shenava Koochik](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26), [Shenava Rizeh](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-rizeh-v1.0-non-streaming-int8-2026-06-26) und der [Whisper-Small-Export](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small) auf Basis von [OpenAI Whisper unter MIT](https://github.com/openai/whisper/blob/main/LICENSE).
 
 ### Ablagepfade
 
