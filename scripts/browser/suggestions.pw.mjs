@@ -8,12 +8,15 @@ test('marks unknown words and lets users type a correction for a known word', as
   const sample = unknown + ' ' + known;
   try {
     await page.goto(pages.url);
+    const editor = page.locator('#transcript');
+    // The page reads the carried-over text once on start; wait until it has started, or it would
+    // take the text below before the reload.
+    await expect(editor).toBeVisible();
     // Restore machine text through the update flow. Direct typing deliberately stays unmarked.
     await page.evaluate((text) => {
       sessionStorage.setItem('ava.carryOver', JSON.stringify({ text, raw: text }));
     }, sample);
     await page.reload();
-    const editor = page.locator('#transcript');
     await expect(editor).toHaveValue(sample);
     const mark = page.locator('.mark-unknown').filter({ hasText: unknown });
     await expect(mark).toHaveCount(1);
