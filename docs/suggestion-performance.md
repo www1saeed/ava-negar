@@ -9,6 +9,8 @@ The marking options and typed corrections shipped in [#67](https://github.com/ww
 
 Each run tested the two marking levels with a web worker and on the main thread. The first check includes initialization. Later check times below are medians of the three run medians, with five later checks in each run and level. The benchmark measures suggestion processing after text is available. It excludes speech recognition and the editor's debounce.
 
+The app uses the web worker when available and falls back to the main thread if the worker is unavailable or fails. The main-thread rows show that fallback. In the worker path, the first check runs asynchronously while the editor accepts input. The first marks appear when the result is ready.
+
 | Environment      | Engine      | First check, median (range) | Later checks, few | Later checks, unknown |
 | ---------------- | ----------- | --------------------------: | ----------------: | --------------------: |
 | PWA build        | Web worker  |   4,146 ms (4,124–4,198 ms) |             15 ms |                 14 ms |
