@@ -28,6 +28,26 @@ test('published home pages work without downloading JavaScript', async ({ page }
         'href',
         `https://ava.1irani.com${path}`,
       );
+      const font = page.locator('head link[rel="preload"][as="font"]');
+      await expect(font).toHaveCount(1);
+      await expect(font).toHaveAttribute('type', 'font/woff2');
+      await expect(font).toHaveAttribute('crossorigin', '');
+      const subset = lang === 'fa' ? 'arabic' : 'latin';
+      await expect(font).toHaveAttribute(
+        'href',
+        new RegExp(`^/media/vazirmatn-${subset}-400-normal-[^/]+\\.woff2$`),
+      );
+      const href = await font.getAttribute('href');
+      const usesPreloadedFont = await stylesheet.evaluate(
+        (link, fontPath) =>
+          [...link.sheet.cssRules].some(
+            (rule) =>
+              rule.style?.getPropertyValue('font-display') === 'swap' &&
+              rule.style.getPropertyValue('src').includes(fontPath.slice(1)),
+          ),
+        href,
+      );
+      expect(usesPreloadedFont).toBe(true);
       const faq = page.locator('details').first();
       await faq.locator('summary').click();
       await expect(faq).toHaveAttribute('open', '');

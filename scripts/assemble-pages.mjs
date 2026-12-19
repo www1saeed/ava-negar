@@ -11,7 +11,7 @@ import {
   writeFileSync,
   copyFileSync,
 } from 'node:fs';
-import { parse, serialize } from 'parse5';
+import { defaultTreeAdapter, parse, serialize } from 'parse5';
 
 const DOMAIN = 'ava.1irani.com';
 const out = 'dist/pages';
@@ -32,8 +32,7 @@ cpSync(app, `${out}/app`, { recursive: true });
 
 // Home pages use native links and FAQ disclosures. Angular remains available on the interactive
 // routes, but the prerendered home pages do not need to start it.
-function makeHomeStatic(path) {
-  const document = parse(readFileSync(path, 'utf8'), { scriptingEnabled: false });
+function makeHomeStatic(document, path) {
   const enabledStylesheets = new Map();
   function prune(node) {
     if (!node.childNodes) return;
@@ -70,20 +69,61 @@ function makeHomeStatic(path) {
     });
   }
   prune(document);
-  writeFileSync(path, serialize(document));
 }
 
-for (const prefix of Object.values(languages)) makeHomeStatic(`${out}/${prefix}index.html`);
+const websiteFiles = readdirSync(site, { recursive: true })
+  .map((file) => String(file).replaceAll('\\', '/'))
+  .filter((file) => file === 'index.html' || file.endsWith('/index.html'));
+const homeFiles = new Set(Object.values(languages).map((prefix) => `${prefix}index.html`));
+const mediaFiles = readdirSync(`${site}/media`);
+const regularFonts = Object.fromEntries(
+  ['arabic', 'latin'].map((subset) => {
+    const matches = mediaFiles.filter(
+      (file) => file.startsWith(`vazirmatn-${subset}-400-normal-`) && file.endsWith('.woff2'),
+    );
+    if (matches.length !== 1) {
+      throw new Error(`Expected one built Vazirmatn ${subset} 400 WOFF2, found ${matches.length}`);
+    }
+    return [subset, `/media/${matches[0]}`];
+  }),
+);
+
+for (const file of websiteFiles) {
+  const path = `${out}/${file}`;
+  const isHome = homeFiles.has(file);
+  const document = parse(readFileSync(path, 'utf8'), { scriptingEnabled: !isHome });
+  if (isHome) makeHomeStatic(document, path);
+
+  const html = document.childNodes.find((node) => node.tagName === 'html');
+  const head = html.childNodes.find((node) => node.tagName === 'head');
+  const lang = html.attrs.find((attribute) => attribute.name === 'lang')?.value;
+  const href = regularFonts[lang === 'fa' ? 'arabic' : 'latin'];
+  const preload = defaultTreeAdapter.createElement('link', html.namespaceURI, [
+    { name: 'rel', value: 'preload' },
+    { name: 'as', value: 'font' },
+    { name: 'type', value: 'font/woff2' },
+    { name: 'href', value: href },
+    { name: 'crossorigin', value: '' },
+  ]);
+  const firstStyle = head.childNodes.find(
+    (node) =>
+      node.tagName === 'style' ||
+      (node.tagName === 'link' &&
+        node.attrs.some(
+          (attribute) => attribute.name === 'rel' && attribute.value === 'stylesheet',
+        )),
+  );
+  if (firstStyle) defaultTreeAdapter.insertBefore(head, preload, firstStyle);
+  else defaultTreeAdapter.appendChild(head, preload);
+  writeFileSync(path, serialize(document, { scriptingEnabled: !isHome }));
+}
 
 writeFileSync(`${out}/CNAME`, `${DOMAIN}\n`);
 // Without it, GitHub Pages runs Jekyll, which drops files and folders starting with "_".
 writeFileSync(`${out}/.nojekyll`, '');
 // Search engines: every prerendered page, each with its language versions (hreflang).
 const origin = `https://${DOMAIN}`;
-const pages = readdirSync(site, { recursive: true })
-  .map((file) => String(file).replaceAll('\\', '/'))
-  .filter((file) => file === 'index.html' || file.endsWith('/index.html'))
-  .map((file) => file.slice(0, -'index.html'.length));
+const pages = websiteFiles.map((file) => file.slice(0, -'index.html'.length));
 const page = (path) => path.replace(/^(en|de)\//, '');
 const pagePaths = new Set(pages);
 const urls = [...new Set(pages.map(page))].sort().flatMap((p) => {

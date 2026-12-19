@@ -1,10 +1,8 @@
 @import 'tailwindcss';
 
 /* Vazirmatn, bundled from node_modules into the build output: no CDN at runtime. */
-@import '@fontsource/vazirmatn/arabic-400.css';
-@import '@fontsource/vazirmatn/arabic-700.css';
-@import '@fontsource/vazirmatn/latin-400.css';
-@import '@fontsource/vazirmatn/latin-700.css';
+@import '@fontsource/vazirmatn/400.css';
+@import '@fontsource/vazirmatn/700.css';
 
 /* Same colours and font as the app. */
 @import '../../../src/brand.css';
