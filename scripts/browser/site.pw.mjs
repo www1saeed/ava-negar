@@ -64,6 +64,12 @@ test('the lazy algorithm page still runs its interactive demo', async ({ page })
   try {
     await page.goto(new URL('/en/algorithm/', pages.url).href);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    const font = page.locator('head link[rel="preload"][as="font"]');
+    await expect(font).toHaveCount(1);
+    await expect(font).toHaveAttribute(
+      'href',
+      /^\/media\/vazirmatn-latin-400-normal-[^/]+\.woff2$/,
+    );
     await page.getByRole('button', { name: /▶ Play/ }).click();
     const pause = page.getByRole('button', { name: /Pause/, exact: false }).first();
     await expect(pause).toHaveAttribute('aria-pressed', 'true');
