@@ -189,7 +189,7 @@ löscht es wieder. Standard ist das erste Modell im Katalog.
 cc-by-nc-4.0 (nicht kommerziell) markiert, das Basismodell `Reza2kn/Shenava-Koochik-v1.0` als
 apache-2.0. Vor einer kommerziellen Veröffentlichung klären oder auf Whisper wechseln.
 
-Der App-Quellcode und Negar stehen unter der MIT-Lizenz. Für heruntergeladene Sprachmodelle gelten eigene Bedingungen. Lizenzquellen sind [Shenava Koochik](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26), [Shenava Rizeh](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-rizeh-v1.0-non-streaming-int8-2026-06-26) und [Whisper Small](https://github.com/openai/whisper/blob/main/LICENSE).
+Der App-Quellcode und Negar stehen unter der MIT-Lizenz. Für heruntergeladene Sprachmodelle gelten eigene Bedingungen. Lizenzquellen sind [Shenava Koochik](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26), [Shenava Rizeh](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-rizeh-v1.0-non-streaming-int8-2026-06-26) und der [Whisper-Small-Export](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small) auf Basis von [OpenAI Whisper unter MIT](https://github.com/openai/whisper/blob/main/LICENSE).
 
 ### Ablagepfade
 

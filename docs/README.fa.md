@@ -161,7 +161,7 @@ SHA-256 و اندازهٔ هر فایل تعریف شده‌اند. با دکم�
 غیرتجاری) علامت خورده‌اند؛ مدل پایهٔ `Reza2kn/Shenava-Koochik-v1.0` مجوز apache-2.0 دارد. پیش از
 انتشار تجاری باید این موضوع روشن شود. صفحهٔ تنظیمات مدل‌های غیرتجاری را مشخص می‌کند.
 
-کد برنامه و نگار با مجوز MIT منتشر شده‌اند. شرایط مجوز مدل‌های گفتار جداگانه است. منابع مجوز را در [شنوای کوچک](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26)، [شنوای ریزه](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-rizeh-v1.0-non-streaming-int8-2026-06-26) و [Whisper Small](https://github.com/openai/whisper/blob/main/LICENSE) ببینید.
+کد برنامه و نگار با مجوز MIT منتشر شده‌اند. شرایط مجوز مدل‌های گفتار جداگانه است. منابع مجوز را در [شنوای کوچک](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26)، [شنوای ریزه](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-rizeh-v1.0-non-streaming-int8-2026-06-26) و [خروجی Whisper Small](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small) ببینید. این خروجی بر پایهٔ [Whisper با مجوز MIT](https://github.com/openai/whisper/blob/main/LICENSE) است.
 
 ### نصب، وارد کردن و حذف
 

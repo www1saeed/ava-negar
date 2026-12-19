@@ -192,7 +192,7 @@ tagged cc-by-nc-4.0 (non-commercial); the base model `Reza2kn/Shenava-Koochik-v1
 Clarify this before a commercial release, or switch to Whisper. The settings mark non-commercial
 models.
 
-The app source and Negar are MIT-licensed. Downloaded speech models have their own terms. See the [Shenava Koochik](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26), [Shenava Rizeh](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-rizeh-v1.0-non-streaming-int8-2026-06-26), and [Whisper Small](https://github.com/openai/whisper/blob/main/LICENSE) license sources.
+The app source and Negar are MIT-licensed. Downloaded speech models have their own terms. See the [Shenava Koochik](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26), [Shenava Rizeh](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-rizeh-v1.0-non-streaming-int8-2026-06-26), and [Whisper Small export](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small), based on [OpenAI Whisper under MIT](https://github.com/openai/whisper/blob/main/LICENSE).
 
 ### Installing, importing and deleting
 
