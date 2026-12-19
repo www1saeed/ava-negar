@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { learnedId, type LearnedTable, learnedValue } from '../../core/domain';
+import { groupEntries } from './learned-list';
 import {
   capacitorPreferences,
   type KeyValueStore,
@@ -69,7 +70,10 @@ export class LearnedCorrections {
   readonly list = computed(() =>
     [...this.entries().values()].sort((a, b) => b.updatedAt - a.updatedAt),
   );
+  /** Entries stored (one learning step stores up to three). */
   readonly size = computed(() => this.entries().size);
+  /** The corrections as the user sees them: one per learning step. */
+  readonly items = computed(() => groupEntries(this.entries().values()));
 
   readonly ready: Promise<void> = this.load();
 
@@ -136,6 +140,49 @@ export class LearnedCorrections {
 
   clear(): void {
     if (this.entries().size) this.commit(new Map());
+  }
+
+  /** Forgets these entries (a learned item, or several). */
+  removeEntries(entries: Iterable<CorrectionEntry>): void {
+    const next = new Map(this.entries());
+    let changed = false;
+    for (const e of entries) changed = next.delete(entryId(e.key, e.prev, e.next)) || changed;
+    if (changed) this.commit(next);
+  }
+
+  /**
+   * Replaces the entries of one learned item by a corrected one: the word, what it should read and
+   * its neighbours, stored as one learning step (as `learn` does), with its use count kept.
+   */
+  edit(
+    entries: readonly CorrectionEntry[],
+    change: { key: string; value: string } & Context,
+  ): void {
+    const key = change.key.trim();
+    const value = change.value.trim();
+    if (!key || !value) return;
+    const next = new Map(this.entries());
+    for (const e of entries) next.delete(entryId(e.key, e.prev, e.next));
+    if (key !== value) {
+      const hits = Math.max(1, ...entries.map((e) => e.hits));
+      const updatedAt = this.now();
+      const step = this.newStep();
+      const prev = change.prev?.trim() || undefined;
+      const after = change.next?.trim() || undefined;
+      for (const ctx of contexts({ prev, next: after })) {
+        next.set(entryId(key, ctx.prev, ctx.next), { key, ...ctx, value, updatedAt, hits, step });
+      }
+    }
+    this.commit(next);
+  }
+
+  /** All entries as they are now, and a way to put them back (undo in the list). */
+  snapshot(): ReadonlyMap<string, CorrectionEntry> {
+    return this.entries();
+  }
+
+  restore(snapshot: ReadonlyMap<string, CorrectionEntry>): void {
+    this.commit(new Map(snapshot));
   }
 
   exportJSON(): string {

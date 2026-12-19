@@ -3,14 +3,16 @@ import { Capacitor } from '@capacitor/core';
 import { I18n } from '../../core/i18n/i18n';
 import { AppSettings } from '../../core/settings/app-settings';
 import { ShareService } from '../../infrastructure/platform/share.service';
-import { Icon } from '../../shared/icon';
-import { Tooltip } from '../../shared/tooltip.directive';
-import { type CorrectionEntry, LearnedCorrections } from './learned-corrections';
+import { LearnedCorrections } from './learned-corrections';
+import { LearnedDialog } from './learned-dialog';
 
-/** The learned corrections in the settings: switch, list, delete, export and import. */
+/**
+ * The learned corrections in the settings: switch, count, export, import and delete all. The list
+ * itself is a dialog of its own (search, pages, editing).
+ */
 @Component({
   selector: 'app-learned-panel',
-  imports: [Icon, Tooltip],
+  imports: [LearnedDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset class="settings-group">
@@ -33,44 +35,21 @@ import { type CorrectionEntry, LearnedCorrections } from './learned-corrections'
       </label>
 
       <p class="px-1 text-sm text-slate-700" role="status">
-        {{ t().learning.count(learned.size(), i18n.number(learned.size())) }}
+        {{ t().learning.count(learned.items().length, i18n.number(learned.items().length)) }}
         @if (message(); as m) {
           <span class="block" [class.text-red-700]="m.error">{{ m.text }}</span>
         }
       </p>
-
-      @if (showList() && learned.size()) {
-        <ul class="max-h-64 divide-y divide-slate-100 overflow-y-auto px-1">
-          @for (entry of learned.list(); track $index) {
-            <li class="flex items-center justify-between gap-2 py-1.5">
-              <span class="min-w-0">
-                <span class="block" dir="rtl" lang="fa"
-                  >{{ entry.key }} ← <strong>{{ entry.value }}</strong></span
-                >
-                <span class="block text-xs text-slate-500">{{ where(entry) }}</span>
-              </span>
-              <button
-                type="button"
-                class="btn-icon size-11 shrink-0 border-transparent bg-transparent shadow-none"
-                [appTooltip]="t().learning.remove(entry.key, entry.value)"
-                (click)="learned.remove(entry)"
-              >
-                <app-icon name="close" [size]="18" />
-              </button>
-            </li>
-          }
-        </ul>
-      }
 
       <div class="flex flex-wrap gap-1.5 px-1">
         @if (learned.size()) {
           <button
             type="button"
             class="btn-secondary"
-            [attr.aria-expanded]="showList()"
-            (click)="showList.set(!showList())"
+            aria-haspopup="dialog"
+            (click)="managing.set(true)"
           >
-            {{ showList() ? t().learning.hide : t().learning.show }}
+            {{ t().learning.manage }}
           </button>
           <button type="button" class="btn-secondary" (click)="exportFile()">
             {{ t().learning.export }}
@@ -97,6 +76,9 @@ import { type CorrectionEntry, LearnedCorrections } from './learned-corrections'
       </div>
       <p class="px-1 text-xs text-slate-500">{{ t().learning.shareFormat }}</p>
     </fieldset>
+    @if (managing()) {
+      <app-learned-dialog (closed)="managing.set(false)" />
+    }
   `,
 })
 export class LearnedPanel {
@@ -105,23 +87,14 @@ export class LearnedPanel {
   protected readonly settings = inject(AppSettings);
   protected readonly learned = inject(LearnedCorrections);
   private readonly share = inject(ShareService);
-  protected readonly showList = signal(false);
+  /** The dialog with all corrections is open. */
+  protected readonly managing = signal(false);
   protected readonly confirmClear = signal(false);
   protected readonly message = signal<{ text: string; error: boolean } | null>(null);
-
-  protected where(entry: CorrectionEntry): string {
-    const t = this.t().learning;
-    const parts = [
-      ...(entry.prev ? [t.after(entry.prev)] : []),
-      ...(entry.next ? [t.before(entry.next)] : []),
-    ];
-    return parts.length ? parts.join(', ') : t.everywhere;
-  }
 
   protected clearAll(): void {
     this.learned.clear();
     this.confirmClear.set(false);
-    this.showList.set(false);
   }
 
   /** A JSON file in Negar's format: a download in the browser, the share sheet in the app. */
