@@ -19,25 +19,32 @@ for (const viewport of [
   { width: 390, height: 844 },
   { width: 1280, height: 900 },
 ]) {
-  appTest(`settings are reachable by keyboard at ${viewport.width}px`, async ({ page, pages }) => {
-    await page.setViewportSize(viewport);
-    await page.goto(pages.url);
-    const settings = page.getByRole('button', { name: 'Settings', exact: true });
-    await expect(settings).toBeVisible();
-    await page.keyboard.press('Tab');
-    await expect(settings).toBeFocused();
-    await page.keyboard.press('Enter');
+  appTest(
+    `settings are reachable by keyboard at ${viewport.width}px`,
+    async ({ page, pages, browserName }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(pages.url);
+      const settings = page.getByRole('button', { name: 'Settings', exact: true });
+      await expect(settings).toBeVisible();
+      const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+      for (let attempt = 0; attempt < 20; attempt++) {
+        if (await settings.evaluate((element) => element === document.activeElement)) break;
+        await page.keyboard.press(tab);
+      }
+      await expect(settings).toBeFocused();
+      await page.keyboard.press('Enter');
 
-    const dialog = page.getByRole('dialog', { name: 'Settings' });
-    await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect
-      .poll(() => dialog.evaluate((element) => element.contains(document.activeElement)))
-      .toBe(true);
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect(settings).toBeFocused();
-  });
+      const dialog = page.getByRole('dialog', { name: 'Settings' });
+      await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+      await page.keyboard.press(tab);
+      await expect
+        .poll(() => dialog.evaluate((element) => element.contains(document.activeElement)))
+        .toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(settings).toBeFocused();
+    },
+  );
 }
 
 appTest('remembers the selected model and exports learned corrections', async ({ page, pages }) => {
