@@ -4,7 +4,7 @@ import { servePages } from './serve-pages.mjs';
 for (const [width, scale, heroWidth, logoWidth] of [
   [1280, 1, 220, 32],
   [390, 1.75, 440, 64],
-  [390, 3, 660, 96],
+  [390, 3, 512, 96],
 ]) {
   test.describe(`website images at ${width}px and DPR ${scale}`, () => {
     test.use({ viewport: { width, height: 900 }, deviceScaleFactor: scale });

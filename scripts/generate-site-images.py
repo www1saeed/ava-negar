@@ -13,7 +13,7 @@ DESTINATION = ROOT / "projects" / "site" / "public" / "img"
 def main() -> None:
     DESTINATION.mkdir(parents=True, exist_ok=True)
     for name, icon_size, widths in (
-        ("hero", 512, (220, 440, 660)),
+        ("hero", 512, (220, 440, 512)),
         ("logo", 192, (32, 64, 96)),
     ):
         with Image.open(ICONS / f"icon-{icon_size}x{icon_size}.png") as source:
