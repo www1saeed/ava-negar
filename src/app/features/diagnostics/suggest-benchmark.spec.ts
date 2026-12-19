@@ -76,8 +76,9 @@ describe('suggestion benchmark', () => {
       ],
     );
     // Spellings through the worker, for the unknown words found.
-    expect(result.candidates).toEqual({ words: 1, ms: 2 });
-    expect(fake.disposed).toEqual([fake.made[1].suggester, fake.made[0].suggester]);
+    expect(result.candidates).toEqual({ engine: 'worker', words: 1, ms: 2 });
+    expect(result.unavailable).toEqual([]);
+    expect(fake.disposed).toEqual(fake.made.map((m) => m.suggester));
   });
 
   it('writes the result as a table for an issue', async () => {
@@ -87,7 +88,45 @@ describe('suggestion benchmark', () => {
     expect(md).toContain('- App: AVA Negar 1.0 (web app)');
     expect(md).toContain('| Web worker | Only words in doubt | 100 ms | 10 ms / 10 ms | 0 |');
     expect(md).toContain('| Main thread | Every unknown word | – | 10 ms / 10 ms | 1 |');
-    expect(md).toContain('Spellings on demand: 1 word in 2 ms.');
+    expect(md).toContain('Spellings on demand (web worker): 1 word in 2 ms.');
+  });
+
+  it('leaves out an engine the device lacks and marks a warm index', async () => {
+    const fake = fakeEngines();
+    const result = await runSuggestBenchmark(
+      {
+        ...fake.engines,
+        create: (e) => (e === 'worker' ? null : fake.engines.create(e)),
+        warm: (e) => e === 'main',
+      },
+      { runs: 1, now: fake.now },
+    );
+    expect(result.unavailable).toEqual(['worker']);
+    expect(result.rows.map((r) => [r.engine, r.level, r.warm])).toEqual([
+      ['main', 'few', true],
+      ['main', 'unknown', undefined],
+    ]);
+    expect(result.candidates.engine).toBe('main');
+    expect(result.pause.worker).toBeUndefined();
+    const md = benchMarkdown(result, {});
+    expect(md).toContain('| Main thread | Only words in doubt | 100 ms (index already built) |');
+    expect(md).toContain('| Web worker | not available on this device | | | |');
+  });
+
+  it('disposes every suggester it made when a step fails', async () => {
+    const fake = fakeEngines();
+    const failing = (e: BenchEngine) => {
+      const s = fake.engines.create(e);
+      return e === 'main' ? { ...s, suggest: () => Promise.reject(new Error('boom')) } : s;
+    };
+    const disposed: unknown[] = [];
+    await expect(
+      runSuggestBenchmark(
+        { create: failing, dispose: (s) => disposed.push(s) },
+        { runs: 1, now: fake.now },
+      ),
+    ).rejects.toThrow('boom');
+    expect(disposed).toHaveLength(2);
   });
 
   it('runs with the real Negar suggester', async () => {

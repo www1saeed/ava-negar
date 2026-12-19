@@ -261,6 +261,8 @@ export const EN: Messages = {
     marking: 'Marking',
     first: 'First check',
     later: 'Later (median / slowest)',
+    warm: 'index already built',
+    unavailable: 'Not available on this device',
     worker: 'Background',
     main: 'Main thread',
     few: 'Only words in doubt',
@@ -269,7 +271,7 @@ export const EN: Messages = {
       `Longest pause of the app: ${worker} in the background, ${main} on the main thread.`,
     candidates: (n: string, ms: string) => `Spellings for ${n} opened words: ${ms}.`,
     lastCheck: (words: string, ms: string, level: string) =>
-      `Last check after a dictation: ${words} words in ${ms} ms (${level}).`,
+      `Last check of the text: ${words} words in ${ms} ms (${level}).`,
   },
   info: {
     title: 'About AVA Negar',

@@ -43,8 +43,13 @@ export type BenchEngine = 'worker' | 'main';
 export interface BenchRow {
   readonly engine: BenchEngine;
   readonly level: MarkingLevel;
-  /** The first check (it builds the word index), ms. Undefined when the index was already built. */
+  /** The first check of the engine, ms; undefined for the levels after it. */
   readonly first?: number;
+  /**
+   * The first check found the index already built (the main thread keeps it for the page once
+   * built): it is no cold start then.
+   */
+  readonly warm?: boolean;
   /** Median and slowest of the later checks, ms. */
   readonly median: number;
   readonly max: number;
@@ -55,15 +60,26 @@ export interface BenchRow {
 export interface BenchResult {
   readonly words: number;
   readonly rows: readonly BenchRow[];
+  /** Engines this device cannot run (no web worker): no rows for them. */
+  readonly unavailable: readonly BenchEngine[];
   /** Longest time the page could not respond while each engine checked, ms. */
-  readonly pause: Readonly<Record<BenchEngine, number>>;
-  /** Spellings searched on demand (as when a word is opened) through the worker. */
-  readonly candidates: { readonly words: number; readonly ms: number };
+  readonly pause: Readonly<Partial<Record<BenchEngine, number>>>;
+  /** Spellings searched on demand (as when a word is opened), through the worker if there is one. */
+  readonly candidates: {
+    readonly engine: BenchEngine;
+    readonly words: number;
+    readonly ms: number;
+  };
 }
 
 export interface BenchEngines {
-  /** A fresh suggester of each kind, so the first check really builds its index. */
-  readonly create: (engine: BenchEngine) => WordSuggester;
+  /**
+   * A fresh suggester of each kind, or null when the device cannot run it. The worker one must not
+   * fall back to the main thread: it should fail instead, so its numbers are the worker's.
+   */
+  readonly create: (engine: BenchEngine) => WordSuggester | null;
+  /** Whether the engine's index is already built (a repeated run on the main thread). */
+  readonly warm?: (engine: BenchEngine) => boolean;
   readonly dispose?: (suggester: WordSuggester) => void;
 }
 
@@ -83,7 +99,8 @@ const CANDIDATE_WORDS = 30;
 /**
  * Measures how long marking a transcript takes, as the editor does it after a dictation: for each
  * engine (web worker, main thread) and marking level, the first check and the later ones, and the
- * longest pause of the page meanwhile. Then the on-demand spellings for opened words.
+ * longest pause of the page meanwhile. Then the on-demand spellings for opened words. Every
+ * suggester it made is disposed at the end, also when a step fails.
  */
 export async function runSuggestBenchmark(
   engines: BenchEngines,
@@ -92,65 +109,92 @@ export async function runSuggestBenchmark(
   const text = options.text ?? benchTranscript();
   const runs = options.runs ?? 5;
   const now = options.now ?? (() => performance.now());
-  const steps = ENGINES.length * LEVELS.length * (runs + 1) + 1;
-  let step = 0;
-  const tick = () => options.onStep?.(++step, steps);
-
-  const rows: BenchRow[] = [];
-  const pause = { worker: 0, main: 0 };
-  let unknownWords: string[] = [];
-  let worker: WordSuggester | undefined;
-
-  for (const engine of ENGINES) {
-    const suggester = engines.create(engine);
-    const watch = watchPauses(now);
-    try {
-      let firstOfEngine = true;
-      for (const level of LEVELS) {
-        const request = { marking: level, colloquial: 'offer' as const };
-        const times: number[] = [];
-        let first: number | undefined;
-        let marked = 0;
-        for (let i = 0; i <= runs; i++) {
-          tick();
-          await idle();
-          const t0 = now();
-          const words = await suggester.suggest(text, request);
-          const ms = now() - t0;
-          marked = words.filter((w) => w.uncertain).length;
-          if (level === 'unknown' && !unknownWords.length) {
-            unknownWords = unique(words.filter((w) => w.known === false).map((w) => w.text));
-          }
-          // The first check of an engine builds its index; the first of the next level does not.
-          if (i === 0) {
-            if (firstOfEngine) first = ms;
-            firstOfEngine = false;
-          } else {
-            times.push(ms);
-          }
-        }
-        rows.push({ engine, level, first, median: median(times), max: Math.max(...times), marked });
-      }
-    } finally {
-      pause[engine] = watch.stop();
+  const made = new Map<BenchEngine, WordSuggester>();
+  const unavailable: BenchEngine[] = [];
+  try {
+    for (const engine of ENGINES) {
+      const suggester = engines.create(engine);
+      if (suggester) made.set(engine, suggester);
+      else unavailable.push(engine);
     }
-    if (engine === 'worker') worker = suggester;
-    else engines.dispose?.(suggester);
+    const steps = made.size * LEVELS.length * (runs + 1) + 1;
+    let step = 0;
+    const tick = () => options.onStep?.(++step, steps);
+
+    const rows: BenchRow[] = [];
+    const pause: Partial<Record<BenchEngine, number>> = {};
+    let unknownWords: string[] = [];
+
+    for (const [engine, suggester] of made) {
+      const warm = engines.warm?.(engine) ?? false;
+      const watch = watchPauses(now);
+      try {
+        let firstOfEngine = true;
+        for (const level of LEVELS) {
+          const request = { marking: level, colloquial: 'offer' as const };
+          const times: number[] = [];
+          let first: number | undefined;
+          let marked = 0;
+          for (let i = 0; i <= runs; i++) {
+            tick();
+            await idle();
+            const t0 = now();
+            const words = await suggester.suggest(text, request);
+            const ms = now() - t0;
+            marked = words.filter((w) => w.uncertain).length;
+            if (level === 'unknown' && !unknownWords.length) {
+              unknownWords = unique(words.filter((w) => w.known === false).map((w) => w.text));
+            }
+            // The first check of an engine builds its index; the first of the next level does not.
+            if (i === 0) {
+              if (firstOfEngine) first = ms;
+              firstOfEngine = false;
+            } else {
+              times.push(ms);
+            }
+          }
+          rows.push({
+            engine,
+            level,
+            first,
+            ...(first !== undefined && warm ? { warm: true } : {}),
+            median: median(times),
+            max: Math.max(...times),
+            marked,
+          });
+        }
+      } finally {
+        pause[engine] = watch.stop();
+      }
+    }
+
+    tick();
+    const engine: BenchEngine = made.has('worker') ? 'worker' : 'main';
+    const sample = unknownWords.slice(0, CANDIDATE_WORDS);
+    const t0 = now();
+    for (const word of sample) await made.get(engine)!.candidates(word);
+    const candidates = { engine, words: sample.length, ms: now() - t0 };
+
+    return {
+      words: text.split(/\s+/).filter(Boolean).length,
+      rows,
+      unavailable,
+      pause,
+      candidates,
+    };
+  } finally {
+    for (const suggester of made.values()) engines.dispose?.(suggester);
   }
-
-  tick();
-  const sample = unknownWords.slice(0, CANDIDATE_WORDS);
-  const t0 = now();
-  for (const word of sample) await worker!.candidates(word);
-  const candidates = { words: sample.length, ms: now() - t0 };
-  engines.dispose?.(worker!);
-
-  return { words: text.split(/\s+/).filter(Boolean).length, rows, pause, candidates };
 }
 
 /** The result as a Markdown table, in English, to paste into an issue. */
 export function benchMarkdown(result: BenchResult, device: Record<string, string>): string {
   const ms = (v: number | undefined) => (v === undefined ? '–' : `${Math.round(v)} ms`);
+  const engineName = (e: BenchEngine) => (e === 'worker' ? 'Web worker' : 'Main thread');
+  const pauses = (Object.entries(result.pause) as [BenchEngine, number][]).map(
+    ([e, v]) => `${ms(v)} with the ${e === 'worker' ? 'web worker' : 'main thread'}`,
+  );
+  const n = result.candidates.words;
   const lines = [
     `Suggestion benchmark: ${result.words} words (about 5 minutes of speech)`,
     '',
@@ -160,13 +204,14 @@ export function benchMarkdown(result: BenchResult, device: Record<string, string
     '|---|---|---|---|---|',
     ...result.rows.map(
       (r) =>
-        `| ${r.engine === 'worker' ? 'Web worker' : 'Main thread'} | ${
+        `| ${engineName(r.engine)} | ${
           r.level === 'few' ? 'Only words in doubt' : 'Every unknown word'
-        } | ${ms(r.first)} | ${ms(r.median)} / ${ms(r.max)} | ${r.marked} |`,
+        } | ${ms(r.first)}${r.warm ? ' (index already built)' : ''} | ${ms(r.median)} / ${ms(r.max)} | ${r.marked} |`,
     ),
+    ...result.unavailable.map((e) => `| ${engineName(e)} | not available on this device | | | |`),
     '',
-    `Longest pause of the page: ${ms(result.pause.worker)} with the worker, ${ms(result.pause.main)} on the main thread.`,
-    `Spellings on demand: ${result.candidates.words} ${result.candidates.words === 1 ? 'word' : 'words'} in ${ms(result.candidates.ms)}.`,
+    `Longest pause of the page: ${pauses.join(', ')}.`,
+    `Spellings on demand (${engineName(result.candidates.engine).toLowerCase()}): ${n} ${n === 1 ? 'word' : 'words'} in ${ms(result.candidates.ms)}.`,
   ];
   return lines.join('\n');
 }

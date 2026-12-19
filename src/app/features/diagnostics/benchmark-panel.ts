@@ -5,7 +5,10 @@ import { I18n } from '../../core/i18n/i18n';
 import { AppSettings } from '../../core/settings/app-settings';
 import { APP_VERSION } from '../../core/version';
 import { NegarWordSuggesterAdapter } from '../../infrastructure/negar/negar-word-suggester.adapter';
-import { WorkerWordSuggesterAdapter } from '../../infrastructure/negar/worker-word-suggester.adapter';
+import {
+  createWordSuggesterWorker,
+  WorkerWordSuggesterAdapter,
+} from '../../infrastructure/negar/worker-word-suggester.adapter';
 import { SuggestionsStore } from '../suggestions/suggestions.store';
 import {
   type BenchEngine,
@@ -14,10 +17,19 @@ import {
   runSuggestBenchmark,
 } from './suggest-benchmark';
 
+/** Set once a measurement ran Negar on the main thread: its index stays built for the page. */
+let mainIndexBuilt = false;
+
+/** Instead of running on the main thread, the worker suggester fails without a worker. */
+const NO_FALLBACK: WordSuggester = {
+  suggest: () => Promise.reject(new Error('NO_WORKER')),
+  candidates: () => Promise.reject(new Error('NO_WORKER')),
+};
+
 /**
  * Measures on this device how long marking a 5-minute transcript takes (issue #66): for both
  * marking levels, in the web worker and on the main thread. Shows the result and copies it as a
- * table for an issue. Also shows how long the last check after a dictation took.
+ * table for an issue. Also shows how long the last check of the editor text took.
  */
 @Component({
   selector: 'app-benchmark-panel',
@@ -85,10 +97,23 @@ import {
                     <td class="py-1 pe-2">
                       {{ row.level === 'few' ? t().bench.few : t().bench.unknown }}
                     </td>
-                    <td class="py-1 pe-2 text-end" dir="ltr">{{ ms(row.first) }}</td>
+                    <td class="py-1 pe-2 text-end">
+                      <span dir="ltr">{{ ms(row.first) }}</span>
+                      @if (row.warm) {
+                        <span class="block text-xs text-slate-500">{{ t().bench.warm }}</span>
+                      }
+                    </td>
                     <td class="py-1 text-end" dir="ltr">
                       {{ ms(row.median) }} / {{ ms(row.max) }}
                     </td>
+                  </tr>
+                }
+                @for (engine of r.unavailable; track engine) {
+                  <tr>
+                    <td class="py-1 pe-2">
+                      {{ engine === 'worker' ? t().bench.worker : t().bench.main }}
+                    </td>
+                    <td class="py-1 text-slate-500" colspan="3">{{ t().bench.unavailable }}</td>
                   </tr>
                 }
               </tbody>
@@ -133,10 +158,15 @@ export class BenchmarkPanel {
     try {
       const result = await runSuggestBenchmark(
         {
-          create: (engine: BenchEngine): WordSuggester =>
-            engine === 'worker'
-              ? new WorkerWordSuggesterAdapter()
-              : new NegarWordSuggesterAdapter(),
+          create: (engine: BenchEngine): WordSuggester | null => {
+            if (engine === 'main') return new NegarWordSuggesterAdapter();
+            if (typeof Worker === 'undefined') return null;
+            // No quiet fallback to the main thread: a failing worker fails the measurement.
+            return new WorkerWordSuggesterAdapter(createWordSuggesterWorker, NO_FALLBACK);
+          },
+          // The main thread keeps Negar's index for the page once built; without workers the app
+          // itself builds it there.
+          warm: (engine) => engine === 'main' && (mainIndexBuilt || typeof Worker === 'undefined'),
           dispose: (s) => (s as Partial<WorkerWordSuggesterAdapter>).dispose?.(),
         },
         { onStep: (at, of) => this.step.set({ at, of }) },
@@ -145,6 +175,7 @@ export class BenchmarkPanel {
     } catch {
       this.failed.set(true);
     } finally {
+      mainIndexBuilt = true;
       this.step.set(null);
     }
   }
@@ -173,7 +204,7 @@ export class BenchmarkPanel {
       'Marking setting': this.settings.marking(),
       ...(last
         ? {
-            'Last check after a dictation': `${last.words} words, ${Math.round(last.ms)} ms (${last.marking})`,
+            'Last check of the editor text (after a dictation, typing or a settings change)': `${last.words} words, ${Math.round(last.ms)} ms (${last.marking})`,
           }
         : {}),
     };

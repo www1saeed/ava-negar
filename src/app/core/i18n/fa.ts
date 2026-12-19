@@ -260,6 +260,8 @@ export const FA = {
     marking: 'علامت‌گذاری',
     first: 'نخستین بررسی',
     later: 'بعدی‌ها (میانه / کندترین)',
+    warm: 'واژه‌نامه از پیش ساخته شده',
+    unavailable: 'روی این دستگاه در دسترس نیست',
     worker: 'پس‌زمینه',
     main: 'رشتهٔ اصلی',
     few: 'فقط واژه‌های نامطمئن',
@@ -268,7 +270,7 @@ export const FA = {
       `بیشترین مکث برنامه: ${worker} در پس‌زمینه، ${main} در رشتهٔ اصلی.`,
     candidates: (n: string, ms: string) => `نگارش‌ها برای ${n} واژهٔ بازشده: ${ms}.`,
     lastCheck: (words: string, ms: string, level: string) =>
-      `آخرین بررسی پس از دیکته: ${words} واژه در ${ms} میلی‌ثانیه (${level}).`,
+      `آخرین بررسی متن: ${words} واژه در ${ms} میلی‌ثانیه (${level}).`,
   },
   info: {
     title: 'دربارهٔ آوا نگار',

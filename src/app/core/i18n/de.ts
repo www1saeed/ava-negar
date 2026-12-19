@@ -268,6 +268,8 @@ export const DE: Messages = {
     marking: 'Markierung',
     first: 'Erste Prüfung',
     later: 'Danach (Median / langsamste)',
+    warm: 'Wörterbuch schon aufgebaut',
+    unavailable: 'Auf diesem Gerät nicht verfügbar',
     worker: 'Hintergrund',
     main: 'Hauptthread',
     few: 'Nur unsichere Wörter',
@@ -276,7 +278,7 @@ export const DE: Messages = {
       `Längste Pause der App: ${worker} im Hintergrund, ${main} im Hauptthread.`,
     candidates: (n: string, ms: string) => `Schreibweisen für ${n} geöffnete Wörter: ${ms}.`,
     lastCheck: (words: string, ms: string, level: string) =>
-      `Letzte Prüfung nach einem Diktat: ${words} Wörter in ${ms} ms (${level}).`,
+      `Letzte Prüfung des Textes: ${words} Wörter in ${ms} ms (${level}).`,
   },
   info: {
     title: 'Über AVA Negar',
