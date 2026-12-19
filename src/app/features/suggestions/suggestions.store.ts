@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { WORD_SUGGESTER } from '../../core/di/tokens';
 import {
+  type MarkingLevel,
   SupersededError,
   type SuggestionReason,
   type SuggestRequest,
@@ -231,6 +232,16 @@ export class SuggestionsStore {
     this.spans.set(spans);
   }
 
+  /**
+   * The last check of the whole text after a change: how many words and how long it took (after
+   * the pause before it), with the marking level. Shown by the performance measurement.
+   */
+  readonly lastCheck = signal<{
+    readonly words: number;
+    readonly ms: number;
+    readonly marking: MarkingLevel;
+  } | null>(null);
+
   /** Recomputes the suggestions for the text after a short pause; older results are dropped. */
   update(text: string, delay = 300): void {
     clearTimeout(this.timer);
@@ -244,6 +255,7 @@ export class SuggestionsStore {
       this.learnPending();
       try {
         const request = { ...this.request(), scan: true };
+        const started = performance.now();
         const words = await this.suggester.suggest(text, request);
         // Learned corrections hide that a word is colloquial: a second pass without them, only then.
         const colloquial =
@@ -256,6 +268,11 @@ export class SuggestionsStore {
         // The corrections changed while it ran (one deleted in the settings): check again.
         if (request.learned !== this.request().learned) return this.update(text, 0);
         this.set(text, words, colloquial);
+        this.lastCheck.set({
+          words: text.split(/\s+/).filter(Boolean).length,
+          ms: performance.now() - started,
+          marking: request.marking ?? 'few',
+        });
       } catch (e) {
         if (version === this.version && !(e instanceof SupersededError)) this.set('', [], []);
       }

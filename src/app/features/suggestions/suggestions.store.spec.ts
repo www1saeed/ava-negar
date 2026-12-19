@@ -214,6 +214,14 @@ describe('SuggestionsStore marking levels', () => {
     }
     expect(store.uncertainCount()).toBe(0);
   });
+
+  it('records how long the last check of the text took', async () => {
+    const store = setup();
+    expect(store.lastCheck()).toBeNull();
+    await analyze(store, 'امروز صبح به بیمرستن رفتم');
+    expect(store.lastCheck()).toMatchObject({ words: 5, marking: 'unknown' });
+    expect(store.lastCheck()!.ms).toBeGreaterThanOrEqual(0);
+  });
 });
 
 describe('SuggestionsStore for any word', () => {

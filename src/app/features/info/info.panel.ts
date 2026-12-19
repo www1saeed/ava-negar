@@ -10,11 +10,13 @@ import {
 } from '@angular/core';
 import { I18n, LINKS, websiteUrl } from '../../core/i18n/i18n';
 import { APP_VERSION } from '../../core/version';
+import { BenchmarkPanel } from '../diagnostics/benchmark-panel';
 
 /** About the app: version, a short explanation, the website in the current language, licences. */
 @Component({
   selector: 'app-info-panel',
   templateUrl: './info.panel.html',
+  imports: [BenchmarkPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InfoPanel implements AfterViewInit {

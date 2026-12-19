@@ -247,6 +247,30 @@ export const EN: Messages = {
     undo: 'Undo',
     undone: 'Change undone.',
   },
+  bench: {
+    title: 'Measure performance',
+    about:
+      'Measures how long marking a 5-minute transcript (750 words) takes on this device, for both marking levels. Takes a few seconds, on a slow phone up to a minute; your text stays as it is.',
+    start: 'Start measurement',
+    again: 'Measure again',
+    running: (at: string, of: string) => `Measuring… step ${at} of ${of}`,
+    failed: 'The measurement failed.',
+    copy: 'Copy result',
+    copied: 'Result copied.',
+    engine: 'Runs in',
+    marking: 'Marking',
+    first: 'First check',
+    later: 'Later (median / slowest)',
+    worker: 'Background',
+    main: 'Main thread',
+    few: 'Only words in doubt',
+    unknown: 'Every unknown word',
+    pause: (worker: string, main: string) =>
+      `Longest pause of the app: ${worker} in the background, ${main} on the main thread.`,
+    candidates: (n: string, ms: string) => `Spellings for ${n} opened words: ${ms}.`,
+    lastCheck: (words: string, ms: string, level: string) =>
+      `Last check after a dictation: ${words} words in ${ms} ms (${level}).`,
+  },
   info: {
     title: 'About AVA Negar',
     close: 'Close',
