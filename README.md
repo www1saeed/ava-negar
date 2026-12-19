@@ -398,7 +398,10 @@ per language, the type makes sure no language misses a field).
 
 ## Offline guarantee
 
-- No outgoing requests at runtime: the font and all assets are bundled.
+- The recognizer processes audio locally. The app bundles its fonts and engine files, and
+  uses the network for web app delivery, model downloads, and update checks. Transcription
+  does not send audio or text to those services. Sharing or inserting text can disclose it
+  to the destination selected by the user.
 - `index.html` sets a Content Security Policy with `default-src 'self'`; `connect-src` allows only
   the app itself, `blob:` (picked audio files) and Hugging Face (`huggingface.co` and its download
   hosts) for the model download, and `api.github.com` for the update check; `worker-src 'self'` for the speech worker. A server that sends its

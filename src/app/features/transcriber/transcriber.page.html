@@ -102,7 +102,7 @@
     }
     @case ('missing') {
       <div
-        class="flex items-center justify-between gap-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"
         role="status"
       >
         <span>
@@ -122,6 +122,9 @@
           (click)="store.downloadModel()"
         >
           {{ t().model.download }}
+          @if (activeModel(); as model) {
+            ({{ t().settings.megabytes(i18n.number(model.sizeBytes / 1_000_000)) }})
+          }
         </button>
       </div>
     }
@@ -447,7 +450,7 @@
 
   @if (showPrefs()) {
     <app-settings-dialog
-      [modelName]="activeModelName()"
+      [modelName]="activeModel()?.name ?? null"
       (closed)="showPrefs.set(false)"
       (models)="showSettings.set(true)"
       (about)="showInfo.set(true)"

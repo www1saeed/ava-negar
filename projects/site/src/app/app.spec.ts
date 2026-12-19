@@ -102,6 +102,33 @@ describe('search engines', () => {
     });
   });
 
+  it('keeps canonical and alternate links consistent when changing language', async () => {
+    const harness = await RouterTestingHarness.create('/guide');
+    const origin = 'https://ava.1irani.com';
+    for (const [lang, prefix] of [
+      ['fa', ''],
+      ['de', 'de/'],
+      ['en', 'en/'],
+    ]) {
+      await harness.navigateByUrl('/' + prefix + 'guide');
+      expect(document.documentElement.lang).toBe(lang);
+      const canonicals = Array.from(
+        document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]'),
+      );
+      expect(canonicals.map((link) => link.href)).toEqual([`${origin}/${prefix}guide/`]);
+      const alternates = Array.from(
+        document.head.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]'),
+      );
+      expect(alternates).toHaveLength(4);
+      expect(Object.fromEntries(alternates.map((link) => [link.hreflang, link.href]))).toEqual({
+        fa: `${origin}/guide/`,
+        de: `${origin}/de/guide/`,
+        en: `${origin}/en/guide/`,
+        'x-default': `${origin}/guide/`,
+      });
+    }
+  });
+
   it('gives search engines a description, Open Graph tags and structured data', async () => {
     const harness = await RouterTestingHarness.create('/en');
     const head = document.head;

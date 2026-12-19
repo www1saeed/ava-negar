@@ -110,7 +110,7 @@ export const DE: SiteContent = {
       },
       {
         q: 'Was passiert mit meiner Stimme?',
-        a: 'Deine Aufnahmen und dein Text verlassen das Gerät nie: Es gibt keinen Upload und keinen eigenen Server. Online geht die App nur, wenn du es willst, um ein Sprachmodell von Hugging Face zu laden, und die Android-App fragt bei GitHub nach Updates (abschaltbar). Diese Dienste sehen dabei, wie bei jedem Download, deine IP-Adresse.',
+        a: 'Die Spracherkennung läuft auf deinem Gerät und lädt weder Audio noch Transkripte hoch. Die Web-App lädt ihre Dateien von dieser Website und prüft dort auf Updates. Modelle werden von Hugging Face geladen. Die Android-App prüft standardmäßig bei GitHub auf Updates. Das lässt sich in den Einstellungen abschalten. Diese Dienste können deine IP-Adresse sehen. Wenn du Text teilst oder in eine Website einfügst, kann das Ziel den Text erhalten.',
       },
     ],
   },

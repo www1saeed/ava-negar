@@ -110,7 +110,7 @@ export const EN: SiteContent = {
       },
       {
         q: 'What happens to my voice?',
-        a: 'Your audio and your text never leave the device: there is no upload and no server of ours. The app only goes online when you ask for it, to download a speech model from Hugging Face, and the Android app checks GitHub for updates (can be turned off). These services see your IP address, as with any download.',
+        a: 'Speech recognition runs on your device without uploading audio or transcripts. The web app loads its files and checks for updates on this site. Model downloads use Hugging Face. Android checks GitHub for updates by default, and you can disable that in Settings. These services can see your IP address. If you share a transcript or paste it into a website, the destination can receive the text.',
       },
     ],
   },
