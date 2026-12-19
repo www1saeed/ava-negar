@@ -61,6 +61,12 @@ export class WorkerWordSuggesterAdapter implements WordSuggester {
     return this.call({ id: 0, method: 'candidates', text: word, request });
   }
 
+  /** Ends the worker (a suggester made for a measurement). Later calls start a new one. */
+  dispose(): void {
+    this.worker?.terminate();
+    this.worker = undefined;
+  }
+
   private call<T>(message: SuggesterCall): Promise<T> {
     const worker = this.ensureWorker();
     if (!worker) return this.runInline(message) as Promise<T>;
