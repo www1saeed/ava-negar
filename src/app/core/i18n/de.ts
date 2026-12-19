@@ -120,6 +120,13 @@ export const DE: Messages = {
     bar: (word: string) => `Varianten für „\u2068${word}\u2069“`,
     pick: (option: string) => `„\u2068${option}\u2069“ verwenden`,
     keep: 'Behalten',
+    noSuggestion: 'Kein Vorschlag',
+    loading: 'Suche Schreibweisen …',
+    edit: 'Eintippen',
+    editLabel: (word: string) => `Ersatz für „\u2068${word}\u2069“ eintippen`,
+    editField: 'Wort korrigieren',
+    editApply: 'Übernehmen',
+    editCancel: 'Abbrechen',
     keepLabel: (word: string) => `„\u2068${word}\u2069“ behalten`,
     count: (n: number, shown: string) =>
       n === 1 ? '1 unsicheres Wort' : `${shown} unsichere Wörter`,
@@ -131,6 +138,7 @@ export const DE: Messages = {
       colloquial: 'Umgangssprache',
       learned: 'Gelernt',
       corrected: 'Von der App geändert',
+      word: 'Wort korrigieren',
     },
   },
   update: {
@@ -154,6 +162,12 @@ export const DE: Messages = {
     suggestions: 'Wortvorschläge',
     suggestionsHint:
       'Neuer Text bekommt die wahrscheinlichste Schreibung; unsichere Wörter werden markiert und bieten beim Antippen Varianten an. Braucht Negar.',
+    marking: 'Markierte Wörter',
+    markingHint: 'Mehr Markierungen brauchen nach jedem Diktat etwas länger.',
+    markingUnknown: 'Jedes Wort, das nicht im Wörterbuch steht',
+    markingUnknownHint: 'Auch Wörter ohne Vorschlag: Sie bekommen eine gestrichelte Linie.',
+    markingFew: 'Nur unsichere Wörter',
+    markingFewHint: 'Wörter mit einer wahrscheinlichen anderen Schreibweise.',
     colloquial: 'Umgangssprachliche Wörter',
     colloquialHint:
       'Gesprochenes ist oft umgangssprachlich (دیگه, نیومدی). Die Schriftform ist دیگر, نیامدی.',

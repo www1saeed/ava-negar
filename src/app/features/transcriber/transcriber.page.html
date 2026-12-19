@@ -241,8 +241,10 @@
     @if (activeWord(); as word) {
       <app-suggestion-bar
         [word]="word"
+        [searching]="suggestions.isSearching(store.text(), word)"
         (picked)="pick(editor, word, $event)"
         (kept)="keep(word)"
+        (cancelled)="editor.focus()"
         (swiped)="goToUncertain(editor, $event)"
       />
     }

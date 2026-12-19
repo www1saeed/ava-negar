@@ -65,6 +65,54 @@ describe('word suggestions in the editor', () => {
     expect(root.querySelector('.mark-uncertain')).toBeNull();
   });
 
+  it('marks an unknown word without suggestions and lets the user type its replacement', async () => {
+    const { fixture, root, editor } = await setup('او زنبلیک گفت');
+    expect(Array.from(root.querySelectorAll('.mark-unknown')).map((m) => m.textContent)).toEqual([
+      'زنبلیک',
+    ]);
+    editor.focus();
+    editor.setSelectionRange(5, 5);
+    editor.dispatchEvent(new Event('click'));
+    await wait(50);
+    await fixture.whenStable();
+    const bar = root.querySelector('app-suggestion-bar') as HTMLElement;
+    expect(bar.textContent).toContain('پیشنهادی نیست');
+    const type = Array.from(bar.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'نوشتن',
+    )!;
+    type.click();
+    await fixture.whenStable();
+    const field = bar.querySelector('input')!;
+    expect(field.value).toBe('زنبلیک');
+    field.value = 'زنبیل';
+    // Esc for an input method's candidates keeps the field and the draft.
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true }));
+    await fixture.whenStable();
+    expect(bar.querySelector('input')?.value).toBe('زنبیل');
+    bar.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    expect(editor.value).toBe('او زنبیل گفت');
+    await wait(400);
+    await fixture.whenStable();
+    expect(root.querySelector('.mark-unknown')).toBeNull();
+  });
+
+  it('opens a word that looks right and offers spellings found on demand', async () => {
+    const { fixture, root, editor } = await setup('من به خانه رفتم');
+    expect(root.querySelector('.mark-uncertain, .mark-unknown')).toBeNull();
+    editor.focus();
+    editor.setSelectionRange(7, 7);
+    editor.dispatchEvent(new Event('click'));
+    await wait(50);
+    await fixture.whenStable();
+    const bar = root.querySelector('app-suggestion-bar [role="toolbar"]') as HTMLElement;
+    expect(bar.getAttribute('aria-label')).toContain('خانه');
+    expect(bar.textContent).toContain('اصلاح این واژه');
+    expect(bar.textContent).toContain('شانه');
+    // Nothing marked, nothing to keep.
+    expect(bar.textContent).not.toContain('همین بماند');
+  });
+
   it('keeps a word as it is on request', async () => {
     const { fixture, root, editor } = await setup('سد تومان');
     editor.focus();

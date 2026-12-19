@@ -1,6 +1,11 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { WORD_SUGGESTER } from '../../core/di/tokens';
-import type { SuggestionReason, SuggestRequest, WordSuggestion } from '../../core/domain';
+import {
+  SupersededError,
+  type SuggestionReason,
+  type SuggestRequest,
+  type WordSuggestion,
+} from '../../core/domain';
 import { AppSettings } from '../../core/settings/app-settings';
 import { type Context, LearnedCorrections } from '../learning/learned-corrections';
 import {
@@ -12,8 +17,11 @@ import {
   textEdit,
 } from './edit-tracking';
 
-/** How a word is marked in the editor: in doubt, or changed by the app. */
-export type MarkKind = 'uncertain' | 'corrected';
+/**
+ * How a word is marked in the editor: in doubt, not in the dictionary and nothing to offer
+ * (marking "unknown" only), or changed by the app.
+ */
+export type MarkKind = 'uncertain' | 'unknown' | 'corrected';
 
 export interface EditorWord extends WordSuggestion {
   readonly kind: MarkKind | null;
@@ -49,13 +57,24 @@ export class SuggestionsStore {
    * A marked or corrected word the user is changing: what the recognizer wrote, its neighbours and
    * where it is now. Learned after a pause in typing (with the next suggestions).
    */
-  private pending: { key: string; context: Context; start: number; end: number } | null = null;
+  private pending: {
+    key: string;
+    context: Context;
+    start: number;
+    end: number;
+    /** Picked or typed in the bar: learned even as several words (a split, هیچ وقت). */
+    chosen?: boolean;
+  } | null = null;
   /** The text the current suggestions belong to. */
   private readonly rawText = signal('');
   /** Colloquial words of that text, found without learned corrections. */
   private readonly colloquial = signal<readonly WordSuggestion[]>([]);
   private readonly raw = signal<readonly WordSuggestion[]>([]);
   private readonly spans = signal<readonly Span[]>([]);
+  /** Spellings searched on demand for a word in its context (see `expand`). */
+  private readonly more = signal<ReadonlyMap<string, readonly string[]>>(new Map());
+  /** Words whose spellings are being searched. */
+  private readonly searching = signal<ReadonlySet<string>>(new Set());
   private version = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -98,9 +117,14 @@ export class SuggestionsStore {
         const options = unique([...(correction?.originals ?? []), w.best, ...w.candidates], w.text);
         const reasons: readonly SuggestionReason[] = correction?.learned ? ['learned'] : w.reasons;
         const doubtful = correction ? !!correction.uncertain : w.uncertain || w.best !== w.text;
-        const kind: MarkKind | null =
-          quiet || !options.length
-            ? null
+        // Marking "unknown": a word the suggester does not know is marked even with nothing to offer.
+        const unknown = !correction && w.uncertain && w.known === false;
+        const kind: MarkKind | null = quiet
+          ? null
+          : !options.length
+            ? unknown
+              ? 'unknown'
+              : null
             : doubtful
               ? 'uncertain'
               : correction
@@ -114,9 +138,18 @@ export class SuggestionsStore {
    * Colloquial words in the text that have a written form, counted without the learned
    * corrections (a learned word reports only "learned", but Written language converts it too).
    */
+  /**
+   * The learned corrections the suggestions use (none with learning off): a change, such as one
+   * deleted in the settings, needs a new check.
+   */
+  readonly learnedTable = computed(() =>
+    this.settings.learn() ? this.learned.table() : undefined,
+  );
   readonly colloquialCount = computed(() => this.colloquial().filter(isColloquial).length);
-  /** The marked words in doubt, in text order. */
-  readonly uncertainWords = computed(() => this.words().filter((w) => w.kind === 'uncertain'));
+  /** The marked words in doubt (unknown ones included), in text order. */
+  readonly uncertainWords = computed(() =>
+    this.words().filter((w) => w.kind === 'uncertain' || w.kind === 'unknown'),
+  );
   readonly uncertainCount = computed(() => this.uncertainWords().length);
 
   /**
@@ -210,18 +243,21 @@ export class SuggestionsStore {
     this.timer = setTimeout(async () => {
       this.learnPending();
       try {
-        const request = this.request();
+        const request = { ...this.request(), scan: true };
         const words = await this.suggester.suggest(text, request);
         // Learned corrections hide that a word is colloquial: a second pass without them, only then.
         const colloquial =
           request.colloquial === 'keep'
             ? []
             : request.learned && words.some((w) => w.reasons.includes('learned'))
-              ? await this.suggester.suggest(text, { colloquial: request.colloquial })
+              ? await this.suggester.suggest(text, { colloquial: request.colloquial, scan: true })
               : words;
-        if (version === this.version) this.set(text, words, colloquial);
-      } catch {
-        if (version === this.version) this.set('', [], []);
+        if (version !== this.version) return;
+        // The corrections changed while it ran (one deleted in the settings): check again.
+        if (request.learned !== this.request().learned) return this.update(text, 0);
+        this.set(text, words, colloquial);
+      } catch (e) {
+        if (version === this.version && !(e instanceof SupersededError)) this.set('', [], []);
       }
     }, delay);
   }
@@ -236,17 +272,82 @@ export class SuggestionsStore {
     this.colloquial.set(colloquial);
   }
 
-  /** The word at a cursor position in the text, if it has anything to offer. */
+  /**
+   * The word at a cursor position in the text, any word: one that looks right can be corrected too.
+   * Its options include the spellings searched for it on demand (`expand`).
+   */
   at(text: string, offset: number): EditorWord | null {
-    return (
-      this.words().find(
-        (w) =>
-          w.start <= offset &&
-          offset <= w.end &&
-          w.options.length > 0 &&
-          text.slice(w.start, w.end) === w.text,
-      ) ?? null
+    const word = this.words().find(
+      (w) => w.start <= offset && offset <= w.end && text.slice(w.start, w.end) === w.text,
     );
+    if (!word) return null;
+    const more = this.more().get(this.keyOf(text, word));
+    return more ? { ...word, options: unique([...word.options, ...more], word.text) } : word;
+  }
+
+  /**
+   * Searches more spellings for a word the user opened, also for one that looks right. Only then:
+   * the search is slower than marking and most words are never opened.
+   */
+  async expand(text: string, word: Pick<EditorWord, 'start' | 'end' | 'text'>): Promise<void> {
+    const key = this.keyOf(text, word);
+    if (this.more().has(key) || this.searching().has(key)) return;
+    this.searching.update((s) => new Set(s).add(key));
+    let found: readonly string[] = [];
+    try {
+      const context = neighbours(text, word.start, word.end);
+      found = await this.suggester.candidates(word.text, {
+        ...context,
+        colloquial: offersWritten(key),
+      });
+    } catch {
+      // Word list not available: nothing more to offer, the word can still be typed over.
+    }
+    this.searching.update((s) => {
+      const next = new Set(s);
+      next.delete(key);
+      return next;
+    });
+    this.more.update((m) => {
+      const next = new Map(m.size >= MORE_CACHE ? [] : m);
+      return next.set(key, found);
+    });
+  }
+
+  /** Spellings for this word are being searched. */
+  isSearching(text: string, word: Pick<EditorWord, 'start' | 'end' | 'text'>): boolean {
+    return this.searching().has(this.keyOf(text, word));
+  }
+
+  /**
+   * The user replaces this word (a picked variant or a typed word): what it becomes is learned in
+   * its context, like a retyped marked word, also when the word was not marked.
+   */
+  choose(text: string, word: Pick<EditorWord, 'start' | 'end' | 'text'>): void {
+    if (!this.settings.learn()) return;
+    const p = this.pending;
+    if (p && !(p.start === word.start && p.end === word.end))
+      this.learnPending(text.slice(p.start, p.end));
+    const correction = this.spans().find(
+      (s) => s.kind === 'corrected' && s.start === word.start && s.end === word.end,
+    );
+    this.pending = {
+      key: correction?.originals?.[0] ?? word.text,
+      context: neighbours(text, word.start, word.end),
+      start: word.start,
+      end: word.end,
+      chosen: true,
+    };
+  }
+
+  /**
+   * A word in its context and whether written forms are offered: the spellings depend on nothing
+   * else. A search still running for another setting fills only its own entry.
+   */
+  private keyOf(text: string, word: Pick<EditorWord, 'start' | 'end' | 'text'>): string {
+    const { prev = '', next = '' } = neighbours(text, word.start, word.end);
+    const written = this.settings.colloquial() === 'keep' ? '-' : '+';
+    return `${written} ${prev} ${word.text} ${next}`;
   }
 
   /**
@@ -339,11 +440,16 @@ export class SuggestionsStore {
     const spans = this.spans();
     this.pause();
     this.spans.set([]);
+    this.more.set(new Map());
     return () => this.spans.set(spans);
   }
 
   private request(colloquial = this.settings.colloquial()): SuggestRequest {
-    return { learned: this.settings.learn() ? this.learned.lookup : undefined, colloquial };
+    return {
+      learned: this.settings.learn() ? this.learned.table() : undefined,
+      colloquial,
+      marking: this.settings.marking(),
+    };
   }
 
   /** The user starts changing a word: remember which, if it was marked or corrected. */
@@ -397,10 +503,14 @@ export class SuggestionsStore {
     const p = this.pending;
     if (!p || !this.settings.learn()) return;
     const value = word ?? this.text.slice(p.start, p.end);
-    if (!value || /\s/.test(value)) return;
+    // Typing goes word by word; a picked or typed replacement may be several words.
+    if (!value.trim() || (!p.chosen && /\s/.test(value))) return;
     this.learned.learn(p.key, value, p.context);
   }
 }
+
+/** Words whose spellings searched on demand are kept. */
+const MORE_CACHE = 200;
 
 const WORD = '[\\p{L}\\p{M}\\u200c]+';
 const WORD_START = /^[\p{L}\p{M}\p{N}\u200c]/u;
@@ -413,6 +523,9 @@ export function neighbours(text: string, start: number, end: number): Context {
   const next = AFTER.exec(text.slice(end))?.[1];
   return { ...(prev ? { prev } : {}), ...(next ? { next } : {}) };
 }
+
+/** Whether a candidate key (see `keyOf`) is for written forms offered. */
+const offersWritten = (key: string) => key.startsWith('+');
 
 const isColloquial = (w: WordSuggestion) =>
   w.reasons.includes('colloquial') && (w.best !== w.text || w.candidates.length > 0);

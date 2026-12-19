@@ -68,6 +68,14 @@ describe('colloquial to written', () => {
     expect(settings.colloquial()).toBe('replace');
   });
 
+  it('remembers the marking level on the device, every unknown word by default', async () => {
+    expect(setup().settings.marking()).toBe('unknown');
+    TestBed.resetTestingModule();
+    const { settings } = setup({ 'text.marking': 'few' });
+    await settings.ready;
+    expect(settings.marking()).toBe('few');
+  });
+
   it('converts the whole text, typed words too, keeps other places and undoes', async () => {
     const { store, transcriber } = setup();
     const text = 'سد تومان دیگه نیومدی';

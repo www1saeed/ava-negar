@@ -1,0 +1,23 @@
+/// <reference lib="webworker" />
+import { NegarWordSuggesterAdapter } from './negar-word-suggester.adapter';
+import type { SuggesterCall, SuggesterReply } from './worker-word-suggester.adapter';
+
+/**
+ * Word suggestions off the main thread: Negar's word list is indexed here, so the editor stays
+ * responsive while a long transcript is checked.
+ */
+const negar = new NegarWordSuggesterAdapter();
+
+addEventListener('message', async ({ data }: MessageEvent<SuggesterCall>) => {
+  let reply: SuggesterReply;
+  try {
+    const result =
+      data.method === 'suggest'
+        ? await negar.suggest(data.text, data.request)
+        : await negar.candidates(data.text, data.request);
+    reply = { id: data.id, result };
+  } catch (e) {
+    reply = { id: data.id, error: String(e) };
+  }
+  postMessage(reply);
+});

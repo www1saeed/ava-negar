@@ -42,6 +42,10 @@ export class SettingsDialog implements AfterViewInit {
     { value: 'offer', label: 'colloquialOffer' },
     { value: 'replace', label: 'colloquialReplace' },
   ] as const;
+  protected readonly markingLevels = [
+    { value: 'unknown', label: 'markingUnknown', hint: 'markingUnknownHint' },
+    { value: 'few', label: 'markingFew', hint: 'markingFewHint' },
+  ] as const;
   protected readonly keyboard = inject(KeyboardSettings);
   private readonly store = inject(TranscriberStore);
   /** The Android app asks GitHub; the web app only its own site. */

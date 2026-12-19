@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { learnedId, type LearnedTable, learnedValue } from '../../core/domain';
 import {
   capacitorPreferences,
   type KeyValueStore,
@@ -35,12 +36,9 @@ export interface CorrectionsExport {
 }
 
 export const STORAGE_KEY = 'ava.corrections.v1';
-const SEP = '␟';
-const NEXT_SEP = '␞';
 
 /** Storage id of an entry with its context, as in Negar. */
-export const entryId = (key: string, prev?: string, next?: string) =>
-  `${prev ? prev + SEP : ''}${key}${next ? NEXT_SEP + next : ''}`;
+export const entryId = learnedId;
 
 export interface Context {
   readonly prev?: string;
@@ -75,19 +73,20 @@ export class LearnedCorrections {
 
   readonly ready: Promise<void> = this.load();
 
-  /** Synchronous, for the word suggester; reads the signal, so callers re-run on changes. */
+  /** What each word should read, for the word suggester (it may run in a web worker). */
+  readonly table = computed<LearnedTable>(
+    () => new Map([...this.entries()].map(([id, e]) => [id, e.value])),
+    // The same corrections again (a word learned once more): no new table, nothing to recheck.
+    { equal: sameTable },
+  );
+
+  /** Synchronous; reads the signal, so callers re-run on changes. */
   readonly lookup = (key: string, prev?: string, next?: string): string | undefined =>
     this.match(key, { prev, next })?.value;
 
   /** The entry that wins for this word and context. */
   private match(key: string, { prev, next }: Context): CorrectionEntry | undefined {
-    const entries = this.entries();
-    return (
-      (prev && next ? entries.get(entryId(key, prev, next)) : undefined) ??
-      (prev ? entries.get(entryId(key, prev)) : undefined) ??
-      (next ? entries.get(entryId(key, undefined, next)) : undefined) ??
-      entries.get(key)
-    );
+    return learnedValue(this.entries(), key, prev, next);
   }
 
   /**
@@ -267,4 +266,10 @@ function contexts({ prev, next }: Context): Context[] {
     ...(prev ? [{ prev }] : []),
     ...(next ? [{ next }] : []),
   ];
+}
+
+function sameTable(a: LearnedTable, b: LearnedTable): boolean {
+  if (a.size !== b.size) return false;
+  for (const [id, value] of a) if (b.get(id) !== value) return false;
+  return true;
 }

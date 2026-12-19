@@ -1,5 +1,5 @@
 import { inject, Injectable, InjectionToken, signal } from '@angular/core';
-import type { ColloquialMode } from '../domain';
+import type { ColloquialMode, MarkingLevel } from '../domain';
 import {
   capacitorPreferences,
   type KeyValueStore,
@@ -16,6 +16,7 @@ const KEYS = {
   updates: 'app.updates',
   learn: 'text.learn',
   colloquial: 'text.colloquial',
+  marking: 'text.marking',
 } as const;
 
 /**
@@ -34,6 +35,8 @@ export class AppSettings {
   readonly learn = signal(true);
   /** Colloquial words in new text: kept, written form offered (default) or used. */
   readonly colloquial = signal<ColloquialMode>('offer');
+  /** Which words are marked: only those in doubt, or also every word not in the dictionary. */
+  readonly marking = signal<MarkingLevel>('unknown');
   /** Look for a newer version when the app opens. */
   readonly updates = signal(true);
   /** A choice could not be stored (storage blocked or full): it applies until the app closes. */
@@ -64,6 +67,11 @@ export class AppSettings {
     this.save('colloquial', mode);
   }
 
+  setMarking(level: MarkingLevel): void {
+    this.marking.set(level);
+    this.save('marking', level);
+  }
+
   setUpdates(on: boolean): void {
     this.updates.set(on);
     this.save('updates', on);
@@ -84,9 +92,11 @@ export class AppSettings {
       this.prefs.get(KEYS.updates),
       this.prefs.get(KEYS.learn),
       this.prefs.get(KEYS.colloquial),
+      this.prefs.get(KEYS.marking),
     ]).catch(() => null);
     if (!stored) return; // Storage not readable: the defaults stay.
-    const [negar, suggestions, updates, learn, colloquial] = stored;
+    const [negar, suggestions, updates, learn, colloquial, marking] = stored;
+    if (isLevel(marking) && !this.changed.has('marking')) this.marking.set(marking);
     if (isMode(colloquial) && !this.changed.has('colloquial')) this.colloquial.set(colloquial);
     if (learn !== null && !this.changed.has('learn')) this.learn.set(learn === 'true');
     if (updates !== null && !this.changed.has('updates')) this.updates.set(updates === 'true');
@@ -99,3 +109,5 @@ export class AppSettings {
 
 const isMode = (v: string | null): v is ColloquialMode =>
   v === 'keep' || v === 'offer' || v === 'replace';
+
+const isLevel = (v: string | null): v is MarkingLevel => v === 'few' || v === 'unknown';
