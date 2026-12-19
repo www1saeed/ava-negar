@@ -215,6 +215,7 @@ export const DE: Messages = {
     shareFormat: 'Gleiches Format wie Negar, so können beide Apps Korrekturen teilen.',
     manage: 'Verwalten',
     search: 'Suchen',
+    searchHint: 'Wort, Korrektur oder Nachbarwort',
     sort: 'Sortieren',
     sortNewest: 'Neueste zuerst',
     sortUsed: 'Am häufigsten korrigiert',

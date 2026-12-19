@@ -209,6 +209,7 @@ export const EN: Messages = {
     shareFormat: 'Same format as Negar, so both apps can share corrections.',
     manage: 'Manage',
     search: 'Search',
+    searchHint: 'Word, correction or neighbouring word',
     sort: 'Sort',
     sortNewest: 'Newest first',
     sortUsed: 'Most often corrected',

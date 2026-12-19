@@ -19,8 +19,19 @@ async function setup(fill: (learned: LearnedCorrections) => void) {
   const fixture = TestBed.createComponent(LearnedDialog);
   await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
+  // By its text, or by its name for an icon button (the tooltip gives it).
   const button = (label: string) =>
-    Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.trim() === label)!;
+    Array.from(root.querySelectorAll('button')).find(
+      (b) =>
+        b.textContent?.trim() === label || (b.getAttribute('aria-label') ?? '').startsWith(label),
+    )!;
+  const selectPage = async () => {
+    const box = Array.from(root.querySelectorAll('label'))
+      .find((l) => l.textContent?.includes('Select this page'))!
+      .querySelector('input')!;
+    box.click();
+    await fixture.whenStable();
+  };
   const rows = () => Array.from(root.querySelectorAll('li')).map((li) => li.textContent ?? '');
   const status = () => root.querySelector('[role="status"]')?.textContent ?? '';
   const type = async (
@@ -32,7 +43,7 @@ async function setup(fill: (learned: LearnedCorrections) => void) {
     input.dispatchEvent(new Event(event));
     await fixture.whenStable();
   };
-  return { fixture, root, learned, button, rows, status, type };
+  return { fixture, root, learned, button, rows, status, type, selectPage };
 }
 
 describe('learned corrections dialog', () => {
@@ -73,23 +84,23 @@ describe('learned corrections dialog', () => {
     expect(learned.lookup('سد', 'و')).toBe('سدّ');
     expect(learned.lookup('سد', undefined, 'تومان')).toBeUndefined();
     expect(rows()[0]).toContain('after “\u2068و\u2069”');
+    expect(rows()[0]).not.toContain('before');
     button('Undo').click();
     await fixture.whenStable();
     expect(learned.lookup('سد', 'و', 'تومان')).toBe('صد');
   });
 
   it('deletes one or the selected corrections', async () => {
-    const { fixture, root, learned, button, rows } = await setup((l) => {
+    const { fixture, root, learned, button, rows, selectPage } = await setup((l) => {
       l.learn('a', 'A');
       l.learn('b', 'B');
       l.learn('c', 'C', { prev: 'x' });
     });
-    button('Delete').click();
+    button('Forget').click();
     await fixture.whenStable();
     expect(rows()).toHaveLength(2);
     expect(root.textContent).toContain('Correction deleted.');
-    button('Select this page').click();
-    await fixture.whenStable();
+    await selectPage();
     button('Delete 2 selected').click();
     await fixture.whenStable();
     expect(learned.size()).toBe(0);

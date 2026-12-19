@@ -151,11 +151,7 @@ describe('settings dialog', () => {
     await fixture.whenStable();
     const manager = panel.querySelector('app-learned-dialog') as HTMLElement;
     expect(manager.textContent).toContain('after “\u2068این\u2069”');
-    (
-      Array.from(manager.querySelectorAll('button')).find(
-        (b) => b.textContent?.trim() === 'Close',
-      ) as HTMLButtonElement
-    ).click();
+    (manager.querySelector('button[aria-label="Close"]') as HTMLButtonElement).click();
     await fixture.whenStable();
     expect(panel.querySelector('app-learned-dialog')).toBeNull();
 

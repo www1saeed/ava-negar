@@ -119,7 +119,8 @@ export class Tooltip implements OnDestroy {
       this.tip = this.document.createElement('div');
       this.tip.className = 'tooltip';
       this.tip.setAttribute('aria-hidden', 'true');
-      this.document.body.appendChild(this.tip);
+      // Inside an open modal dialog: the dialog is in the top layer, above anything in the body.
+      (this.host.closest('dialog[open]') ?? this.document.body).appendChild(this.tip);
       this.document.addEventListener('keydown', this.onKey, true);
       this.document.addEventListener('scroll', this.onScroll, true);
     }
