@@ -42,7 +42,11 @@ function makeHomeStatic(path) {
       if (child.tagName === 'link' && attr('rel')?.value === 'modulepreload') return false;
       const cssMedia = attr('data-beasties-media');
       if (child.tagName === 'link' && cssMedia) {
-        attr('media').value = cssMedia.value;
+        const media = attr('media');
+        if (!media) {
+          throw new Error(`${path}: stylesheet ${attr('href')?.value} has no media attribute`);
+        }
+        media.value = cssMedia.value;
         child.attrs = child.attrs.filter((item) => item !== cssMedia);
       }
       prune(child);
