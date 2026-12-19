@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { TestBed } from '@angular/core/testing';
 import {
   provideRouter,
@@ -7,7 +8,24 @@ import {
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
-import { CONTENT, LANGS, PAGES, type SiteContent } from './content';
+import { CONTENT, LANGS, PAGES, langPrefix, type SiteContent } from './content';
+
+it('lists only published site and app routes in llms.txt', () => {
+  const content = readFileSync('projects/site/public/llms.txt', 'utf8');
+  const links = Array.from(
+    content.matchAll(/\]\((https:\/\/ava\.1irani\.com\/[^)\s]*)\)/g),
+    ([, url]) => new URL(url).pathname,
+  );
+  const publishedPaths = new Set([
+    '/app/',
+    ...LANGS.flatMap((lang) => [
+      langPrefix(lang),
+      ...PAGES.map((page) => `${langPrefix(lang)}${page}/`),
+    ]),
+  ]);
+  expect(links).not.toHaveLength(0);
+  expect(links.filter((path) => !publishedPaths.has(path))).toEqual([]);
+});
 
 describe('site', () => {
   beforeEach(() => {
