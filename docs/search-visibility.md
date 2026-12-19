@@ -4,7 +4,7 @@
 
 `/llms.txt` identifies the official site and source repository, then points to all three language home pages, setup guides, and privacy policies. It uses the website's existing static asset directory. When a route changes, update the corresponding link in this file. The website advertises the file with a `describedby` link, as suggested by the [llms.txt proposal](https://llmstxt.org/).
 
-Search visibility is measured independently. The [Google Search guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) describes the role of ordinary indexing and ranking in its generative search features.
+Search visibility is measured independently. Google Search ignores `llms.txt` for ranking and visibility, including in AI Overviews and AI Mode. Those features rely on ordinary Search indexing and ranking. [Google Search guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide#mythbusting-generative-ai-search-what-you-dont-need-to-do)
 
 ## Generative search results
 
