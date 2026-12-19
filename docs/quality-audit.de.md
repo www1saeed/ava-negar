@@ -1,5 +1,7 @@
 # Ava Negar Qualitätsprüfung
 
+[English](quality-audit.md) · **Deutsch** · [فارسی](quality-audit.fa.md)
+
 ## Laufzeit und Datenschutz
 
 Web-App und Add-ons verarbeiten Audio mit sherpa-onnx als WebAssembly im Worker. Android dekodiert und transkribiert im nativen Plugin. Negar verarbeitet den erkannten Text lokal. Die Dokumentation benennt die Netzverbindungen für die Web-App, Modell-Downloads und Update-Prüfungen sowie die Folgen beim bewussten Teilen oder Einfügen von Text.
