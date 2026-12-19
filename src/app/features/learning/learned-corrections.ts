@@ -152,28 +152,37 @@ export class LearnedCorrections {
 
   /**
    * Replaces the entries of one learned item by a corrected one: the word, what it should read and
-   * its neighbours, stored as one learning step (as `learn` does), with its use count kept.
+   * its neighbours, stored as one learning step (as `learn` does), with its use counts kept.
+   * Fallback rules another learning step stored for the word stay as they are. Returns `taken`, and
+   * changes nothing, when another correction already holds exactly this word and these neighbours.
    */
   edit(
     entries: readonly CorrectionEntry[],
     change: { key: string; value: string } & Context,
-  ): void {
+  ): 'ok' | 'taken' {
     const key = change.key.trim();
     const value = change.value.trim();
-    if (!key || !value) return;
-    const next = new Map(this.entries());
-    for (const e of entries) next.delete(entryId(e.key, e.prev, e.next));
+    if (!key || !value) return 'ok';
+    const own = new Map(entries.map((e) => [entryId(e.key, e.prev, e.next), e]));
+    const prev = change.prev?.trim() || undefined;
+    const after = change.next?.trim() || undefined;
+    const others = this.entries();
+    const isOthers = (id: string) => others.has(id) && !own.has(id);
+    if (key !== value && isOthers(entryId(key, prev, after))) return 'taken';
+    const next = new Map(others);
+    for (const id of own.keys()) next.delete(id);
     if (key !== value) {
       const hits = Math.max(1, ...entries.map((e) => e.hits));
       const updatedAt = this.now();
       const step = this.newStep();
-      const prev = change.prev?.trim() || undefined;
-      const after = change.next?.trim() || undefined;
       for (const ctx of contexts({ prev, next: after })) {
-        next.set(entryId(key, ctx.prev, ctx.next), { key, ...ctx, value, updatedAt, hits, step });
+        const id = entryId(key, ctx.prev, ctx.next);
+        if (isOthers(id)) continue;
+        next.set(id, { key, ...ctx, value, updatedAt, hits: own.get(id)?.hits ?? hits, step });
       }
     }
     this.commit(next);
+    return 'ok';
   }
 
   /** All entries as they are now, and a way to put them back (undo in the list). */

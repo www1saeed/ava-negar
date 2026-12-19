@@ -5,6 +5,8 @@ import {
   computed,
   ElementRef,
   inject,
+  Injector,
+  afterNextRender,
   output,
   signal,
   viewChild,
@@ -63,6 +65,7 @@ export const PAGE_SIZE = 50;
               <app-icon name="search" [size]="18" />
             </span>
             <input
+              #searchBox
               type="search"
               class="w-full rounded-xl border border-slate-300 bg-white py-2 ps-10 pe-3 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
               dir="auto"
@@ -151,7 +154,7 @@ export const PAGE_SIZE = 50;
         <div class="min-h-0 flex-1 overflow-y-auto">
           @if (page().items.length) {
             <ul class="divide-y divide-slate-100">
-              @for (item of page().items; track item.id) {
+              @for (item of page().items; track item.id; let row = $index) {
                 <li
                   class="flex items-center gap-3 px-4 py-2 hover:bg-slate-50"
                   [class.bg-brand-50]="selected().has(item.id) || editing() === item.id"
@@ -240,7 +243,8 @@ export const PAGE_SIZE = 50;
                         class="btn-icon size-10 border-transparent bg-transparent text-red-700 shadow-none hover:bg-red-50"
                         [appTooltip]="t().learning.delete"
                         [tooltipLabel]="t().learning.remove(item.key, item.value)"
-                        (click)="remove([item])"
+                        data-delete
+                        (click)="remove([item], row)"
                       >
                         <app-icon name="clear" [size]="18" />
                       </button>
@@ -294,6 +298,8 @@ export class LearnedDialog implements AfterViewInit {
   protected readonly t = this.i18n.t;
   private readonly learned = inject(LearnedCorrections);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly searchBox = viewChild.required<ElementRef<HTMLInputElement>>('searchBox');
+  private readonly injector = inject(Injector);
 
   protected readonly sorts = [
     { value: 'newest', label: 'sortNewest' },
@@ -342,6 +348,7 @@ export class LearnedDialog implements AfterViewInit {
   protected setSearch(value: string): void {
     this.search.set(value);
     this.pageNumber.set(1);
+    this.keepFoundSelected();
   }
 
   protected setSort(value: LearnedSort): void {
@@ -352,6 +359,14 @@ export class LearnedDialog implements AfterViewInit {
   protected setFilter(value: LearnedFilter): void {
     this.filter.set(value);
     this.pageNumber.set(1);
+    this.keepFoundSelected();
+  }
+
+  /** A new search or filter drops the selected items it hides: deleting never takes unseen ones. */
+  private keepFoundSelected(): void {
+    if (!this.selected().size) return;
+    const found = new Set(this.found().map((i) => i.id));
+    this.selected.update((s) => new Set([...s].filter((id) => found.has(id))));
   }
 
   protected go(page: number): void {
@@ -395,14 +410,18 @@ export class LearnedDialog implements AfterViewInit {
     const data = new FormData(form);
     const get = (name: string) => String(data.get(name) ?? '');
     if (!get('key').trim() || !get('value').trim()) return;
-    this.change(() =>
-      this.learned.edit(item.entries, {
-        key: get('key'),
-        value: get('value'),
-        prev: get('prev'),
-        next: get('next'),
-      }),
-    );
+    const before = this.learned.snapshot();
+    const result = this.learned.edit(item.entries, {
+      key: get('key'),
+      value: get('value'),
+      prev: get('prev'),
+      next: get('next'),
+    });
+    if (result === 'taken') {
+      this.message.set(this.t().learning.taken);
+      return;
+    }
+    this.undoTo.set(before);
     this.editing.set(null);
     this.message.set(this.t().learning.changed);
   }
@@ -415,16 +434,30 @@ export class LearnedDialog implements AfterViewInit {
     this.editing.set(null);
   }
 
-  protected remove(items: readonly LearnedItem[]): void {
+  /** Deletes items; `row` is the row of a single delete, whose focus moves to the row after it. */
+  protected remove(items: readonly LearnedItem[], row?: number): void {
     this.change(() => this.learned.removeEntries(items.flatMap((i) => i.entries)));
     const ids = new Set(items.map((i) => i.id));
     this.selected.update((s) => new Set([...s].filter((id) => !ids.has(id))));
     this.message.set(this.t().learning.deleted(items.length, this.i18n.number(items.length)));
+    if (row !== undefined) this.focusRow(row);
   }
 
   protected removeSelected(): void {
     const ids = this.selected();
-    this.remove(this.items().filter((i) => ids.has(i.id)));
+    this.remove(this.found().filter((i) => ids.has(i.id)));
+    this.searchBox().nativeElement.focus();
+  }
+
+  /** Keeps the keyboard in the list: the delete button now in this row, else the last, else search. */
+  private focusRow(row: number): void {
+    afterNextRender(
+      () => {
+        const buttons = this.dialog().nativeElement.querySelectorAll<HTMLElement>('[data-delete]');
+        (buttons[Math.min(row, buttons.length - 1)] ?? this.searchBox().nativeElement).focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected undo(): void {

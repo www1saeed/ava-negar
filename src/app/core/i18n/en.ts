@@ -238,6 +238,7 @@ export const EN: Messages = {
     save: 'Save',
     cancel: 'Cancel',
     changed: 'Correction changed.',
+    taken: 'Another correction already exists for this word with these neighbouring words.',
     deleted: (n: number, shown: string) =>
       n === 1 ? 'Correction deleted.' : `${shown} corrections deleted.`,
     undo: 'Undo',

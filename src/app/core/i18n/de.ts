@@ -245,6 +245,7 @@ export const DE: Messages = {
     save: 'Speichern',
     cancel: 'Abbrechen',
     changed: 'Korrektur geändert.',
+    taken: 'Für dieses Wort mit diesen Nachbarwörtern gibt es schon eine andere Korrektur.',
     deleted: (n: number, shown: string) =>
       n === 1 ? 'Korrektur gelöscht.' : `${shown} Korrekturen gelöscht.`,
     undo: 'Rückgängig',

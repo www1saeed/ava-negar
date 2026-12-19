@@ -110,6 +110,43 @@ describe('learned corrections dialog', () => {
     expect(learned.size()).toBe(2);
   });
 
+  it('drops selected items a new search hides, so deleting takes only the visible', async () => {
+    const { fixture, root, learned, button, rows, type, selectPage } = await setup((l) => {
+      l.learn('a', 'A');
+      l.learn('b', 'B');
+    });
+    await selectPage();
+    await type(root.querySelector('input[type="search"]')!, 'b');
+    expect(rows()).toHaveLength(1);
+    button('Delete 1 selected').click();
+    await fixture.whenStable();
+    expect(learned.lookup('a')).toBe('A');
+    expect(learned.lookup('b')).toBeUndefined();
+  });
+
+  it('keeps the keyboard in the list after deleting a row', async () => {
+    const { fixture, root } = await setup((l) => {
+      l.learn('a', 'A');
+      l.learn('b', 'B');
+      l.learn('c', 'C');
+    });
+    // Only an element in the document, in an open dialog, takes focus (the test DOM has no showModal).
+    document.body.appendChild(root);
+    root.querySelector('dialog')!.setAttribute('open', '');
+    const deletes = () => Array.from(root.querySelectorAll<HTMLElement>('[data-delete]'));
+    deletes()[1].focus();
+    deletes()[1].click();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(deletes()[1]);
+    deletes()[1].click();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(deletes()[0]);
+    deletes()[0].click();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(root.querySelector('input[type="search"]'));
+    root.remove();
+  });
+
   it('filters corrections with neighbouring words', async () => {
     const { root, rows, type } = await setup((l) => {
       l.learn('a', 'A');
