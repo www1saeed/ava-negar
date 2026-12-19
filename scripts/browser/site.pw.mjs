@@ -20,6 +20,10 @@ test('published home pages work without downloading JavaScript', async ({ page }
       await expect(page.locator('main a[href="/app/"]')).toBeVisible();
       await expect(page.locator('script:not([type="application/ld+json"])')).toHaveCount(0);
       await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
+      const stylesheet = page.locator('link[rel="stylesheet"]:not(noscript link)');
+      await expect(stylesheet).toHaveCount(1);
+      await expect(stylesheet).toHaveAttribute('media', 'all');
+      expect(await stylesheet.evaluate((link) => Boolean(link.sheet?.cssRules.length))).toBe(true);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         'href',
         `https://ava.1irani.com${path}`,
