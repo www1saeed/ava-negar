@@ -22,7 +22,7 @@ Lighthouse 12.8.2, one run per preset on `/`, provides a separate navigation-onl
 | Mobile  |          69 | 4.19 s | 4.79 s | 0.0015 | 217 ms |
 | Desktop |          99 | 0.74 s | 0.90 s | 0.0023 |   3 ms |
 
-The mobile Lighthouse run exceeded the 2.5 s LCP threshold, consistent with the direction of the earlier Lighthouse result in [issue #61](https://github.com/www1saeed/ava-negar/issues/61). The scripted run uses a different throttling and sampling method. Field percentiles remain unverified because the public PageSpeed Insights API returned a quota error. Field Core Web Vitals are evaluated at the 75th percentile. [Web Vitals methodology](https://web.dev/articles/vitals)
+The mobile Lighthouse run exceeded the 2.5 s LCP threshold, consistent with the direction of the earlier Lighthouse result in [issue #61](https://github.com/www1saeed/ava-negar/issues/61). The scripted run uses a different throttling and sampling method. Field percentiles remain unverified because the public PageSpeed Insights API returned a quota error. Field Core Web Vitals are evaluated at the [75th percentile](https://web.dev/articles/vitals).
 
 | Initial production asset | Raw bytes | Locally gzipped bytes |
 | ------------------------ | --------: | --------------------: |
