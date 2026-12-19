@@ -402,6 +402,7 @@ per language, the type makes sure no language misses a field).
   Pages. Under _Settings → Pages_ the source must be _GitHub Actions_; the custom domain is
   `ava.1irani.com` (DNS: CNAME to `www1saeed.github.io`), with _Enforce HTTPS_.
 - The app's service worker only covers `/app/`, so it never caches the website pages.
+- The [website cache policy](docs/website-cache-policy.md) records the current HTTP caching decision and live header checks.
 - The website loads nothing from other servers either and has no analytics.
 
 ## Offline guarantee
