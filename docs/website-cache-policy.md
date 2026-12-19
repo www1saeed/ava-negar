@@ -12,7 +12,7 @@ curl -I https://ava.1irani.com/app/ngsw.json
 curl -I https://ava.1irani.com/styles-MYB5ZQAM.css
 ```
 
-Use the stylesheet name from the current homepage when repeating the check. The PageSpeed cache-lifetime insight remains present and estimates savings of 90 KiB on mobile and 84 KiB on desktop. The estimate describes the audit's cache model. The conditional request above measures a separate warm-cache revalidation case. [Mobile cache audit](https://pagespeed.web.dev/analysis/https-ava-1irani-com/9ijw2wrzpoj2b7jtg63m37?form_factor=mobile) · [Desktop cache audit](https://pagespeed.web.dev/analysis/https-ava-1irani-com/9ijw2wrzpoj2b7jtg63m37?form_factor=desktop)
+Use the stylesheet name from the current homepage when repeating the check. The PageSpeed reports linked above still flag cache lifetime and estimate savings of 90 KiB on mobile and 84 KiB on desktop. The estimate describes the audit's cache model. The conditional request above measures a separate warm-cache revalidation case.
 
 ## Hosting constraints
 
