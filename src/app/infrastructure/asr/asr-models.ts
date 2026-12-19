@@ -3,7 +3,7 @@ import type { SpeechModel } from '../../core/domain';
 
 /**
  * Persian NeMo CTC model "Shenava Koochik" (114 M parameters, int8), exported for sherpa-onnx.
- * WER 7.5 % (golden-6669) / 10.6 % (FLEURS-fa). ~132 MB.
+ * Model card: WER 7.5 % (golden-6669) / 10.6 % (FLEURS-fa). ~132 MB.
  *
  * LICENSE: the sherpa-onnx export is tagged cc-by-nc-4.0 (non-commercial) on Hugging Face,
  * the base model Reza2kn/Shenava-Koochik-v1.0 apache-2.0. Clarify before a commercial release.
@@ -30,7 +30,49 @@ export const FA_SHENAVA_KOOCHIK: AsrModelSpec = {
   ],
 };
 
-/** Smaller variant "Shenava Rizeh" (32 M, ~38 MB), WER 12.1 % / 14.5 %. Same license note. */
+/**
+ * Persian NeMo transducer "Shenava 115M" (Reza2kn/shenava-fa-fastconformer-115m, Apache-2.0),
+ * exported to int8 for sherpa-onnx with scripts/export-shenava-transducer.py. ~137 MB.
+ * Greedy search, same speed as Koochik; see docs/shenava-transducer-validation.md.
+ * The URLs are pinned to one commit of the export repository.
+ */
+export const FA_SHENAVA_115M_TRANSDUCER: AsrModelSpec = {
+  id: 'fa-shenava-115m-transducer-int8',
+  type: 'nemo_transducer',
+  language: 'fa',
+  files: [
+    {
+      role: 'encoder',
+      fileName: 'encoder.int8.onnx',
+      url: 'https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8/resolve/558348a5d75cb2660519eded1ca08a8c6633bbe5/encoder.int8.onnx',
+      sha256: '7c78369fc9c6de7ed4580ea5e9c7d7dc444f8693e507bd1f1b563b91afd8bedb',
+      sizeBytes: 131_090_644,
+    },
+    {
+      role: 'decoder',
+      fileName: 'decoder.int8.onnx',
+      url: 'https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8/resolve/558348a5d75cb2660519eded1ca08a8c6633bbe5/decoder.int8.onnx',
+      sha256: '8d2a3d7be21df8b1e56f27a63638e5202e4943bb5eac6577b6a113afec944419',
+      sizeBytes: 3_955_863,
+    },
+    {
+      role: 'joiner',
+      fileName: 'joiner.int8.onnx',
+      url: 'https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8/resolve/558348a5d75cb2660519eded1ca08a8c6633bbe5/joiner.int8.onnx',
+      sha256: '9ee672bb5498d6665c042a6ac7730b12b3932ac5dbf4f9971af58cdebc3b4f16',
+      sizeBytes: 1_408_182,
+    },
+    {
+      role: 'tokens',
+      fileName: 'tokens.txt',
+      url: 'https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8/resolve/558348a5d75cb2660519eded1ca08a8c6633bbe5/tokens.txt',
+      sha256: '9fdf2c0e7a00b1d6ce223a32a6e5e62a60a08767058d26c5f96021cd000ddda8',
+      sizeBytes: 11_862,
+    },
+  ],
+};
+
+/** Smaller variant "Shenava Rizeh" (32 M, ~38 MB), card WER 12.1 % / 14.5 %. Same license note. */
 export const FA_SHENAVA_RIZEH: AsrModelSpec = {
   id: 'fa-shenava-rizeh-v1.0-int8',
   type: 'nemo_ctc',
@@ -93,7 +135,11 @@ export interface CatalogEntry {
 
 const total = (spec: AsrModelSpec) => spec.files.reduce((sum, f) => sum + (f.sizeBytes ?? 0), 0);
 
-/** Models offered in the settings, best Persian accuracy first. The first one is the default. */
+/**
+ * Models offered in the settings. The first one is the default.
+ * werPercent: Persian FLEURS test split, all 324 sentences, greedy search, ZWNJ as a word break
+ * (scripts/benchmark-shenava-transducer.py). The model cards use another normalizer.
+ */
 export const ASR_MODEL_CATALOG: readonly CatalogEntry[] = [
   {
     spec: FA_SHENAVA_KOOCHIK,
@@ -101,9 +147,20 @@ export const ASR_MODEL_CATALOG: readonly CatalogEntry[] = [
       id: FA_SHENAVA_KOOCHIK.id,
       name: 'Shenava Koochik',
       sizeBytes: total(FA_SHENAVA_KOOCHIK),
-      werPercent: 10.6,
+      werPercent: 13.2,
       license: 'cc-by-nc-4.0',
       commercialUse: false,
+    },
+  },
+  {
+    spec: FA_SHENAVA_115M_TRANSDUCER,
+    model: {
+      id: FA_SHENAVA_115M_TRANSDUCER.id,
+      name: 'Shenava 115M',
+      sizeBytes: total(FA_SHENAVA_115M_TRANSDUCER),
+      werPercent: 12.5,
+      license: 'Apache-2.0',
+      commercialUse: true,
     },
   },
   {
@@ -112,7 +169,7 @@ export const ASR_MODEL_CATALOG: readonly CatalogEntry[] = [
       id: FA_SHENAVA_RIZEH.id,
       name: 'Shenava Rizeh',
       sizeBytes: total(FA_SHENAVA_RIZEH),
-      werPercent: 14.5,
+      werPercent: 17.4,
       license: 'cc-by-nc-4.0',
       commercialUse: false,
     },

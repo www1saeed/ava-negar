@@ -5,7 +5,7 @@
 // read from the origin private file system, where OpfsSpeechModelManager stores them.
 //
 // Protocol (every request carries an `id`, every reply repeats it):
-//   → { id, type: 'load', modelId, modelType: 'nemo_ctc' | 'whisper', language,
+//   → { id, type: 'load', modelId, modelType: 'nemo_ctc' | 'nemo_transducer' | 'whisper', language,
 //       files: [{ role, fileName }] }                            ← { id, type: 'loaded' }
 //   → { id, type: 'transcribe', samples: Float32Array (16 kHz mono) }
 //                                                              ← { id, type: 'result', text }
@@ -57,6 +57,13 @@ function recognizerConfig(request, paths) {
   };
   if (request.modelType === 'nemo_ctc') {
     modelConfig.nemoCtc = { model: paths.model };
+  } else if (request.modelType === 'nemo_transducer') {
+    modelConfig.transducer = {
+      encoder: paths.encoder,
+      decoder: paths.decoder,
+      joiner: paths.joiner,
+    };
+    modelConfig.modelType = 'nemo_transducer';
   } else if (request.modelType === 'whisper') {
     modelConfig.whisper = {
       encoder: paths.encoder,

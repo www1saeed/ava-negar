@@ -181,18 +181,23 @@ URL, SHA-256 and size of every file. Tap **"مدل‌ها"** (top right) to choo
 choice is saved), download it, import it offline from a folder, or delete it. The first catalog
 entry is the default.
 
-| Preset                         | Type     | Size    | WER (golden / FLEURS-fa)   | License                  |
-| ------------------------------ | -------- | ------- | -------------------------- | ------------------------ |
-| `FA_SHENAVA_KOOCHIK` (default) | NeMo CTC | ~132 MB | 7.5 % / 10.6 %             | **cc-by-nc-4.0** (below) |
-| `FA_SHENAVA_RIZEH`             | NeMo CTC | ~38 MB  | 12.1 % / 14.5 %            | **cc-by-nc-4.0** (below) |
-| `WHISPER_SMALL_FA`             | Whisper  | ~375 MB | clearly weaker for Persian | MIT                      |
+| Preset                         | Type            | Size    | WER (FLEURS-fa)            | License                  |
+| ------------------------------ | --------------- | ------- | -------------------------- | ------------------------ |
+| `FA_SHENAVA_KOOCHIK` (default) | NeMo CTC        | ~132 MB | 13.2 %                     | **cc-by-nc-4.0** (below) |
+| `FA_SHENAVA_115M_TRANSDUCER`   | NeMo transducer | ~137 MB | 12.5 %                     | Apache-2.0               |
+| `FA_SHENAVA_RIZEH`             | NeMo CTC        | ~38 MB  | 17.4 %                     | **cc-by-nc-4.0** (below) |
+| `WHISPER_SMALL_FA`             | Whisper         | ~375 MB | clearly weaker for Persian | MIT                      |
+
+The WER column is measured on all 324 sentences of the Persian FLEURS test split with greedy search
+and ZWNJ as a word break; see [the transducer validation](docs/shenava-transducer-validation.md).
+The model cards report lower numbers with their own normalizer.
 
 **License note:** the sherpa-onnx exports of the Shenava models (`mah92/…` on Hugging Face) are
 tagged cc-by-nc-4.0 (non-commercial); the base model `Reza2kn/Shenava-Koochik-v1.0` is apache-2.0.
 Clarify this before a commercial release, or switch to Whisper. The settings mark non-commercial
 models.
 
-The app source and Negar are MIT-licensed. Downloaded speech models have their own terms. See the [Shenava Koochik](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26), [Shenava Rizeh](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-rizeh-v1.0-non-streaming-int8-2026-06-26), and [Whisper Small export](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small), based on [OpenAI Whisper under MIT](https://github.com/openai/whisper/blob/main/LICENSE).
+The app source and Negar are MIT-licensed. Downloaded speech models have their own terms. See the [Shenava Koochik](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26), [Shenava Rizeh](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-rizeh-v1.0-non-streaming-int8-2026-06-26), [Shenava 115M transducer](https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8) (Apache-2.0, exported from [Reza2kn/shenava-fa-fastconformer-115m](https://huggingface.co/Reza2kn/shenava-fa-fastconformer-115m)), and [Whisper Small export](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small), based on [OpenAI Whisper under MIT](https://github.com/openai/whisper/blob/main/LICENSE).
 
 ### Installing, importing and deleting
 

@@ -1,5 +1,5 @@
 import type { AsrModelSpec, DownloadProgressEvent, OfflineAsrPlugin } from 'capacitor-offline-asr';
-import { FA_SHENAVA_KOOCHIK, WHISPER_SMALL_FA } from './asr-models';
+import { FA_SHENAVA_115M_TRANSDUCER, FA_SHENAVA_KOOCHIK, WHISPER_SMALL_FA } from './asr-models';
 import { CapacitorSherpaOnnxAdapter } from './capacitor-sherpa-onnx.adapter';
 
 const MODEL: AsrModelSpec = {
@@ -100,17 +100,24 @@ describe('CapacitorSherpaOnnxAdapter', () => {
 });
 
 describe('model presets', () => {
-  it.each([FA_SHENAVA_KOOCHIK, WHISPER_SMALL_FA])('$id is complete and pinned', (spec) => {
-    const roles = spec.files.map((f) => f.role).sort();
-    expect(roles).toEqual(
-      spec.type === 'whisper' ? ['decoder', 'encoder', 'tokens'] : ['model', 'tokens'],
-    );
-    for (const f of spec.files) {
-      expect(f.url).toMatch(/^https:\/\//);
-      expect(f.sha256).toMatch(/^[0-9a-f]{64}$/);
-      expect(f.sizeBytes).toBeGreaterThan(0);
-      expect(f.fileName).toMatch(/^[A-Za-z0-9._-]+$/);
-    }
-    expect(spec.id).toMatch(/^[A-Za-z0-9._-]+$/);
-  });
+  const requiredRoles = {
+    nemo_ctc: ['model', 'tokens'],
+    nemo_transducer: ['decoder', 'encoder', 'joiner', 'tokens'],
+    whisper: ['decoder', 'encoder', 'tokens'],
+  };
+
+  it.each([FA_SHENAVA_KOOCHIK, FA_SHENAVA_115M_TRANSDUCER, WHISPER_SMALL_FA])(
+    '$id is complete and pinned',
+    (spec) => {
+      const roles = spec.files.map((f) => f.role).sort();
+      expect(roles).toEqual(requiredRoles[spec.type]);
+      for (const f of spec.files) {
+        expect(f.url).toMatch(/^https:\/\//);
+        expect(f.sha256).toMatch(/^[0-9a-f]{64}$/);
+        expect(f.sizeBytes).toBeGreaterThan(0);
+        expect(f.fileName).toMatch(/^[A-Za-z0-9._-]+$/);
+      }
+      expect(spec.id).toMatch(/^[A-Za-z0-9._-]+$/);
+    },
+  );
 });

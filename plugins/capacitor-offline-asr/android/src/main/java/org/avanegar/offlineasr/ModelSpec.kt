@@ -10,7 +10,11 @@ data class ModelSpec(
     val language: String,
     val files: List<ModelFile>,
 ) {
-    enum class Type(val js: String) { NEMO_CTC("nemo_ctc"), WHISPER("whisper") }
+    enum class Type(val js: String) {
+        NEMO_CTC("nemo_ctc"),
+        NEMO_TRANSDUCER("nemo_transducer"),
+        WHISPER("whisper"),
+    }
 
     data class ModelFile(
         val role: String,
@@ -43,6 +47,7 @@ data class ModelSpec(
 
         private val REQUIRED_ROLES = mapOf(
             Type.NEMO_CTC to setOf("model", "tokens"),
+            Type.NEMO_TRANSDUCER to setOf("encoder", "decoder", "joiner", "tokens"),
             Type.WHISPER to setOf("encoder", "decoder", "tokens"),
         )
 

@@ -15,9 +15,13 @@ A paired bootstrap over sentences (10,000 rounds) gives 95% intervals for the tr
 
 An earlier 24-sentence pilot reported 28.47% and 30.38% WER. Its normalization deleted ZWNJ, so a reference "می‌خواهم" became one word while both recognizers write "می خواهم" as two. Neither recognizer emits ZWNJ, and the comparison now treats it as a word break. The same 24 sentences then give 15.07% and 16.05% WER, with a 95% difference interval of −1.87 to +3.50 points. That sample was too small to separate the models.
 
-A browser smoke test also used the repository's shipped sherpa-onnx 2.0.4 WebAssembly engine with the exported transducer configuration. One 28-second excerpt from FLEURS sentence 1735 produced Persian text. This exercised the engine directly, ahead of any app worker or Android integration.
+## App integration
 
-The private recording reported in the issue showed the same direction with a larger gap: 26.8% WER for Koochik CTC and 23.7% for the transducer. Hotword evaluation, Android integration, and artifact publication remain open.
+The export is published at [1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8](https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8). Its files match the manifest. `FA_SHENAVA_115M_TRANSDUCER` in `asr-models.ts` pins every file to one commit of that repository with its SHA-256 and size. The web worker and the Android engine load it as a `nemo_transducer` with greedy search.
+
+In the browser, the app downloaded and verified the model through the model settings. Its worker, with one WebAssembly thread, then decoded the 32.4-second recording of FLEURS sentence 1735 in 5.0 seconds after a 1.9-second model load. Android compiles in CI but is not yet measured on a device.
+
+The private recording reported in the issue showed the same direction with a larger gap: 26.8% WER for Koochik CTC and 23.7% for the transducer. Koochik stays the default. Hotwords and a device measurement remain open.
 
 ## Reproduce the export and comparison
 

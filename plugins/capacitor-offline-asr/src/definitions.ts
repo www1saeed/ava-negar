@@ -5,14 +5,15 @@ export interface MicrophonePermissionStatus {
 }
 
 /** sherpa-onnx model families the plugin can load. */
-export type AsrModelType = 'nemo_ctc' | 'whisper';
+export type AsrModelType = 'nemo_ctc' | 'nemo_transducer' | 'whisper';
 
 /**
  * What a file is for:
  * - nemo_ctc: `model` + `tokens`
+ * - nemo_transducer: `encoder` + `decoder` + `joiner` + `tokens`
  * - whisper: `encoder` + `decoder` + `tokens`
  */
-export type AsrModelFileRole = 'model' | 'encoder' | 'decoder' | 'tokens';
+export type AsrModelFileRole = 'model' | 'encoder' | 'decoder' | 'joiner' | 'tokens';
 
 export interface AsrModelFile {
   role: AsrModelFileRole;
