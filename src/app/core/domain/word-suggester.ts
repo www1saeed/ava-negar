@@ -80,6 +80,19 @@ export interface SuggestRequest {
   readonly colloquial?: ColloquialMode;
   /** Default "few". */
   readonly marking?: MarkingLevel;
+  /**
+   * A background check of the whole text: a newer one may replace it before it starts (its
+   * promise then rejects with `SupersededError`).
+   */
+  readonly scan?: boolean;
+}
+
+/** A background check replaced by a newer one before it started. */
+export class SupersededError extends Error {
+  constructor() {
+    super('Replaced by a newer check');
+    this.name = 'SupersededError';
+  }
 }
 
 /** A word in its place: the words right before and after it. */

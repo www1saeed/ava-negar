@@ -281,6 +281,33 @@ describe('SuggestionsStore for any word', () => {
     expect(learned.lookup('هیچوقت', 'من', 'رفتم')).toBe('هیچ وقت');
   });
 
+  it('checks again when the learned corrections change during a check', async () => {
+    const waiting: (() => void)[] = [];
+    const releaseAll = () => waiting.splice(0).forEach((r) => r());
+    const negar = new NegarWordSuggesterAdapter();
+    const store = setup({
+      suggest: async (text, request) => {
+        const words = await negar.suggest(text, request);
+        if (request?.scan) await new Promise<void>((r) => waiting.push(r));
+        return words;
+      },
+      candidates: async () => [],
+    });
+    const learned = TestBed.inject(LearnedCorrections);
+    learned.learn('سد', 'سدّ');
+    store.update('سد', 0);
+    await wait(10);
+    // Deleted in the settings while the check runs: its answer is outdated.
+    learned.clear();
+    for (let i = 0; i < 5; i++) {
+      releaseAll();
+      await wait(10);
+    }
+    expect(store.words().map((w) => [w.text, w.reasons.includes('learned')])).toEqual([
+      ['سد', false],
+    ]);
+  });
+
   it('learns a word typed over one that was not marked', async () => {
     const store = setup();
     const learned = TestBed.inject(LearnedCorrections);

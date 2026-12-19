@@ -1,8 +1,9 @@
-import type {
-  CandidatesRequest,
-  SuggestRequest,
-  WordSuggester,
-  WordSuggestion,
+import {
+  type CandidatesRequest,
+  SupersededError,
+  type SuggestRequest,
+  type WordSuggester,
+  type WordSuggestion,
 } from '../../core/domain';
 import { NegarWordSuggesterAdapter } from './negar-word-suggester.adapter';
 
@@ -32,15 +33,18 @@ export function createWordSuggesterWorker(): SuggesterWorker {
  * WordSuggester that runs Negar in a web worker, so indexing the word list and checking a long
  * transcript do not block the editor. Without workers, or when the worker cannot start, it runs
  * Negar on the main thread as before.
+ *
+ * The worker answers one call after the other. A background check of the whole text (`scan`) waits
+ * here while the worker is busy, and a newer one replaces it: on a slow device, edits do not pile up
+ * outdated checks ahead of a correction or the spellings for an opened word, which go straight on.
  */
 export class WorkerWordSuggesterAdapter implements WordSuggester {
   private worker?: SuggesterWorker;
   private failed = false;
   private nextId = 0;
-  private readonly calls = new Map<
-    number,
-    { resolve: (value: never) => void; reject: (e: Error) => void; call: SuggesterCall }
-  >();
+  private readonly calls = new Map<number, Pending>();
+  /** The latest background check, waiting for the worker to be free. */
+  private queued?: Pending;
 
   constructor(
     private readonly create: () => SuggesterWorker = createWordSuggesterWorker,
@@ -60,18 +64,37 @@ export class WorkerWordSuggesterAdapter implements WordSuggester {
   private call<T>(message: SuggesterCall): Promise<T> {
     const worker = this.ensureWorker();
     if (!worker) return this.runInline(message) as Promise<T>;
-    const id = ++this.nextId;
-    const call = { ...message, id };
+    const call = { ...message, id: ++this.nextId };
     return new Promise<T>((resolve, reject) => {
-      this.calls.set(id, { resolve: resolve as (value: never) => void, reject, call });
-      try {
-        worker.postMessage(call);
-      } catch {
-        // A request that cannot be copied to the worker (it should not happen): run it here.
-        this.calls.delete(id);
-        this.runInline(call).then(resolve as (v: unknown) => void, reject);
+      const pending: Pending = { resolve: resolve as (value: unknown) => void, reject, call };
+      const scan = call.method === 'suggest' && call.request?.scan;
+      if (scan && this.calls.size) {
+        this.queued?.reject(new SupersededError());
+        this.queued = pending;
+      } else {
+        this.post(worker, pending);
       }
     });
+  }
+
+  private post(worker: SuggesterWorker, pending: Pending): void {
+    this.calls.set(pending.call.id, pending);
+    try {
+      worker.postMessage(pending.call);
+    } catch {
+      // A request that cannot be copied to the worker (it should not happen): run it here.
+      this.calls.delete(pending.call.id);
+      this.runInline(pending.call).then(pending.resolve, pending.reject);
+      this.sendQueued();
+    }
+  }
+
+  /** The worker is free: the waiting background check goes. */
+  private sendQueued(): void {
+    const next = this.queued;
+    if (!next || this.calls.size || !this.worker) return;
+    this.queued = undefined;
+    this.post(this.worker, next);
   }
 
   private runInline(message: SuggesterCall): Promise<unknown> {
@@ -94,7 +117,8 @@ export class WorkerWordSuggesterAdapter implements WordSuggester {
       if (!pending) return;
       this.calls.delete(data.id);
       if (data.error !== undefined) pending.reject(new Error(data.error));
-      else pending.resolve(data.result as never);
+      else pending.resolve(data.result);
+      this.sendQueued();
     });
     // The worker failed to load or crashed: the open calls and all later ones run here.
     this.worker.addEventListener('error', () => this.fallBack());
@@ -105,10 +129,15 @@ export class WorkerWordSuggesterAdapter implements WordSuggester {
     this.failed = true;
     this.worker?.terminate();
     this.worker = undefined;
-    const open = [...this.calls.values()];
+    const open = [...this.calls.values(), ...(this.queued ? [this.queued] : [])];
     this.calls.clear();
-    for (const { call, resolve, reject } of open) {
-      this.runInline(call).then(resolve as (v: unknown) => void, reject);
-    }
+    this.queued = undefined;
+    for (const { call, resolve, reject } of open) this.runInline(call).then(resolve, reject);
   }
+}
+
+interface Pending {
+  resolve: (value: unknown) => void;
+  reject: (e: Error) => void;
+  call: SuggesterCall;
 }

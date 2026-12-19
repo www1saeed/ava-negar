@@ -135,6 +135,7 @@ export class TranscriberPage implements OnInit {
       // A new setting changes what is offered and marked.
       this.appSettings.colloquial();
       this.appSettings.marking();
+      this.suggestions.learnedTable();
       untracked(() => (on ? this.suggestions.update(text) : this.suggestions.pause()));
     });
     // The bar of a word searches more spellings for it, only now (it is slower than marking).

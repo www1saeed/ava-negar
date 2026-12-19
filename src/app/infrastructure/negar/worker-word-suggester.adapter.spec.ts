@@ -1,4 +1,4 @@
-import type { WordSuggester } from '../../core/domain';
+import { SupersededError, type WordSuggester } from '../../core/domain';
 import { NegarWordSuggesterAdapter } from './negar-word-suggester.adapter';
 import {
   type SuggesterCall,
@@ -88,5 +88,31 @@ describe('WorkerWordSuggesterAdapter', () => {
     await adapter.candidates('سد');
     expect(calls).toEqual(['سد', 'سد']);
     expect(worker.sent).toHaveLength(1);
+  });
+
+  it('keeps only the latest background check waiting while the worker is busy', async () => {
+    const worker = new FakeWorker();
+    const held: SuggesterCall[] = [];
+    const answer = worker.postMessage.bind(worker);
+    worker.postMessage = (m) => void held.push(m); // answered by hand below
+    const adapter = new WorkerWordSuggesterAdapter(() => worker, inlineSpy().inline);
+    const first = adapter.suggest('سد', { scan: true });
+    const outdated = adapter.suggest('سد ب', { scan: true });
+    const latest = adapter.suggest('سد بزرگ', { scan: true });
+    const opened = adapter.candidates('سد');
+    const correction = adapter.suggest('موزوع');
+    await expect(outdated).rejects.toBeInstanceOf(SupersededError);
+    // The spellings and the correction did not wait behind the checks.
+    expect(held.map((c) => c.text)).toEqual(['سد', 'سد', 'موزوع']);
+    const release = async () => {
+      worker.postMessage = answer;
+      for (const call of held.splice(0)) answer(call);
+      await first;
+      await opened;
+      await correction;
+    };
+    await release();
+    expect((await latest).map((w) => w.text)).toEqual(['سد', 'بزرگ']);
+    expect(worker.sent.map((c) => c.text)).toEqual(['سد', 'سد', 'موزوع', 'سد بزرگ']);
   });
 });

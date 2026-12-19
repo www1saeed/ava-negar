@@ -1,6 +1,11 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { WORD_SUGGESTER } from '../../core/di/tokens';
-import type { SuggestionReason, SuggestRequest, WordSuggestion } from '../../core/domain';
+import {
+  SupersededError,
+  type SuggestionReason,
+  type SuggestRequest,
+  type WordSuggestion,
+} from '../../core/domain';
 import { AppSettings } from '../../core/settings/app-settings';
 import { type Context, LearnedCorrections } from '../learning/learned-corrections';
 import {
@@ -133,6 +138,13 @@ export class SuggestionsStore {
    * Colloquial words in the text that have a written form, counted without the learned
    * corrections (a learned word reports only "learned", but Written language converts it too).
    */
+  /**
+   * The learned corrections the suggestions use (none with learning off): a change, such as one
+   * deleted in the settings, needs a new check.
+   */
+  readonly learnedTable = computed(() =>
+    this.settings.learn() ? this.learned.table() : undefined,
+  );
   readonly colloquialCount = computed(() => this.colloquial().filter(isColloquial).length);
   /** The marked words in doubt (unknown ones included), in text order. */
   readonly uncertainWords = computed(() =>
@@ -231,18 +243,21 @@ export class SuggestionsStore {
     this.timer = setTimeout(async () => {
       this.learnPending();
       try {
-        const request = this.request();
+        const request = { ...this.request(), scan: true };
         const words = await this.suggester.suggest(text, request);
         // Learned corrections hide that a word is colloquial: a second pass without them, only then.
         const colloquial =
           request.colloquial === 'keep'
             ? []
             : request.learned && words.some((w) => w.reasons.includes('learned'))
-              ? await this.suggester.suggest(text, { colloquial: request.colloquial })
+              ? await this.suggester.suggest(text, { colloquial: request.colloquial, scan: true })
               : words;
-        if (version === this.version) this.set(text, words, colloquial);
-      } catch {
-        if (version === this.version) this.set('', [], []);
+        if (version !== this.version) return;
+        // The corrections changed while it ran (one deleted in the settings): check again.
+        if (request.learned !== this.request().learned) return this.update(text, 0);
+        this.set(text, words, colloquial);
+      } catch (e) {
+        if (version === this.version && !(e instanceof SupersededError)) this.set('', [], []);
       }
     }, delay);
   }

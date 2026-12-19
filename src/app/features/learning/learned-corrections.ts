@@ -76,6 +76,8 @@ export class LearnedCorrections {
   /** What each word should read, for the word suggester (it may run in a web worker). */
   readonly table = computed<LearnedTable>(
     () => new Map([...this.entries()].map(([id, e]) => [id, e.value])),
+    // The same corrections again (a word learned once more): no new table, nothing to recheck.
+    { equal: sameTable },
   );
 
   /** Synchronous; reads the signal, so callers re-run on changes. */
@@ -264,4 +266,10 @@ function contexts({ prev, next }: Context): Context[] {
     ...(prev ? [{ prev }] : []),
     ...(next ? [{ next }] : []),
   ];
+}
+
+function sameTable(a: LearnedTable, b: LearnedTable): boolean {
+  if (a.size !== b.size) return false;
+  for (const [id, value] of a) if (b.get(id) !== value) return false;
+  return true;
 }
