@@ -387,6 +387,9 @@ python -m http.server 4300 --bind 127.0.0.1 --directory dist/ava/browser
 
 ## Website (GitHub Pages)
 
+After changing the PNG source icons in `public/icons/`, install Pillow 13.0.0 and run
+`python scripts/generate-site-images.py` from the repository root to regenerate the checked-in website images.
+
 The website at https://ava.1irani.com is a second Angular application in this workspace,
 `projects/site`. It is prerendered into static HTML: Persian at `/`, English at `/en/`, German at
 `/de/`, each with the pages guide, how it works, download and about. It shares the brand colours and
