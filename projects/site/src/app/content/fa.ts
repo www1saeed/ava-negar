@@ -3,7 +3,6 @@ import type { SiteContent } from './types';
 export const FA: SiteContent = {
   lang: 'fa',
   dir: 'rtl',
-  languageName: 'فارسی',
   siteName: 'آوا نگار',
   nav: {
     home: 'خانه',

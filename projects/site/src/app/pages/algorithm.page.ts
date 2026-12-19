@@ -22,7 +22,7 @@ import {
   type Reason,
   type Stage,
 } from '../algorithm/types';
-import { CONTENT, LINKS, langPrefix, type Lang } from '../content';
+import { LINKS, langPrefix, type Lang, type SiteContent } from '../content/types';
 import { articleData, PageMeta } from '../page-meta';
 
 const ALGORITHM: Readonly<Record<Lang, AlgorithmContent>> = { fa, en, de };
@@ -59,7 +59,7 @@ function fill(template: string, values: Record<string, string>): string {
 })
 export class AlgorithmPage {
   readonly lang = input.required<Lang>();
-  protected readonly t = computed(() => CONTENT[this.lang()]);
+  readonly content = input.required<SiteContent>();
   protected readonly a = computed(() => ALGORITHM[this.lang()]);
   protected readonly prefix = computed(() => langPrefix(this.lang()));
   protected readonly links = LINKS;
@@ -150,7 +150,7 @@ export class AlgorithmPage {
   constructor() {
     const meta = inject(PageMeta);
     effect(() => {
-      const t = this.t();
+      const t = this.content();
       const page = t.pages.algorithm;
       meta.set({
         lang: t.lang,

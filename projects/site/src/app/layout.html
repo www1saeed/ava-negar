@@ -1,16 +1,22 @@
-<div class="flex min-h-dvh flex-col" [attr.dir]="t().dir" [attr.lang]="t().lang">
+<div class="flex min-h-dvh flex-col" [attr.dir]="content().dir" [attr.lang]="content().lang">
   <a
     [href]="here() + '#main'"
     (click)="skipToContent($event)"
     class="sr-only focus:not-sr-only focus:absolute focus:m-2 focus:rounded focus:bg-white focus:p-2"
   >
-    {{ t().lang === 'fa' ? 'رفتن به محتوا' : t().lang === 'de' ? 'Zum Inhalt' : 'Skip to content' }}
+    {{
+      content().lang === 'fa'
+        ? 'رفتن به محتوا'
+        : content().lang === 'de'
+          ? 'Zum Inhalt'
+          : 'Skip to content'
+    }}
   </a>
   <header class="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
     <nav class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
       <a [routerLink]="prefix()" class="flex items-center gap-2 text-lg font-bold text-brand-800">
         <img src="/icons/icon-192x192.png" alt="" width="32" height="32" class="rounded-lg" />
-        {{ t().siteName }}
+        {{ content().siteName }}
       </a>
       <ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         @for (page of pages; track page) {
@@ -19,13 +25,13 @@
               [routerLink]="prefix() + page"
               routerLinkActive="font-bold text-brand-700"
               class="text-slate-600 hover:text-brand-700"
-              >{{ t().nav[page] }}</a
+              >{{ content().nav[page] }}</a
             >
           </li>
         }
       </ul>
       <a [href]="links.app" class="btn-primary ms-auto px-4! py-2! text-sm">{{
-        t().nav.openApp
+        content().nav.openApp
       }}</a>
     </nav>
   </header>
@@ -40,27 +46,27 @@
         [href]="links.negar"
         class="group rounded-xl border border-emerald-200 bg-emerald-50 p-4 hover:border-emerald-400"
       >
-        <span class="block font-bold text-emerald-900">{{ t().footer.sister }}</span>
-        <span class="text-emerald-800">{{ t().footer.sisterText }} ↗</span>
+        <span class="block font-bold text-emerald-900">{{ content().footer.sister }}</span>
+        <span class="text-emerald-800">{{ content().footer.sisterText }} ↗</span>
       </a>
       <div class="space-y-1">
         <a [href]="links.repo" class="block text-slate-700 hover:text-brand-700"
-          >{{ t().footer.source }} ↗</a
+          >{{ content().footer.source }} ↗</a
         >
-        <span class="block text-slate-500">{{ t().footer.license }}</span>
+        <span class="block text-slate-500">{{ content().footer.license }}</span>
         <a [routerLink]="prefix() + 'privacy'" class="block text-slate-700 hover:text-brand-700">{{
-          t().footer.privacy
+          content().footer.privacy
         }}</a>
         <span class="block text-slate-500"
           >© 2026
-          @if (t().footer.madeBy) {
-            {{ t().footer.madeBy }}
+          @if (content().footer.madeBy) {
+            {{ content().footer.madeBy }}
           }
           <a
             [href]="links.author"
             rel="author"
             class="text-slate-700 underline decoration-slate-400 underline-offset-4 hover:text-brand-700 hover:decoration-brand-700"
-            >{{ t().footer.author }}</a
+            >{{ content().footer.author }}</a
           ></span
         >
       </div>
@@ -71,7 +77,7 @@
               [href]="language.href"
               [attr.hreflang]="language.code"
               [attr.lang]="language.code"
-              [class.font-bold]="language.code === t().lang"
+              [class.font-bold]="language.code === content().lang"
               class="text-slate-700 hover:text-brand-700"
               >{{ language.name }}</a
             >

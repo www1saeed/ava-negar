@@ -1,6 +1,13 @@
 import { DOCUMENT, inject, Injectable } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { LANGS, LINKS, langPrefix, type Lang, type PageKey, type SiteContent } from './content';
+import {
+  LANGS,
+  LINKS,
+  langPrefix,
+  type Lang,
+  type PageKey,
+  type SiteContent,
+} from './content/types';
 
 export const SITE_ORIGIN = 'https://ava.1irani.com';
 const IMAGE = `${SITE_ORIGIN}/icons/icon-512x512.png`;
