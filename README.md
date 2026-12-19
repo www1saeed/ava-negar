@@ -7,14 +7,17 @@ automatically with [Negar](https://github.com/www1saeed/negar) (Virastar rules: 
 Persian instead of Arabic glyphs, punctuation, digits). No cloud, no CDN: the app works in airplane
 mode.
 
-Status: **v0.1.0 in progress**. In the browser the app runs sherpa-onnx as WebAssembly; on Android
-it uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) with a Persian model
-([#8](https://github.com/www1saeed/ava-negar/issues/8)). The Android build compiles in CI but has not
-been tested on a device yet. Plan: [milestones](https://github.com/www1saeed/ava-negar/milestones).
+Version [0.1.0](https://github.com/www1saeed/ava-negar/releases/tag/v0.1.0) is available on GitHub.
 
 Website and online app: **https://ava.1irani.com** (guides, how it works, downloads; the app is at
 [`/app/`](https://ava.1irani.com/app/)). Sister project: [Negar](https://negar.1irani.com/), the
 Pinglish → Persian converter.
+
+## Getting started
+
+1. Open the [web app](https://ava.1irani.com/app/) in a browser with WebAssembly, Web Workers and origin-private file storage (OPFS), or install the signed APK from the [GitHub release](https://github.com/www1saeed/ava-negar/releases/latest) on Android 8.0 or later. On iPhone and iPad, use Safari on iOS or iPadOS 26 or later and choose **Add to Home Screen**. GitHub Releases is the download source for the APK and the Chrome/Edge and Firefox extension packages.
+2. Open **Models** and download a model once, or import its catalog files from local storage. The default Shenava Koochik files need about 132 MB of storage. Shenava Rizeh uses about 38 MB and Whisper Small about 375 MB. The app and recognition engine need additional space.
+3. Grant microphone permission to record, or select an existing audio file in the app. After setup, transcription works offline. Negar can normalize Persian spelling conventions, spacing and punctuation. Review individual word suggestions in the editor and use the colloquial-language setting to keep spoken forms, offer written equivalents, or replace recognized colloquial words.
 
 ## Tech stack
 
@@ -188,6 +191,8 @@ entry is the default.
 tagged cc-by-nc-4.0 (non-commercial); the base model `Reza2kn/Shenava-Koochik-v1.0` is apache-2.0.
 Clarify this before a commercial release, or switch to Whisper. The settings mark non-commercial
 models.
+
+The app source and Negar are MIT-licensed. Downloaded speech models have their own terms. See the [Shenava Koochik](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26), [Shenava Rizeh](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-rizeh-v1.0-non-streaming-int8-2026-06-26), and [Whisper Small](https://github.com/openai/whisper/blob/main/LICENSE) license sources.
 
 ### Installing, importing and deleting
 
