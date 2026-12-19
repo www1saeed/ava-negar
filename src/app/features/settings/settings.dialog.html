@@ -58,6 +58,33 @@
     </fieldset>
 
     @if (settings.negar() && settings.suggestions()) {
+      <fieldset class="settings-group" aria-describedby="marking-hint">
+        <legend class="settings-legend">{{ t().prefs.marking }}</legend>
+        <p id="marking-hint" class="px-1 text-sm text-slate-500">
+          {{ t().prefs.markingHint }}
+        </p>
+        @for (level of markingLevels; track level.value) {
+          <label class="settings-row">
+            <input
+              type="radio"
+              name="marking"
+              class="settings-check"
+              [value]="level.value"
+              [attr.aria-describedby]="'marking-' + level.value + '-hint'"
+              [checked]="settings.marking() === level.value"
+              (change)="settings.setMarking(level.value)"
+            />
+            <span>
+              <span class="block font-medium">{{ t().prefs[level.label] }}</span>
+              <span
+                [id]="'marking-' + level.value + '-hint'"
+                class="block text-sm text-slate-500"
+                >{{ t().prefs[level.hint] }}</span
+              >
+            </span>
+          </label>
+        }
+      </fieldset>
       <fieldset class="settings-group" aria-describedby="colloquial-hint">
         <legend class="settings-legend">{{ t().prefs.colloquial }}</legend>
         <p id="colloquial-hint" class="px-1 text-sm text-slate-500">

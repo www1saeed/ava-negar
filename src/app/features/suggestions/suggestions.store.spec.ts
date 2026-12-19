@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { WORD_SUGGESTER } from '../../core/di/tokens';
+import { AppSettings } from '../../core/settings/app-settings';
+import { LearnedCorrections } from '../learning/learned-corrections';
 import type { WordSuggester, WordSuggestion } from '../../core/domain';
 import { NegarWordSuggesterAdapter } from '../../infrastructure/negar/negar-word-suggester.adapter';
 import { markPieces } from './marks';
@@ -44,7 +46,7 @@ describe('SuggestionsStore', () => {
     const text = await dictate(store, 'موزوع و موضوع');
     expect(text).toBe('موضوع و موضوع');
     expect(store.at(text, 1)?.corrected).toBe(true);
-    expect(store.at(text, 10)).toBeNull();
+    expect(store.at(text, 10)).toMatchObject({ text: 'موضوع', corrected: false, kind: null });
   });
 
   it('keeps colloquial words as spoken and offers the written form', async () => {
@@ -121,6 +123,7 @@ describe('SuggestionsStore', () => {
           } satisfies WordSuggestion,
         ];
       },
+      candidates: async () => [],
     });
     store.update('سد', 10);
     store.update('سد بزرگ', 10);
@@ -130,7 +133,10 @@ describe('SuggestionsStore', () => {
   });
 
   it('leaves the text alone when the word list cannot load', async () => {
-    const store = setup({ suggest: () => Promise.reject(new Error('offline')) });
+    const store = setup({
+      suggest: () => Promise.reject(new Error('offline')),
+      candidates: () => Promise.reject(new Error('offline')),
+    });
     expect(await store.correct('موزوع')).toEqual({ text: 'موزوع', spans: [] });
     await analyze(store, 'موزوع');
     expect(store.words()).toEqual([]);
@@ -158,6 +164,102 @@ describe('SuggestionsStore', () => {
     store.reset();
     await analyze(store, text);
     expect(store.at(text, 1)?.corrected ?? false).toBe(false);
+  });
+});
+
+describe('SuggestionsStore marking levels', () => {
+  const nonsense = 'او زنبلیک گفت';
+
+  it('marks a word that is not in the dictionary, with or without suggestions', async () => {
+    const store = setup();
+    TestBed.inject(AppSettings).marking.set('unknown');
+    await analyze(store, nonsense);
+    // Nothing to offer: marked as unknown; with suggestions: in doubt.
+    expect(store.at(nonsense, 5)).toMatchObject({ known: false, kind: 'unknown', options: [] });
+    await analyze(store, 'او کیوشنتر گفت');
+    expect(store.at('او کیوشنتر گفت', 5)).toMatchObject({ known: false, kind: 'uncertain' });
+    await analyze(store, nonsense);
+    expect(store.uncertainIn(nonsense).map((w) => w.text)).toEqual(['زنبلیک']);
+    expect(store.nextUncertain(nonsense, 0)?.text).toBe('زنبلیک');
+  });
+
+  it('marks an unknown word without suggestions in its own way', async () => {
+    const store = setup({
+      suggest: async (text) => [
+        {
+          start: 0,
+          end: text.length,
+          text,
+          best: text,
+          candidates: [],
+          confidence: 0.8,
+          reasons: ['unknown'],
+          uncertain: true,
+          known: false,
+        },
+      ],
+      candidates: async () => [],
+    });
+    await analyze(store, 'زرتوپ');
+    expect(store.at('زرتوپ', 1)).toMatchObject({ kind: 'unknown', options: [] });
+    expect(store.uncertainCount()).toBe(1);
+  });
+
+  it('marks only words in doubt at the level "few"', async () => {
+    const store = setup();
+    TestBed.inject(AppSettings).marking.set('few');
+    for (const text of [nonsense, 'او کیوشنتر گفت']) {
+      await analyze(store, text);
+      expect(store.at(text, 5)?.kind, text).toBeNull();
+    }
+    expect(store.uncertainCount()).toBe(0);
+  });
+});
+
+describe('SuggestionsStore for any word', () => {
+  it('opens a word that looks right and searches its spellings on demand', async () => {
+    const asked: string[] = [];
+    const negar = new NegarWordSuggesterAdapter();
+    const store = setup({
+      suggest: (text, request) => negar.suggest(text, request),
+      candidates: (word, request) => {
+        asked.push(word);
+        return negar.candidates(word, request);
+      },
+    });
+    const text = 'این سد بزرگ است';
+    await analyze(store, text);
+    expect(asked).toEqual([]);
+    const word = store.at(text, 13)!;
+    expect(word).toMatchObject({ text: 'است', kind: null });
+    await store.expand(text, word);
+    await store.expand(text, word);
+    expect(asked).toEqual(['است']);
+    expect(store.isSearching(text, word)).toBe(false);
+    expect(store.at(text, 5)!.options).toContain('صد');
+  });
+
+  it('keeps the word as it is when the search fails', async () => {
+    const store = setup({
+      suggest: async () => [],
+      candidates: () => Promise.reject(new Error('offline')),
+    });
+    await store.expand('کتاب', { start: 0, end: 4, text: 'کتاب' });
+    expect(store.isSearching('کتاب', { start: 0, end: 4, text: 'کتاب' })).toBe(false);
+  });
+
+  it('learns a word typed over one that was not marked', async () => {
+    const store = setup();
+    const learned = TestBed.inject(LearnedCorrections);
+    const text = 'من به خانه رفتم';
+    await analyze(store, text);
+    const word = store.at(text, 7)!;
+    expect(word.kind).toBeNull();
+    store.choose(text, word);
+    const next = 'من به خامه رفتم';
+    store.edited(text, next, true);
+    await analyze(store, next);
+    expect(learned.lookup('خانه', 'به', 'رفتم')).toBe('خامه');
   });
 });
 

@@ -87,6 +87,7 @@ describe('settings dialog', () => {
     const legends = Array.from(dialog.querySelectorAll('legend')).map((l) => l.textContent?.trim());
     expect(legends).toEqual([
       'Text',
+      'Marked words',
       'Colloquial words',
       'Learned corrections',
       'Input',

@@ -88,7 +88,10 @@ export class TranscriberPage implements OnInit {
   protected readonly markPieces = computed(() =>
     markPieces(this.store.text(), this.suggestions.words()),
   );
-  /** The word at the cursor, when it has variants: its bar shows while the editor has the focus. */
+  /**
+   * The word at the cursor, any word (one that looks right can be corrected too): its bar shows
+   * while the editor or the bar has the focus.
+   */
   protected readonly activeWord = computed(() => {
     const caret = this.caret();
     return caret !== null && this.editorFocused()
@@ -100,7 +103,7 @@ export class TranscriberPage implements OnInit {
   /** Where the word at the cursor stands among the words in doubt (1-based), or null. */
   protected readonly uncertainPosition = computed(() => {
     const word = this.activeWord();
-    if (!word || word.kind !== 'uncertain') return null;
+    if (!word || (word.kind !== 'uncertain' && word.kind !== 'unknown')) return null;
     const i = this.reviewWords().findIndex((w) => w.start === word.start);
     return i < 0 ? null : i + 1;
   });
@@ -129,8 +132,15 @@ export class TranscriberPage implements OnInit {
     effect(() => {
       const text = this.store.text();
       const on = this.store.suggestionsEnabled();
-      this.appSettings.colloquial(); // A new setting changes what is offered.
+      // A new setting changes what is offered and marked.
+      this.appSettings.colloquial();
+      this.appSettings.marking();
       untracked(() => (on ? this.suggestions.update(text) : this.suggestions.pause()));
+    });
+    // The bar of a word searches more spellings for it, only now (it is slower than marking).
+    effect(() => {
+      const word = this.activeWord();
+      if (word) untracked(() => void this.suggestions.expand(this.store.text(), word));
     });
     // Re-check the active model after every change in the settings, even when it finishes
     // after the panel was closed.
@@ -206,6 +216,9 @@ export class TranscriberPage implements OnInit {
   /** Puts the chosen variant in place of the word, as typing would (Ctrl+Z undoes it). */
   protected pick(editor: HTMLTextAreaElement, word: EditorWord, value: string): void {
     if (editor.value.slice(word.start, word.end) !== word.text) return;
+    // Learned like a retyped word, also when the word was not marked.
+    this.suggestions.choose(editor.value, word);
+    editor.focus();
     editor.setSelectionRange(word.start, word.end);
     // The input event marks the new word as the user's: it is not marked again.
     typeInto(editor, value);
@@ -255,7 +268,7 @@ export class TranscriberPage implements OnInit {
       }
       return;
     }
-    if (event.key === 'Escape' && word && !event.shiftKey) {
+    if (event.key === 'Escape' && word?.kind && !event.shiftKey) {
       event.preventDefault();
       this.keep(word);
       this.goToUncertain(editor);
