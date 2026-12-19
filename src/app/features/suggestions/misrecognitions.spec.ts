@@ -10,14 +10,18 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const suggester = new NegarWordSuggesterAdapter();
 beforeAll(() => suggester.suggest('سلام'));
 
-/** Marks and offers for every case of the fixture at one marking level. */
-async function run(level: MarkingLevel) {
+function setup(level: MarkingLevel): SuggestionsStore {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [SuggestionsStore, { provide: WORD_SUGGESTER, useValue: suggester }],
   });
   TestBed.inject(AppSettings).marking.set(level);
-  const store = TestBed.inject(SuggestionsStore);
+  return TestBed.inject(SuggestionsStore);
+}
+
+/** Marks and offers for every sentence of the fixture at one marking level. */
+async function run(level: MarkingLevel) {
+  const store = setup(level);
   const missed: string[] = [];
   const falseMarks: string[] = [];
   const notOffered: string[] = [];
@@ -46,6 +50,16 @@ async function run(level: MarkingLevel) {
 }
 
 describe('recognizer errors (fixture)', () => {
+  it('marks reported dictionary-unknown words from a recorded dictation', async () => {
+    const store = setup('unknown');
+    const words = fixture.reportedUnknown.words;
+    store.update(words.join('\n'), 0);
+
+    await vi.waitFor(() => {
+      expect(store.uncertainWords().map((word) => word.text)).toEqual(words);
+    });
+  });
+
   it('marks every error with "unknown words" and offers the word meant', async () => {
     const r = await run('unknown');
     expect(r.errors).toBe(11);

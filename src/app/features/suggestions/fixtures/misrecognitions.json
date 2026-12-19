@@ -1,5 +1,9 @@
 {
-  "about": "Recognizer errors of the kind a poor recording with unclear speech produces: dropped vowels, letters that sound alike, a wrong stem consonant, made-up words. Written for this test, no real recording. Each error lists the word as recognized and the word meant (null when there is no real word).",
+  "about": "The sentence cases are synthetic. Each error lists the recognized word and the intended word (null when there is no real word). The reported sample contains isolated unknown tokens from a recorded dictation.",
+  "reportedUnknown": {
+    "source": "https://github.com/www1saeed/negar/issues/70",
+    "words": ["نکتابم", "سنگشی", "بلمادی", "پوسکی", "دربشم", "زرتوپ", "کشتریم"]
+  },
   "cases": [
     { "text": "امروز صبح به بیمرستن رفتم", "errors": [["بیمرستن", "بیمارستان"]] },
     { "text": "او زنبلیک گفت که فردا میاد", "errors": [["زنبلیک", null]] },
