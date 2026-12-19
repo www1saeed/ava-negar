@@ -1,0 +1,26 @@
+# Ava Negar (آوا نگار)
+
+> Ava Negar is a free, open-source Persian (Farsi) speech-to-text app at https://ava.1irani.com/. It transcribes microphone recordings and audio files on the device. The web app can transcribe offline once its files and a speech model are available locally.
+
+The official source repository is https://github.com/www1saeed/ava-negar. Ava Negar uses sherpa-onnx for speech recognition and Negar for Persian text normalization.
+
+## Official site
+
+- [فارسی](https://ava.1irani.com/)
+- [English](https://ava.1irani.com/en/)
+- [Deutsch](https://ava.1irani.com/de/)
+- [Open the web app](https://ava.1irani.com/app/)
+
+## Getting started
+
+- [راهنمای شروع](https://ava.1irani.com/guide/)
+- [English guide](https://ava.1irani.com/en/guide/)
+- [Deutsche Anleitung](https://ava.1irani.com/de/guide/)
+- [Platform downloads and installation](https://ava.1irani.com/en/download/)
+- [How recognition works](https://ava.1irani.com/en/how/)
+
+## Privacy
+
+- [حریم خصوصی](https://ava.1irani.com/privacy/)
+- [English privacy policy](https://ava.1irani.com/en/privacy/)
+- [Deutsche Datenschutzerklärung](https://ava.1irani.com/de/privacy/)
