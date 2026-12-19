@@ -66,12 +66,14 @@ class ModelDownloader(private val modelsRoot: File) {
                 throw IOException("${f.fileName}: expected ${f.sizeBytes} bytes, got ${part.length()}")
             }
             if (f.sha256 != null) {
-                val actual = sha256(part)
+                val actual = sha256(part, this::checkCancelled)
                 if (actual != f.sha256) {
                     part.delete()
                     throw IOException("${f.fileName}: checksum mismatch")
                 }
             }
+            // The last check before the file counts: a cancel during the hash must not install it.
+            checkCancelled()
             if (!part.renameTo(target)) throw IOException("Could not move ${part.name} into place")
             doneBefore += target.length()
         }
@@ -135,11 +137,13 @@ class ModelDownloader(private val modelsRoot: File) {
     }
 
     companion object {
-        fun sha256(file: File): String {
+        /** SHA-256 of [file]; [check] runs before every block and may throw to stop. */
+        fun sha256(file: File, check: () -> Unit = {}): String {
             val md = MessageDigest.getInstance("SHA-256")
             file.inputStream().use { input ->
                 val buf = ByteArray(1 shl 16)
                 while (true) {
+                    check()
                     val n = input.read(buf)
                     if (n < 0) break
                     md.update(buf, 0, n)

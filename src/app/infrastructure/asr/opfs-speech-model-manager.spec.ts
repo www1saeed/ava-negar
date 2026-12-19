@@ -125,15 +125,25 @@ function fakeFile(name: string, bytes: Uint8Array): File {
   return { name, size: bytes.length, stream: () => streamOf(bytes) } as unknown as File;
 }
 
-/** A Web Locks stand-in that several managers (tabs) share. */
+/** A Web Locks stand-in that several managers (tabs) share; a signal ends the wait, as there. */
 function sharedLock() {
   const tails = new Map<string, Promise<unknown>>();
-  return <T>(name: string, task: () => Promise<T>): Promise<T> => {
-    const run = (tails.get(name) ?? Promise.resolve()).then(task, task);
-    tails.set(
-      name,
-      run.catch(() => undefined),
+  return <T>(name: string, task: () => Promise<T>, signal?: AbortSignal): Promise<T> => {
+    const turn = tails.get(name) ?? Promise.resolve();
+    const aborted = new Promise<never>((_, reject) =>
+      signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), {
+        once: true,
+      }),
     );
+    const run = Promise.race([
+      turn.then(
+        () => undefined,
+        () => undefined,
+      ),
+      aborted,
+    ]).then(task);
+    // An aborted wait gives up its turn, but the holder before it still holds the lock.
+    tails.set(name, Promise.allSettled([turn, run]));
     return run;
   };
 }
@@ -224,6 +234,37 @@ describe('OpfsSpeechModelManager', () => {
     // Nothing is stuck: a new download works.
     await manager.download(ID);
     expect((await manager.state(ID)).installed).toBe(true);
+  });
+
+  it('cancels while another tab holds the lock, whatever that tab then does', async () => {
+    const root = new FakeDir();
+    const lock = sharedLock();
+    const other = setup({ lock }, root);
+    const mine = setup({ lock }, root);
+    let release: () => void = () => undefined;
+    const held = lock(`ava-negar:model:${ID}`, () => new Promise<void>((r) => (release = r)));
+    const abort = new AbortController();
+    const done = mine.manager.download(ID, undefined, abort.signal);
+    abort.abort();
+    await expect(done).rejects.toBeInstanceOf(DownloadCancelledError);
+    expect(mine.fetchFn).not.toHaveBeenCalled();
+    release();
+    await held;
+    await other.manager.download(ID);
+    expect((await mine.manager.state(ID)).installed).toBe(true);
+  });
+
+  it('does not install a model cancelled after its last byte', async () => {
+    const { manager, modelFolder } = setup();
+    const abort = new AbortController();
+    const progress = (percent: number) => {
+      if (percent >= 100) abort.abort();
+    };
+    await expect(manager.download(ID, progress, abort.signal)).rejects.toBeInstanceOf(
+      DownloadCancelledError,
+    );
+    expect(modelFolder()).toBeUndefined();
+    expect((await manager.state(ID)).installed).toBe(false);
   });
 
   it('does not start a download that was cancelled before', async () => {

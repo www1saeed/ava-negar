@@ -110,7 +110,12 @@ class OfflineAsrPlugin : Plugin() {
     fun downloadModel(call: PluginCall) {
         val spec = spec(call) ?: return
         val downloader = ModelDownloader(modelsRoot)
-        downloads[spec.id] = downloader
+        // One download per model: a second one would queue behind it, and a cancel could not tell
+        // them apart.
+        if (downloads.putIfAbsent(spec.id, downloader) != null) {
+            call.reject("A download of ${spec.id} is already running", "DOWNLOAD_RUNNING")
+            return
+        }
         io.execute {
             try {
                 downloader.download(spec, progressNotifier(spec))

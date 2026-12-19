@@ -29,8 +29,11 @@ export interface OpfsSpeechModelOptions {
   readonly persist?: () => Promise<unknown>;
   /** Catalog lookup; replaced in tests with small files. */
   readonly entry?: (id: string) => CatalogEntry;
-  /** Runs `task` while holding the named lock in every tab of this origin (Web Locks API). */
-  readonly lock?: <T>(name: string, task: () => Promise<T>) => Promise<T>;
+  /**
+   * Runs `task` while holding the named lock in every tab of this origin (Web Locks API). Aborting
+   * `signal` while the lock is still awaited rejects with an `AbortError`, as Web Locks does.
+   */
+  readonly lock?: <T>(name: string, task: () => Promise<T>, signal?: AbortSignal) => Promise<T>;
 }
 
 /**
@@ -48,7 +51,11 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
   private readonly freeBytes: () => Promise<number | null>;
   private readonly persist: () => Promise<unknown>;
   private readonly entry: (id: string) => CatalogEntry;
-  private readonly lock: <T>(name: string, task: () => Promise<T>) => Promise<T>;
+  private readonly lock: <T>(
+    name: string,
+    task: () => Promise<T>,
+    signal?: AbortSignal,
+  ) => Promise<T>;
 
   constructor(options: OpfsSpeechModelOptions) {
     super(options.prefs);
@@ -90,21 +97,26 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     signal?: AbortSignal,
   ): Promise<void> {
     if (signal?.aborted) throw new DownloadCancelledError();
-    await this.withModelLock(id, async () => {
-      // Another tab may have installed it while this one waited for the lock.
-      if ((await this.state(id)).installed) {
-        onProgress?.(100);
-        return;
-      }
-      if (signal?.aborted) throw new DownloadCancelledError();
-      await this.install(id, onProgress, signal, async (file) => {
-        const response = await this.fetchFn(file.url, { signal });
-        if (!response.ok || !response.body) {
-          throw new Error(`DOWNLOAD_FAILED: ${file.fileName} (HTTP ${response.status})`);
+    await this.withModelLock(
+      id,
+      async () => {
+        // Cancelled while another tab held the lock: stop here, whatever that tab did.
+        if (signal?.aborted) throw new DownloadCancelledError();
+        // Another tab may have installed it while this one waited for the lock.
+        if ((await this.state(id)).installed) {
+          onProgress?.(100);
+          return;
         }
-        return response.body;
-      });
-    });
+        await this.install(id, onProgress, signal, async (file) => {
+          const response = await this.fetchFn(file.url, { signal });
+          if (!response.ok || !response.body) {
+            throw new Error(`DOWNLOAD_FAILED: ${file.fileName} (HTTP ${response.status})`);
+          }
+          return response.body;
+        });
+      },
+      signal,
+    );
   }
 
   async importFromFolder(id: string, onProgress?: ModelProgressCallback): Promise<boolean> {
@@ -133,8 +145,17 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
   }
 
   /** Serialises installing and deleting one model across all tabs that share this OPFS. */
-  private withModelLock<T>(id: string, task: () => Promise<T>): Promise<T> {
-    return this.lock(`ava-negar:model:${id}`, task);
+  /** With `signal`, a cancel also ends the wait for another tab's lock. */
+  private async withModelLock<T>(
+    id: string,
+    task: () => Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    try {
+      return await this.lock(`ava-negar:model:${id}`, task, signal);
+    } catch (e) {
+      throw signal?.aborted && isDownloadCancelled(e) ? new DownloadCancelledError() : e;
+    }
   }
 
   private async install(
@@ -201,6 +222,8 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
           throw new Error(`CHECKSUM_MISMATCH: ${file.fileName}`);
         }
       }
+      // The last check: a cancel during the final write or hash must not end in an installed model.
+      if (signal?.aborted) throw new DownloadCancelledError();
       await writeText(dir, COMPLETE_MARKER, new Date().toISOString());
     } catch (e) {
       await removeIfPresent(models, id).catch(() => undefined);
@@ -273,9 +296,9 @@ async function removeIfPresent(dir: FileSystemDirectoryHandle, name: string): Pr
 }
 
 /** Web Locks where available; without them (very old browsers) the task simply runs. */
-function webLock<T>(name: string, task: () => Promise<T>): Promise<T> {
+function webLock<T>(name: string, task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
-  return locks ? (locks.request(name, task) as Promise<T>) : task();
+  return locks ? (locks.request(name, { signal }, task) as Promise<T>) : task();
 }
 
 function isQuotaExceeded(e: unknown): boolean {
