@@ -33,7 +33,8 @@ cpSync(app, `${out}/app`, { recursive: true });
 // Home pages use native links and FAQ disclosures. Angular remains available on the interactive
 // routes, but the prerendered home pages do not need to start it.
 function makeHomeStatic(path) {
-  const document = parse(readFileSync(path, 'utf8'));
+  const document = parse(readFileSync(path, 'utf8'), { scriptingEnabled: false });
+  const enabledStylesheets = new Map();
   function prune(node) {
     if (!node.childNodes) return;
     node.childNodes = node.childNodes.filter((child) => {
@@ -48,6 +49,21 @@ function makeHomeStatic(path) {
         }
         media.value = cssMedia.value;
         child.attrs = child.attrs.filter((item) => item !== cssMedia);
+        enabledStylesheets.set(attr('href')?.value, media.value);
+      }
+      if (child.tagName === 'noscript') {
+        const [fallback, ...rest] = child.childNodes.filter(
+          (item) => item.nodeName !== '#text' || item.value.trim(),
+        );
+        if (rest.length === 0 && fallback?.tagName === 'link') {
+          const attrs = Object.fromEntries(fallback.attrs.map(({ name, value }) => [name, value]));
+          if (
+            attrs.rel === 'stylesheet' &&
+            enabledStylesheets.get(attrs.href) === (attrs.media ?? 'all')
+          ) {
+            return false;
+          }
+        }
       }
       prune(child);
       return true;
