@@ -4,7 +4,7 @@ Keep GitHub Pages and accept its ten-minute HTTP cache lifetime for [issue #63](
 
 ## Production verification
 
-On December 19, 2026, after Pages deployed `e08a1d5`, `curl -I` returned `Cache-Control: max-age=600` and an ETag for every sampled URL. The sample covered the homepage, sitemap, `/app/`, `/app/index.html`, `/app/ngsw.json`, content-hashed website CSS, JavaScript and Vazirmatn font, content-hashed PWA JavaScript, and a WebP image. A conditional GET with the stylesheet's current ETag returned `304 Not Modified` with a zero-byte body. Revalidation still costs a network round trip. [Pages deployment](https://github.com/www1saeed/ava-negar/actions/runs/50544787278)
+On December 19, 2026, after Pages deployed `e08a1d5`, `curl -I` returned `Cache-Control: max-age=600` and an ETag for every sampled URL. The sample covered the homepage, sitemap, `/app/`, `/app/index.html`, `/app/ngsw.json`, content-hashed website CSS, JavaScript and Vazirmatn font, content-hashed PWA JavaScript, and a WebP image. A conditional GET with the stylesheet's current ETag returned `304 Not Modified` with a zero-byte body. Revalidation still costs a network round trip. The stylesheet and hero image had different ETag suffixes but shared the `6b26fded` prefix and the same `Last-Modified` timestamp. Redeploying can change these validators even for an unchanged content-hashed file, so a returning browser may have to fetch its bytes again. [Pages deployment](https://github.com/www1saeed/ava-negar/actions/runs/50544787278)
 
 ```sh
 curl -I https://ava.1irani.com/
