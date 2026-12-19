@@ -3,13 +3,13 @@ import { MockSpeechModelManager } from './mock-speech-model-manager';
 import { type WasmAudio, WasmSherpaOnnxAdapter } from './wasm-sherpa-onnx.adapter';
 import type { SherpaWorkerClient } from './wasm/sherpa-worker-client';
 
-const KOOCHIK = ASR_MODEL_CATALOG[0];
+const DEFAULT = ASR_MODEL_CATALOG[0];
 const SECOND = 16_000;
 
 function setup(options: { installed?: boolean; samples?: number } = {}) {
   const models = new MockSpeechModelManager({
     delayMs: 0,
-    installed: options.installed === false ? [] : [KOOCHIK.model.id],
+    installed: options.installed === false ? [] : [DEFAULT.model.id],
   });
   let count = 0;
   const worker = {
@@ -35,8 +35,8 @@ describe('WasmSherpaOnnxAdapter', () => {
     expect(worker.load).not.toHaveBeenCalled();
 
     await engine.downloadModel();
-    expect((await models.state(KOOCHIK.model.id)).installed).toBe(true);
-    expect(worker.load).toHaveBeenCalledWith(KOOCHIK.spec);
+    expect((await models.state(DEFAULT.model.id)).installed).toBe(true);
+    expect(worker.load).toHaveBeenCalledWith(DEFAULT.spec);
   });
 
   it('records, decodes and transcribes on stop', async () => {
@@ -48,7 +48,7 @@ describe('WasmSherpaOnnxAdapter', () => {
     expect(result).toEqual({ rawText: 'بخش 1', durationMs: 4200 });
     expect(capture.stop).toHaveBeenCalled();
     expect(audio.decode).toHaveBeenCalled();
-    expect(worker.load).toHaveBeenCalledWith(KOOCHIK.spec);
+    expect(worker.load).toHaveBeenCalledWith(DEFAULT.spec);
     await expect(engine.stopAndTranscribe()).rejects.toThrow('No recording is running');
   });
 
@@ -67,11 +67,11 @@ describe('WasmSherpaOnnxAdapter', () => {
   });
 
   it('uses the model chosen in the settings', async () => {
-    const rizeh = ASR_MODEL_CATALOG[1];
+    const other = ASR_MODEL_CATALOG[1];
     const { engine, models, worker } = setup();
-    await models.download(rizeh.model.id);
-    await models.setActiveModel(rizeh.model.id);
+    await models.download(other.model.id);
+    await models.setActiveModel(other.model.id);
     await engine.transcribeAudioFile('blob:x');
-    expect(worker.load).toHaveBeenLastCalledWith(rizeh.spec);
+    expect(worker.load).toHaveBeenLastCalledWith(other.spec);
   });
 });

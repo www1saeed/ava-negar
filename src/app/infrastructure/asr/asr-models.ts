@@ -33,7 +33,7 @@ export const FA_SHENAVA_KOOCHIK: AsrModelSpec = {
 /**
  * Persian NeMo transducer "Shenava 115M" (Reza2kn/shenava-fa-fastconformer-115m, Apache-2.0),
  * exported to int8 for sherpa-onnx with scripts/export-shenava-transducer.py. ~137 MB.
- * Greedy search, same speed as Koochik; see docs/shenava-transducer-validation.md.
+ * The default: greedy search, same speed as Koochik; see docs/shenava-transducer-validation.md.
  * The URLs are pinned to one commit of the export repository.
  */
 export const FA_SHENAVA_115M_TRANSDUCER: AsrModelSpec = {
@@ -142,17 +142,6 @@ const total = (spec: AsrModelSpec) => spec.files.reduce((sum, f) => sum + (f.siz
  */
 export const ASR_MODEL_CATALOG: readonly CatalogEntry[] = [
   {
-    spec: FA_SHENAVA_KOOCHIK,
-    model: {
-      id: FA_SHENAVA_KOOCHIK.id,
-      name: 'Shenava Koochik',
-      sizeBytes: total(FA_SHENAVA_KOOCHIK),
-      werPercent: 13.2,
-      license: 'cc-by-nc-4.0',
-      commercialUse: false,
-    },
-  },
-  {
     spec: FA_SHENAVA_115M_TRANSDUCER,
     model: {
       id: FA_SHENAVA_115M_TRANSDUCER.id,
@@ -161,6 +150,17 @@ export const ASR_MODEL_CATALOG: readonly CatalogEntry[] = [
       werPercent: 12.5,
       license: 'Apache-2.0',
       commercialUse: true,
+    },
+  },
+  {
+    spec: FA_SHENAVA_KOOCHIK,
+    model: {
+      id: FA_SHENAVA_KOOCHIK.id,
+      name: 'Shenava Koochik',
+      sizeBytes: total(FA_SHENAVA_KOOCHIK),
+      werPercent: 13.2,
+      license: 'cc-by-nc-4.0',
+      commercialUse: false,
     },
   },
   {

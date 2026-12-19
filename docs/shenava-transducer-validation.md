@@ -21,7 +21,7 @@ The export is published at [1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8](
 
 In the browser, the app downloaded and verified the model through the model settings. Its worker, with one WebAssembly thread, then decoded the 32.4-second recording of FLEURS sentence 1735 in 5.0 seconds after a 1.9-second model load. Android compiles in CI but is not yet measured on a device.
 
-The private recording reported in the issue showed the same direction with a larger gap: 26.8% WER for Koochik CTC and 23.7% for the transducer. Koochik stays the default. Hotwords and a device measurement remain open.
+The private recording reported in the issue showed the same direction with a larger gap: 26.8% WER for Koochik CTC and 23.7% for the transducer. The transducer is the default model. Hotwords and a device measurement remain open.
 
 ## Reproduce the export and comparison
 

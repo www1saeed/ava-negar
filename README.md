@@ -16,7 +16,7 @@ Pinglish → Persian converter.
 ## Getting started
 
 1. Open the [web app](https://ava.1irani.com/app/) in a browser with WebAssembly, Web Workers and origin-private file storage (OPFS), or install the signed APK from the [GitHub release](https://github.com/www1saeed/ava-negar/releases/latest) on Android 8.0 or later. On iPhone and iPad, use Safari on iOS or iPadOS 26 or later and tap **Share**, then **Add to Home Screen**. The release also includes extension ZIPs. Extract the appropriate ZIP and follow the [browser add-on instructions](#browser-add-on). Chrome and Edge use Developer mode and **Load unpacked**. Firefox uses **Load Temporary Add-on**, and removes the add-on on restart.
-2. Open **Models** and download a model once, or import its catalog files from local storage. The default Shenava Koochik files need about 132 MB of storage. Shenava Rizeh uses about 38 MB and Whisper Small about 375 MB. The app and recognition engine need additional space.
+2. Open **Models** and download a model once, or import its catalog files from local storage. The default Shenava 115M files need about 137 MB of storage. Shenava Koochik uses about 132 MB, Shenava Rizeh about 38 MB and Whisper Small about 375 MB. The app and recognition engine need additional space.
 3. Grant microphone permission to record, or select an existing audio file in the app. After setup, transcription works offline. Negar can normalize Persian spelling conventions, spacing and punctuation. Review individual word suggestions in the editor and use the colloquial-language setting to keep spoken forms, offer written equivalents, or replace recognized colloquial words.
 
 ## Tech stack
@@ -181,16 +181,17 @@ URL, SHA-256 and size of every file. Tap **"مدل‌ها"** (top right) to choo
 choice is saved), download it, import it offline from a folder, or delete it. The first catalog
 entry is the default.
 
-| Preset                         | Type            | Size    | WER (FLEURS-fa)            | License                  |
-| ------------------------------ | --------------- | ------- | -------------------------- | ------------------------ |
-| `FA_SHENAVA_KOOCHIK` (default) | NeMo CTC        | ~132 MB | 13.2 %                     | **cc-by-nc-4.0** (below) |
-| `FA_SHENAVA_115M_TRANSDUCER`   | NeMo transducer | ~137 MB | 12.5 %                     | Apache-2.0               |
-| `FA_SHENAVA_RIZEH`             | NeMo CTC        | ~38 MB  | 17.4 %                     | **cc-by-nc-4.0** (below) |
-| `WHISPER_SMALL_FA`             | Whisper         | ~375 MB | clearly weaker for Persian | MIT                      |
+| Preset                                 | Type            | Size    | WER (FLEURS-fa)            | License                  |
+| -------------------------------------- | --------------- | ------- | -------------------------- | ------------------------ |
+| `FA_SHENAVA_115M_TRANSDUCER` (default) | NeMo transducer | ~137 MB | 12.5 %                     | Apache-2.0               |
+| `FA_SHENAVA_KOOCHIK`                   | NeMo CTC        | ~132 MB | 13.2 %                     | **cc-by-nc-4.0** (below) |
+| `FA_SHENAVA_RIZEH`                     | NeMo CTC        | ~38 MB  | 17.4 %                     | **cc-by-nc-4.0** (below) |
+| `WHISPER_SMALL_FA`                     | Whisper         | ~375 MB | clearly weaker for Persian | MIT                      |
 
 The WER column is measured on all 324 sentences of the Persian FLEURS test split with greedy search
 and ZWNJ as a word break; see [the transducer validation](docs/shenava-transducer-validation.md).
-The model cards report lower numbers with their own normalizer.
+The model cards report lower numbers with their own normalizer. Without a saved choice, the app keeps
+a model that is already installed, so an update does not ask for a new download.
 
 **License note:** the sherpa-onnx exports of the Shenava models (`mah92/…` on Hugging Face) are
 tagged cc-by-nc-4.0 (non-commercial); the base model `Reza2kn/Shenava-Koochik-v1.0` is apache-2.0.

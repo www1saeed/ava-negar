@@ -20,7 +20,22 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   async restore(): Promise<void> {
     const saved = await this.prefs.get(ACTIVE_MODEL_KEY);
     // An id from an older app version that is no longer offered falls back to the default.
-    if (saved && this.models.some((m) => m.id === saved)) this.activeId = saved;
+    if (saved && this.models.some((m) => m.id === saved)) {
+      this.activeId = saved;
+      return;
+    }
+    // Without a saved choice, keep a model that is already on the device (e.g. the previous
+    // default) instead of asking for a new download after an update.
+    try {
+      for (const model of this.models) {
+        if ((await this.state(model.id)).installed) {
+          this.activeId = model.id;
+          return;
+        }
+      }
+    } catch {
+      // Storage not readable: stay with the default; the first screen reports the problem.
+    }
   }
 
   activeModelId(): string {
