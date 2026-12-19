@@ -31,7 +31,7 @@ The mobile Lighthouse run exceeded the 2.5 s LCP threshold, consistent with the 
 | PWA main JavaScript      |   350,502 |               111,915 |
 | PWA CSS                  |    46,809 |                 8,752 |
 
-Compressed sizes are calculated from the local build files. The browser measurement received the two site assets uncompressed.
+Compressed sizes are calculated from the local build files. The scripted browser runs requested and received both site assets uncompressed. Production serves gzip when requested with `Accept-Encoding: gzip, br`. The uncompressed transfers affect the scripted timing under the mobile bandwidth limit.
 
 ## PWA model and offline cache
 
