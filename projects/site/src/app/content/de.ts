@@ -22,7 +22,9 @@ export const DE: SiteContent = {
       'Kostenlose persische Spracherkennung offline für Android, Web, iPhone (PWA) und Chrome/Firefox: diktieren oder Audiodateien umwandeln, mit Negar bereinigt. Ohne Cloud.',
     intro:
       'AVA Negar wandelt persische Sprache direkt auf dem Handy oder Computer in Text um. Keine Cloud, kein Konto, kein Upload: Ihre Stimme verlässt das Gerät nie. Danach bereinigt Negar den Text, mit korrekten persischen Buchstaben, Halbleerzeichen und Satzzeichen.',
-    primary: 'Online-App öffnen',
+    primary: 'Persisches Diktat starten',
+    firstRun:
+      'Lade das Sprachmodell in der Web-App herunter. Sobald App und Modell auf deinem Gerät verfügbar sind, kannst du offline diktieren.',
     secondary: 'Download: Android, iPhone, Add-on',
     featuresTitle: 'Warum AVA Negar',
     features: [

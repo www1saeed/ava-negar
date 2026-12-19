@@ -29,6 +29,19 @@ describe('site', () => {
     expect(document.documentElement.lang).toBe('fa');
   });
 
+  it('associates the dictation link with the setup instructions in every language', async () => {
+    const harness = await RouterTestingHarness.create();
+    for (const lang of LANGS) {
+      await harness.navigateByUrl(lang === 'fa' ? '/' : `/${lang}`);
+      const page = harness.routeNativeElement;
+      const link = page?.querySelector('a[href="/app/"][aria-describedby="first-run"]');
+      expect(link?.textContent?.trim()).toBe(CONTENT[lang].home.primary);
+      expect(page?.querySelector('#first-run')?.textContent?.trim()).toBe(
+        CONTENT[lang].home.firstRun,
+      );
+    }
+  });
+
   it('serves every page in every language', async () => {
     const harness = await RouterTestingHarness.create();
     for (const lang of LANGS) {
