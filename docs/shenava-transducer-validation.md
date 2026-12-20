@@ -19,9 +19,24 @@ An earlier 24-sentence pilot reported 28.47% and 30.38% WER. Its normalization d
 
 The export is published at [1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8](https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8). Its files match the manifest. `FA_SHENAVA_115M_TRANSDUCER` in `asr-models.ts` pins every file to one commit of that repository with its SHA-256 and size. The web worker and the Android engine load it as a `nemo_transducer` with greedy search.
 
-In the browser, the app downloaded and verified the model through the model settings. Its worker, with one WebAssembly thread, then decoded the 32.4-second recording of FLEURS sentence 1735 in 5.0 seconds after a 1.9-second model load. Android compiles in CI but is not yet measured on a device.
+In the browser, the app downloaded and verified the model through the model settings. Its worker, with one WebAssembly thread, then decoded the 32.4-second recording of FLEURS sentence 1735 in 5.0 seconds after a 1.9-second model load.
 
-The private recording reported in the issue showed the same direction with a larger gap: 26.8% WER for Koochik CTC and 23.7% for the transducer. The transducer is the default model. Hotwords and a device measurement remain open.
+The private recording reported in the issue showed the same direction with a larger gap: 26.8% WER for Koochik CTC and 23.7% for the transducer. The transducer is the default model. Hotwords and a measurement on a physical ARM64 phone remain open.
+
+## Android emulator
+
+The measurement used the CI debug APK of this branch on an Android 15 x86_64 emulator (AOSP image, four cores, about 2.9 GiB of guest RAM, WHPX on an AMD Ryzen AI 9 HX PRO 370). Both models were copied into the app's model directory. The test drove the app's own `OfflineAsr` plugin through the WebView DevTools socket, with two threads as in the app. Each run started after force-stopping the app, with no model warmed up. ADB sampled `dumpsys meminfo` about once a second for the main app process, where the recognizer runs.
+
+The 3- and 10-minute fixtures join the first public FLEURS test recordings with 250 ms of silence and cut them to length. They are 16 kHz mono PCM16 WAV files of 5,760,044 and 19,200,044 bytes. Each combination ran three times in alternating order. The table gives medians. Every run of a combination returned the same number of characters.
+
+| Model             | Audio  | Model load | Recognition |  Peak PSS |  Peak RSS | Characters |
+| ----------------- | ------ | ---------: | ----------: | --------: | --------: | ---------: |
+| Koochik CTC       | 3 min  |     1.89 s |      9.54 s | 624.8 MiB | 782.9 MiB |      1,449 |
+| Shenava 115M RNNT | 3 min  |     1.53 s |      9.83 s | 608.5 MiB | 766.5 MiB |      1,439 |
+| Koochik CTC       | 10 min |     1.84 s |     29.99 s | 704.3 MiB | 863.0 MiB |      4,552 |
+| Shenava 115M RNNT | 10 min |     1.72 s |     31.87 s | 685.2 MiB | 842.8 MiB |      4,483 |
+
+The transducer loads faster and peaks about 16 to 19 MiB lower. It takes 3% longer for 3 minutes and 6% longer for 10 minutes. Both recognize about 19 times faster than real time. PSS was about 97 MiB before loading and about 280 to 290 MiB after loading for both models. Five seconds after recognition it stayed within 1% of the peak. The emulator runs x86_64 code on a desktop processor. Speed on an ARM64 phone will differ, and the comparison between the two models is the main result.
 
 ## Reproduce the export and comparison
 
