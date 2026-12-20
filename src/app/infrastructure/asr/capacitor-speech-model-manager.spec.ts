@@ -89,6 +89,31 @@ describe('CapacitorSpeechModelManager', () => {
     await vi.waitFor(() => expect(plugin.deleteModel).toHaveBeenCalledWith({ modelId: REPLACED }));
   });
 
+  it.each([REPLACED, null])(
+    'a saved choice without restore (%s) still finds the stand-in',
+    async (saved) => {
+      const { plugin } = fakePlugin();
+      vi.mocked(plugin.getModelInfo).mockImplementation(async ({ model }) => ({
+        available: model.id === REPLACED,
+        path: '',
+        sizeBytes: 0,
+      }));
+      const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+      await manager.useSavedChoice(saved);
+      expect(manager.activeModelId()).toBe(SUCCESSOR);
+      expect(manager.engineModelId()).toBe(REPLACED);
+    },
+  );
+
+  it('a saved choice that is unknown keeps the current model', async () => {
+    const { plugin } = fakePlugin();
+    const other = ASR_MODEL_CATALOG[1].model.id;
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    await manager.useSavedChoice(other);
+    await manager.useSavedChoice('removed-model');
+    expect(manager.activeModelId()).toBe(other);
+  });
+
   it('choosing the successor again brings the stand-in back', async () => {
     const { plugin } = fakePlugin();
     vi.mocked(plugin.getModelInfo).mockImplementation(async ({ model }) => ({

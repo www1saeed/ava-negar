@@ -25,9 +25,8 @@ async function start(
 ): Promise<RecorderReply> {
   try {
     negar = message.negar;
-    if (message.modelId && models.models.some((m) => m.id === message.modelId)) {
-      await models.setActiveModel(message.modelId);
-    }
+    // Also maps a retired model's id to its successor and finds a stand-in for it.
+    await models.useSavedChoice(message.modelId);
     if (!(await engine.isModelDownloaded())) {
       return { ok: false, error: 'no-model', message: 'No speech model' };
     }

@@ -39,7 +39,7 @@ export abstract class CatalogModelManager implements SpeechModelManager {
     const stored = await this.prefs.get(ACTIVE_MODEL_KEY);
     // A retired model's choice goes to its successor; any other id from an older app version
     // that is no longer offered falls back to the default.
-    const saved = RETIRED_ASR_MODELS.find((e) => e.model.id === stored)?.successor ?? stored;
+    const saved = currentModelId(stored);
     if (saved && this.models.some((m) => m.id === saved)) {
       this.activeId = saved;
       if (saved !== stored) await this.prefs.set(ACTIVE_MODEL_KEY, saved);
@@ -178,6 +178,16 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   /** Every optional file of the model is on the device and complete (a fast, local check). */
   abstract hasOptionalFiles(id: string): Promise<boolean>;
 
+  /**
+   * Follows a choice saved elsewhere, without restore() (the add-on's recorder page gets it with
+   * each start): a retired model's id goes to its successor, a missing or unknown one keeps the
+   * current model. Either way it looks for a stand-in, as setActiveModel does.
+   */
+  async useSavedChoice(saved: string | null): Promise<void> {
+    const id = currentModelId(saved);
+    await this.setActiveModel(id && this.models.some((m) => m.id === id) ? id : this.activeId);
+  }
+
   async setActiveModel(id: string): Promise<void> {
     if (!this.models.some((m) => m.id === id)) throw new Error(`Unknown speech model: ${id}`);
     this.activeId = id;
@@ -201,4 +211,9 @@ export abstract class CatalogModelManager implements SpeechModelManager {
    * With `when`, only if it still holds right before the delete, after any wait for a lock.
    */
   protected abstract removeRetired(id: string, when?: () => boolean): Promise<void>;
+}
+
+/** A saved model id as the catalog knows it now: a retired model's id becomes its successor's. */
+function currentModelId(saved: string | null): string | null {
+  return RETIRED_ASR_MODELS.find((e) => e.model.id === saved)?.successor ?? saved;
 }
