@@ -4,6 +4,7 @@ import { ASR_MODEL_CATALOG } from '../../infrastructure/asr/asr-models';
 import { MockSpeechModelManager } from '../../infrastructure/asr/mock-speech-model-manager';
 import { MockSpeechToTextAdapter } from '../../infrastructure/asr/mock-speech-to-text.adapter';
 import { memoryStore } from '../../infrastructure/platform/key-value-store';
+import { LEARNED_PREFS, LearnedCorrections } from '../learning/learned-corrections';
 import { ModelSettingsStore } from './model-settings.store';
 
 const [DEFAULT_ID, KOOCHIK, RIZEH] = ASR_MODEL_CATALOG.map((e) => e.model.id);
@@ -11,9 +12,17 @@ const [DEFAULT_ID, KOOCHIK, RIZEH] = ASR_MODEL_CATALOG.map((e) => e.model.id);
 function setup(options: ConstructorParameters<typeof MockSpeechModelManager>[0] = {}) {
   const manager = new MockSpeechModelManager({ delayMs: 0, ...options });
   TestBed.configureTestingModule({
-    providers: [ModelSettingsStore, { provide: SPEECH_MODEL_MANAGER, useValue: manager }],
+    providers: [
+      ModelSettingsStore,
+      { provide: SPEECH_MODEL_MANAGER, useValue: manager },
+      { provide: LEARNED_PREFS, useValue: memoryStore() },
+    ],
   });
-  return { manager, store: TestBed.inject(ModelSettingsStore) };
+  return {
+    manager,
+    store: TestBed.inject(ModelSettingsStore),
+    learned: TestBed.inject(LearnedCorrections),
+  };
 }
 
 describe('ModelSettingsStore', () => {
@@ -129,6 +138,55 @@ describe('ModelSettingsStore', () => {
     await first;
     expect(manager.isInstalled(KOOCHIK)).toBe(true);
     expect(manager.isInstalled(RIZEH)).toBe(false);
+  });
+});
+
+describe('ModelSettingsStore learned hotwords', () => {
+  it('favours learned words only when switched on, after the own list', async () => {
+    const prefs = memoryStore();
+    const { manager, store, learned } = setup({ prefs });
+    await learned.ready;
+    await store.saveHotwords('طواف');
+    learned.learn('تواف', 'طواف'); // already on the own list
+    learned.learn('قربت', 'غربت');
+    learned.learn('سهرا', 'سهره', { prev: 'پرنده' }); // one context only: not everywhere
+    TestBed.tick();
+    expect(store.learnedCount()).toBe(2);
+
+    expect(store.useLearned()).toBe(false); // off by default: it is slower
+    expect(manager.activeSpec().hotwords).toEqual(['طواف']);
+
+    await store.setUseLearned(true);
+    expect(store.revision()).toBe(2);
+    expect(manager.activeSpec().hotwords).toEqual(['طواف', 'غربت']);
+
+    learned.clear();
+    TestBed.tick();
+    expect(manager.activeSpec().hotwords).toEqual(['طواف']);
+
+    const restored = new MockSpeechModelManager({ prefs });
+    await restored.restore();
+    expect(restored.useLearnedHotwords()).toBe(true);
+  });
+
+  it('hands the stored learned words to the manager before the first model load', async () => {
+    const { manager, store, learned } = setup();
+    await learned.ready;
+    learned.learn('قربت', 'غربت');
+    await manager.setUseLearnedHotwords(true);
+    manager.setLearnedHotwords([]); // as on a fresh start, before the effect ran
+    await store.ready();
+    expect(manager.activeSpec().hotwords).toEqual(['غربت']);
+  });
+
+  it('learned words alone switch on hotwords', async () => {
+    const { manager, store, learned } = setup();
+    await learned.ready;
+    await store.setUseLearned(true);
+    expect(manager.activeSpec().hotwords).toBeUndefined();
+    learned.learn('قربت', 'غربت');
+    TestBed.tick();
+    expect(manager.activeSpec().hotwords).toEqual(['غربت']);
   });
 });
 

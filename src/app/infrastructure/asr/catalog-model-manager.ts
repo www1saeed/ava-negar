@@ -7,16 +7,19 @@ import type {
 } from '../../core/domain';
 import type { KeyValueStore } from '../platform/key-value-store';
 import { ASR_MODEL_CATALOG, catalogEntry } from './asr-models';
-import { HOTWORDS_SCORE, normalizeHotwords, supportsHotwords } from './hotwords';
+import { combineHotwords, HOTWORDS_SCORE, normalizeHotwords, supportsHotwords } from './hotwords';
 
 export const ACTIVE_MODEL_KEY = 'asr.activeModel';
 export const HOTWORDS_KEY = 'asr.hotwords';
+export const LEARNED_HOTWORDS_KEY = 'asr.hotwords.learned';
 
 /** Shared part of both managers: the catalog and the persisted choice. */
 export abstract class CatalogModelManager implements SpeechModelManager {
   readonly models: readonly SpeechModel[] = ASR_MODEL_CATALOG.map((e) => e.model);
   private activeId = ASR_MODEL_CATALOG[0].model.id;
   private terms: readonly string[] = [];
+  private learnedTerms: readonly string[] = [];
+  private useLearned = false;
 
   constructor(private readonly prefs: KeyValueStore) {}
 
@@ -51,8 +54,22 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   /** The plugin spec of the active model, for the speech engine, with the hotwords it can use. */
   activeSpec(): AsrModelSpec {
     const { spec } = catalogEntry(this.activeId);
-    if (!this.terms.length || !supportsHotwords(spec)) return spec;
-    return { ...spec, hotwords: [...this.terms], hotwordsScore: HOTWORDS_SCORE };
+    const terms = this.useLearned ? combineHotwords(this.terms, this.learnedTerms) : this.terms;
+    if (!terms.length || !supportsHotwords(spec)) return spec;
+    return { ...spec, hotwords: [...terms], hotwordsScore: HOTWORDS_SCORE };
+  }
+
+  useLearnedHotwords(): boolean {
+    return this.useLearned;
+  }
+
+  async setUseLearnedHotwords(on: boolean): Promise<void> {
+    await this.prefs.set(LEARNED_HOTWORDS_KEY, String(on));
+    this.useLearned = on;
+  }
+
+  setLearnedHotwords(values: readonly string[]): void {
+    this.learnedTerms = normalizeHotwords(values.join('\n'));
   }
 
   hotwords(): readonly string[] {
@@ -69,6 +86,7 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   private async restoreHotwords(): Promise<void> {
     try {
       this.terms = normalizeHotwords((await this.prefs.get(HOTWORDS_KEY)) ?? '');
+      this.useLearned = (await this.prefs.get(LEARNED_HOTWORDS_KEY)) === 'true';
     } catch {
       // Storage not readable: no hotwords until the user enters them again.
     }

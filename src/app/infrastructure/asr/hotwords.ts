@@ -47,6 +47,52 @@ export function normalizeHotwords(text: string): string[] {
   return [...seen];
 }
 
+/** A learned correction, as far as hotwords need it. */
+export interface LearnedTerm {
+  /** The word as the recognizer wrote it. */
+  readonly key: string;
+  /** What the user wanted the recognizer to write. */
+  readonly value: string;
+  readonly hits: number;
+  readonly updatedAt: number;
+  /** Learned without neighbours: the correction applies everywhere. */
+  readonly everywhere: boolean;
+  /** Learned in this app by correcting text (not imported from Negar's Pinglish corrections). */
+  readonly learnedHere: boolean;
+}
+
+/**
+ * The words the user taught by correcting recognized text, most used and then newest first, so the
+ * cap keeps the ones that matter. A hotword applies everywhere, so only corrections that do too
+ * count: learned without neighbours, or the same correction learned in two or more places. One
+ * learned for one context only would push its word where the original was right. Entries
+ * imported from Negar map Pinglish to Persian and say nothing about the recognizer: left out.
+ */
+export function learnedHotwords(items: readonly LearnedTerm[]): string[] {
+  const here = items.filter((i) => i.learnedHere);
+  const id = (i: LearnedTerm) => `${i.key}\u0000${i.value}`;
+  const places = new Map<string, number>();
+  for (const i of here) places.set(id(i), (places.get(id(i)) ?? 0) + 1);
+  const general = here.filter((i) => i.everywhere || places.get(id(i))! >= 2);
+  const ranked = general.sort((a, b) => b.hits - a.hits || b.updatedAt - a.updatedAt);
+  return normalizeHotwords(ranked.map((i) => i.value).join('\n'));
+}
+
+/**
+ * The user's own list first, then the learned words that still fit under the cap (taken in rank
+ * order). The learned part is sorted, so a new ranking that keeps the same words gives the same
+ * list: the engine's cache keys include the list, and an equal list needs no new recognizer.
+ */
+export function combineHotwords(own: readonly string[], learned: readonly string[]): string[] {
+  const mine = normalizeHotwords(own.join('\n'));
+  const taken = new Set(mine);
+  const extra = normalizeHotwords(learned.join('\n'))
+    .filter((term) => !taken.has(term))
+    .slice(0, Math.max(0, MAX_HOTWORDS - mine.length))
+    .sort();
+  return [...mine, ...extra];
+}
+
 /** Where a model's optional files live: checking is local and fast, completing goes online. */
 export interface OptionalModelFiles {
   /** Every optional file of the model is on the device, complete. */

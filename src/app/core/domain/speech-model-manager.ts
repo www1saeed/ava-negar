@@ -63,4 +63,9 @@ export interface SpeechModelManager {
   hotwords(): readonly string[];
   /** Normalizes and saves the terms (one per line); returns what was kept. */
   setHotwords(text: string): Promise<readonly string[]>;
+  /** Whether words from learned corrections are favoured too (off by default: it is slower). */
+  useLearnedHotwords(): boolean;
+  setUseLearnedHotwords(on: boolean): Promise<void>;
+  /** The words of the current learned corrections, most important first; replaced on change. */
+  setLearnedHotwords(values: readonly string[]): void;
 }

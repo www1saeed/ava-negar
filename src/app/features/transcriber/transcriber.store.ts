@@ -56,11 +56,13 @@ export class TranscriberStore {
   readonly hasText = computed(() => this.text().trim().length > 0);
 
   /** (Re)checks the active model. A running download re-checks itself when it ends. */
-  async init(): Promise<void> {
+  /** `before` must settle first: what the model's first load (the warm-up) depends on. */
+  async init(before?: Promise<void>): Promise<void> {
     if (this.modelStatus() === 'downloading') return;
     // A pending task, so the app only counts as stable once the model status is known.
     const done = this.pendingTasks.add();
     try {
+      await before;
       this.modelStatus.set((await this.engine.isModelDownloaded()) ? 'ready' : 'missing');
     } catch (e) {
       this.fail(e);

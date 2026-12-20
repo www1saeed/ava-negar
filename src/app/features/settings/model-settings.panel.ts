@@ -43,6 +43,12 @@ export class ModelSettingsPanel implements OnInit, AfterViewInit {
     this.dialog().nativeElement.showModal?.();
   }
 
+  /** The browser has already flipped the box: after a failed save it shows the stored state. */
+  protected async setUseLearned(box: HTMLInputElement): Promise<void> {
+    await this.store.setUseLearned(box.checked);
+    box.checked = this.store.useLearned();
+  }
+
   protected onClose(): void {
     this.opener?.focus();
     this.closed.emit();
