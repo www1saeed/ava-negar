@@ -139,6 +139,12 @@ export class TranscriberPage implements OnInit {
       this.suggestions.learnedTable();
       untracked(() => (on ? this.suggestions.update(text) : this.suggestions.pause()));
     });
+    // An offer belongs to the text it was made for: another text may have other places to change.
+    effect(() => {
+      const text = this.store.text();
+      const offered = untracked(this.toast)?.forText;
+      if (offered !== undefined && offered !== text) untracked(() => this.dismissToast());
+    });
     // A correction just learned: offered for the other places it applies to, never applied unasked.
     effect(() => {
       const offer = this.suggestions.learnedOffer();
@@ -160,6 +166,8 @@ export class TranscriberPage implements OnInit {
     undo?: () => boolean;
     /** Offered instead of an undo: done only when the user presses it. */
     action?: { label: string; run: () => void };
+    /** The text the action was offered for: it goes once the text changes. */
+    forText?: string;
   } | null>(null);
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly statusLabel = computed(() => this.t().status[this.store.recordingStatus()]);
@@ -335,17 +343,19 @@ export class TranscriberPage implements OnInit {
   private offerLearned(offer: { key: string; value: string }): void {
     // As Written language: not while a recording or transcription adds to the text.
     if (!this.store.suggestionsEnabled() || this.busy()) return;
-    const n = this.suggestions.learnedPlaces(this.store.text(), offer).length;
+    const text = this.store.text();
+    const n = this.suggestions.learnedPlaces(text, offer).length;
     if (!n) return;
     const t = this.t().editor;
     this.flash(t.learnedElsewhere(offer.key, offer.value, n, this.i18n.number(n)), undefined, {
       label: t.learnedApply,
       run: () => {
         if (this.busy()) return;
-        const done = this.store.applyLearned(offer);
+        const done = this.store.applyLearned(offer, text);
         if (done) this.flash(t.learnedApplied(done.n, this.i18n.number(done.n)), done.undo);
       },
     });
+    this.toast.update((toast) => toast && { ...toast, forText: text });
   }
 
   protected runAction(): void {

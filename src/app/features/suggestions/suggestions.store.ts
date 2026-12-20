@@ -505,7 +505,8 @@ export class SuggestionsStore {
 
   /**
    * Where the learned correction applies elsewhere in this text: the word as the recognizer wrote it,
-   * whose neighbours make the learned corrections give this value. Words the user typed or kept stay.
+   * whose neighbours make the learned corrections give this value. Words the user typed or kept stay,
+   * and so does a word inside an earlier correction of several words (its original would be lost).
    */
   learnedPlaces(text: string, offer: { key: string; value: string }): readonly WordPlace[] {
     if (!this.settings.learn() || !new RegExp(`^${WORD}$`, 'u').test(offer.key)) return [];
@@ -515,7 +516,15 @@ export class SuggestionsStore {
       if (m[0] !== offer.key) continue;
       const start = m.index;
       const end = start + m[0].length;
-      if (spans.some((s) => s.kind === 'quiet' && s.start < end && s.end > start)) continue;
+      const overlaps = (s: Span) => s.start < end && s.end > start;
+      if (spans.some((s) => s.kind === 'quiet' && overlaps(s))) continue;
+      // A correction of exactly this word keeps its originals when replaced; a larger one would go.
+      if (
+        spans.some(
+          (s) => s.kind === 'corrected' && overlaps(s) && !(s.start === start && s.end === end),
+        )
+      )
+        continue;
       const { prev, next } = neighbours(text, start, end);
       if (this.learned.lookup(offer.key, prev, next) === offer.value) places.push({ start, end });
     }

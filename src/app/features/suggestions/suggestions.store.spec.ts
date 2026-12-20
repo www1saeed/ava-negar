@@ -500,6 +500,25 @@ describe('SuggestionsStore for any word', () => {
       );
     });
 
+    it('leaves a word inside an earlier correction of several words', async () => {
+      const store = setup();
+      const learned = TestBed.inject(LearnedCorrections);
+      const text = 'هیچ وقت آمد و وقت رفت';
+      store.edited('', text, false);
+      store.place(
+        { text, spans: [{ start: 0, end: 7, kind: 'corrected', originals: ['هیچوقت'] }] },
+        0,
+      );
+      learned.learn('وقت', 'زمان');
+      const offer = { key: 'وقت', value: 'زمان' };
+      expect(store.learnedPlaces(text, offer)).toEqual([{ start: 14, end: 17 }]);
+      const change = store.applyLearned(text, offer)!;
+      expect(change.text).toBe('هیچ وقت آمد و زمان رفت');
+      expect(change.spans).toContainEqual(
+        expect.objectContaining({ start: 0, end: 7, originals: ['هیچوقت'] }),
+      );
+    });
+
     it('offers nothing when the word is learned back as it was', async () => {
       const store = setup();
       await learnFirst(store);

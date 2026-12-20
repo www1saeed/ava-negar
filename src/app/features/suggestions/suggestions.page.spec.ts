@@ -205,6 +205,21 @@ describe('word suggestions in the editor', () => {
       expect(editor.value).toBe('خواست برود و خاست برود');
     });
 
+    it('withdraws the offer once the text changes, so it cannot change other places', async () => {
+      const { fixture, root, editor } = await pickFirst();
+      const changed = editor.value + ' و خاست برود';
+      editor.value = changed;
+      editor.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(button(root, 'همه را تغییر بده')).toBeUndefined();
+      const store = fixture.componentRef.injector.get(TranscriberStore);
+      // Accepted for the text it was offered for: nothing changes in another text.
+      expect(
+        store.applyLearned({ key: 'خاست', value: 'خواست' }, 'خواست برود و خاست برود'),
+      ).toBeNull();
+      expect(editor.value).toBe(changed);
+    });
+
     it('leaves the other places as they are when declined', async () => {
       const { fixture, root, editor } = await pickFirst();
       button(root, 'نه، همین‌جا بماند')!.click();
