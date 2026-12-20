@@ -1,4 +1,6 @@
-import { ASR_MODEL_CATALOG } from './asr-models';
+import { memoryStore } from '../platform/key-value-store';
+import { ASR_MODEL_CATALOG, RETIRED_ASR_MODELS } from './asr-models';
+import { ACTIVE_MODEL_KEY } from './catalog-model-manager';
 import { MockSpeechModelManager } from './mock-speech-model-manager';
 import { type WasmAudio, WasmSherpaOnnxAdapter } from './wasm-sherpa-onnx.adapter';
 import type { SherpaWorkerClient } from './wasm/sherpa-worker-client';
@@ -39,6 +41,118 @@ describe('WasmSherpaOnnxAdapter', () => {
     await engine.downloadModel();
     expect((await models.state(DEFAULT.model.id)).installed).toBe(true);
     expect(worker.load).toHaveBeenCalledWith(PLAIN);
+  });
+
+  it('loads the successor when another page deleted the stand-in meanwhile', async () => {
+    const [retired] = RETIRED_ASR_MODELS;
+    const models = new MockSpeechModelManager({ delayMs: 0, installed: [retired.model.id] });
+    await models.restore();
+    expect(models.engineModelId()).toBe(retired.model.id);
+    // Another page (the add-on's options) installs the successor and deletes the stand-in.
+    const files = (models as unknown as { installed: Set<string> }).installed;
+    files.add(DEFAULT.model.id);
+    files.delete(retired.model.id);
+    const worker = {
+      load: vi.fn(async (spec: { id: string }) => {
+        if (spec.id === retired.model.id) throw new Error('file not found');
+      }),
+      transcribe: vi.fn(async () => 'متن'),
+    };
+    const audio: WasmAudio = {
+      decode: vi.fn(async () => new Float32Array(SECOND).fill(0.3)),
+      startCapture: vi.fn(),
+      read: vi.fn(async () => new ArrayBuffer(8)),
+    };
+    const engine = new WasmSherpaOnnxAdapter(
+      models,
+      worker as unknown as SherpaWorkerClient,
+      audio,
+    );
+    expect(await engine.transcribeAudioFile('blob:x')).toEqual({ rawText: 'متن' });
+    expect(worker.load).toHaveBeenLastCalledWith(PLAIN);
+    expect(models.engineModelId()).toBe(DEFAULT.model.id);
+  });
+
+  it('a recording started with the stand-in ends with the successor once it was deleted', async () => {
+    const [retired] = RETIRED_ASR_MODELS;
+    const models = new MockSpeechModelManager({ delayMs: 0, installed: [retired.model.id] });
+    await models.restore();
+    const files = (models as unknown as { installed: Set<string> }).installed;
+    const worker = {
+      load: vi.fn(async (spec: { id: string }) => {
+        if (!files.has(spec.id)) throw new Error('file not found');
+      }),
+      transcribe: vi.fn(async () => 'متن'),
+    };
+    const capture = { stop: vi.fn(async () => ({ bytes: new ArrayBuffer(8), durationMs: 900 })) };
+    const audio: WasmAudio = {
+      decode: vi.fn(async () => new Float32Array(SECOND).fill(0.3)),
+      startCapture: vi.fn(async () => capture),
+      read: vi.fn(async () => new ArrayBuffer(8)),
+    };
+    const engine = new WasmSherpaOnnxAdapter(
+      models,
+      worker as unknown as SherpaWorkerClient,
+      audio,
+    );
+    await engine.startRecording();
+    // Meanwhile another page (the add-on's options) installs the successor and deletes the stand-in.
+    files.add(DEFAULT.model.id);
+    files.delete(retired.model.id);
+    expect((await engine.stopAndTranscribe()).rawText).toBe('متن');
+    expect(worker.load).toHaveBeenLastCalledWith(PLAIN);
+  });
+
+  it('retries a failed stand-in load when the same manager installs the successor', async () => {
+    const { engine, models, worker } = setup({ installed: false });
+    const [retired] = RETIRED_ASR_MODELS;
+    await models.download(retired.model.id);
+    await models.restore();
+    expect(models.engineModelId()).toBe(retired.model.id);
+    worker.load.mockImplementationOnce(async () => {
+      await models.download(DEFAULT.model.id);
+      throw new Error('stand-in removed while loading');
+    });
+
+    await engine.startRecording();
+    expect((await engine.stopAndTranscribe()).rawText).toBeTruthy();
+    expect(worker.load).toHaveBeenLastCalledWith(PLAIN);
+  });
+
+  it('recognizes with a replaced model on the device until its successor is installed', async () => {
+    const [retired] = RETIRED_ASR_MODELS;
+    const prefs = memoryStore();
+    await prefs.set(ACTIVE_MODEL_KEY, retired.model.id);
+    const models = new MockSpeechModelManager({
+      delayMs: 0,
+      installed: [retired.model.id],
+      prefs,
+    });
+    await models.restore();
+    const worker = { load: vi.fn(async () => undefined), transcribe: vi.fn(async () => 'x') };
+    const audio: WasmAudio = {
+      decode: vi.fn(async () => new Float32Array(SECOND).fill(0.3)),
+      startCapture: vi.fn(),
+      read: vi.fn(async () => new ArrayBuffer(8)),
+    };
+    const engine = new WasmSherpaOnnxAdapter(
+      models,
+      worker as unknown as SherpaWorkerClient,
+      audio,
+    );
+    const plain = (spec: typeof DEFAULT.spec) => ({
+      ...spec,
+      files: spec.files.filter((f) => f.role !== 'bpeVocab'),
+    });
+
+    expect(models.activeModelId()).toBe(DEFAULT.model.id);
+    expect(await engine.isModelDownloaded()).toBe(true);
+    await engine.transcribeAudioFile('blob:x');
+    expect(worker.load).toHaveBeenLastCalledWith(plain(retired.spec));
+
+    await models.download(DEFAULT.model.id);
+    await engine.transcribeAudioFile('blob:x');
+    expect(worker.load).toHaveBeenLastCalledWith(PLAIN);
   });
 
   it('records, decodes and transcribes on stop', async () => {

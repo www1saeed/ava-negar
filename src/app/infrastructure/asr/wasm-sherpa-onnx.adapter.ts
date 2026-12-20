@@ -47,7 +47,7 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   }
 
   async isModelDownloaded(): Promise<boolean> {
-    const installed = (await this.models.state(this.models.activeModelId())).installed;
+    const installed = await this.engineModelInstalled();
     if (installed) this.warmUp();
     return installed;
   }
@@ -79,10 +79,25 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
 
   private async transcribeBytes(bytes: ArrayBuffer): Promise<string> {
     const samples = await this.audio.decode(bytes);
-    await this.worker.load(await this.loadableSpec());
+    await this.loadModel();
     const texts: string[] = [];
     for (const piece of splitAtPauses(samples)) texts.push(await this.worker.transcribe(piece));
     return texts.filter((t) => t.length > 0).join(' ');
+  }
+
+  /**
+   * Loads the engine's model. If that fails because a stand-in's files were deleted meanwhile (by
+   * another page that installed its successor), it loads the model that is on the device now.
+   */
+  private async loadModel(): Promise<void> {
+    const attempted = await this.loadableSpec();
+    try {
+      await this.worker.load(attempted);
+    } catch (e) {
+      await this.models.recheckStandIn();
+      if (this.models.engineModelId() === attempted.id) throw e;
+      await this.worker.load(await this.loadableSpec());
+    }
   }
 
   /** The active spec with hotwords only while their vocabulary is on the device. */
@@ -91,9 +106,16 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   }
 
   private async assertModel(): Promise<void> {
-    if (!(await this.models.state(this.models.activeModelId())).installed) {
+    if (!(await this.engineModelInstalled())) {
       throw new Error('The speech model is not downloaded yet.');
     }
+  }
+
+  /** The engine's model is on the device; a stand-in another page deleted is looked up again. */
+  private async engineModelInstalled(): Promise<boolean> {
+    if ((await this.models.state(this.models.engineModelId())).installed) return true;
+    await this.models.recheckStandIn();
+    return (await this.models.state(this.models.engineModelId())).installed;
   }
 
   /** Loads the model in the background so the first transcription does not wait for it. */

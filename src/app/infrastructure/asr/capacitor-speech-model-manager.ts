@@ -34,6 +34,7 @@ export class CapacitorSpeechModelManager extends CatalogModelManager {
         this.plugin.downloadModel({ model: spec }),
       ),
     );
+    this.modelInstalled(id);
   }
 
   async completeOptionalFiles(id: string): Promise<void> {
@@ -56,11 +57,16 @@ export class CapacitorSpeechModelManager extends CatalogModelManager {
     const result = await this.withProgress(id, onProgress, () =>
       this.plugin.importModel({ model: catalogEntry(id).spec }),
     );
+    if (!result.cancelled) this.modelInstalled(id);
     return !result.cancelled;
   }
 
   async remove(id: string): Promise<void> {
     await this.plugin.deleteModel({ modelId: catalogEntry(id).model.id });
+  }
+
+  protected async removeRetired(id: string, when = () => true): Promise<void> {
+    if (when()) await this.plugin.deleteModel({ modelId: id }); // a missing folder is no error
   }
 
   private async withProgress<T>(

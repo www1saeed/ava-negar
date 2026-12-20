@@ -122,6 +122,12 @@ def paired_bootstrap(first, second, unit, rounds=10000, seed=74):
     return [round(low, 4), round(high, 4)]
 
 
+def part(bundle: Path, role: str) -> Path:
+    # An export with --float-heads keeps decoder and joiner float, without ".int8".
+    quantized = bundle / f"{role}.int8.onnx"
+    return quantized if quantized.exists() else bundle / f"{role}.onnx"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--references", type=Path, required=True)
@@ -146,8 +152,8 @@ def main() -> None:
     transducer, transducer_clips = measure(
         lambda: recognizer.from_transducer(
             encoder=str(args.transducer / "encoder.int8.onnx"),
-            decoder=str(args.transducer / "decoder.int8.onnx"),
-            joiner=str(args.transducer / "joiner.int8.onnx"),
+            decoder=str(part(args.transducer, "decoder")),
+            joiner=str(part(args.transducer, "joiner")),
             tokens=str(args.transducer / "tokens.txt"),
             model_type="nemo_transducer",
             **common,

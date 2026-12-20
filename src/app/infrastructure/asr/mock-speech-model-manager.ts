@@ -49,6 +49,7 @@ export class MockSpeechModelManager extends CatalogModelManager {
     catalogEntry(id);
     await this.simulateProgress(onProgress, signal);
     this.installed.add(id);
+    this.modelInstalled(id);
   }
 
   async importFromFolder(id: string, onProgress?: ModelProgressCallback): Promise<boolean> {
@@ -59,6 +60,7 @@ export class MockSpeechModelManager extends CatalogModelManager {
     }
     await this.simulateProgress(onProgress);
     this.installed.add(id);
+    this.modelInstalled(id);
     return true;
   }
 
@@ -74,6 +76,10 @@ export class MockSpeechModelManager extends CatalogModelManager {
   async remove(id: string): Promise<void> {
     catalogEntry(id);
     this.installed.delete(id);
+  }
+
+  protected async removeRetired(): Promise<void> {
+    // Nothing stored.
   }
 
   private async simulateProgress(

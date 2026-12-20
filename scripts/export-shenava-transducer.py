@@ -1,4 +1,4 @@
-"""Export the verified Shenava 115M NeMo checkpoint for sherpa-onnx."""
+"""Export the verified Shenava 115M NeMo checkpoint, or a fine-tuned copy of it, for sherpa-onnx."""
 
 import argparse
 import hashlib
@@ -37,8 +37,15 @@ def write_vocabularies(model, output: Path) -> None:
 
 
 @torch.no_grad()
-def export(checkpoint: Path, destination: Path) -> None:
-    if sha256(checkpoint) != CHECKPOINT_SHA256:
+def export(checkpoint: Path, destination: Path, fine_tuned: bool = False, float_heads: bool = False) -> None:
+    """Quantize to int8, all parts or (float_heads) only the encoder.
+
+    A fine-tuned checkpoint skips the pin on the published SHA-256; the manifest records its own.
+    The small decoder and joiner stay float with float_heads: int8 there loses digits of the years
+    the numbers fine-tuning taught (docs/shenava-numbers-finetune.md).
+    """
+    checkpoint_sha256 = sha256(checkpoint)
+    if not fine_tuned and checkpoint_sha256 != CHECKPOINT_SHA256:
         raise ValueError("Checkpoint does not match the published Shenava 115M SHA-256.")
     if destination.exists():
         raise FileExistsError(destination)
@@ -61,7 +68,7 @@ def export(checkpoint: Path, destination: Path) -> None:
         "version": "1",
         "model_author": "NeMo",
         "url": MODEL_URL,
-        "comment": "Shenava 115M transducer export",
+        "comment": "Shenava 115M transducer export" + (" (fine-tuned)" if fine_tuned else ""),
     }
 
     with TemporaryDirectory(dir=destination.parent) as temp:
@@ -75,7 +82,8 @@ def export(checkpoint: Path, destination: Path) -> None:
             ("joiner", model.joint),
         ):
             source = work / f"{role}.onnx"
-            target = bundle / f"{role}.int8.onnx"
+            quantize = role == "encoder" or not float_heads
+            target = bundle / (f"{role}.int8.onnx" if quantize else f"{role}.onnx")
             module.export(str(source))
             if role == "encoder":
                 encoder = onnx.load(source)
@@ -84,13 +92,17 @@ def export(checkpoint: Path, destination: Path) -> None:
                     encoder, {**existing, **{key: str(value) for key, value in metadata.items()}}
                 )
                 onnx.save(encoder, source)
-            quantize_dynamic(str(source), str(target), weight_type=QuantType.QUInt8)
+            if quantize:
+                quantize_dynamic(str(source), str(target), weight_type=QuantType.QUInt8)
+            else:
+                source.rename(target)
             onnx.checker.check_model(str(target))
 
         manifest = {
             "model": MODEL_URL,
             "license": "Apache-2.0",
-            "checkpointSha256": CHECKPOINT_SHA256,
+            "checkpointSha256": checkpoint_sha256,
+            **({"baseCheckpointSha256": CHECKPOINT_SHA256} if fine_tuned else {}),
             "files": [
                 {"fileName": file.name, "sizeBytes": file.stat().st_size, "sha256": sha256(file)}
                 for file in sorted(bundle.iterdir())
@@ -106,5 +118,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("destination", type=Path)
+    parser.add_argument(
+        "--fine-tuned", action="store_true", help="accept a checkpoint fine-tuned from the pinned one"
+    )
+    parser.add_argument(
+        "--float-heads", action="store_true", help="quantize only the encoder; keep decoder and joiner float"
+    )
     args = parser.parse_args()
-    export(args.checkpoint.resolve(), args.destination.resolve())
+    export(args.checkpoint.resolve(), args.destination.resolve(), args.fine_tuned, args.float_heads)
