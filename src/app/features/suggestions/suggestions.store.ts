@@ -533,11 +533,22 @@ export class SuggestionsStore {
 
   /**
    * The text with the learned correction at every place it applies (`learnedPlaces`), each marked as
-   * corrected so the word as written stays one tap away. Null when it applies nowhere.
+   * corrected so the word as written stays one tap away. If an offer showed specific places,
+   * they must still match before any replacement is made.
    */
-  applyLearned(text: string, offer: { key: string; value: string }): Correction | null {
+  applyLearned(
+    text: string,
+    offer: { key: string; value: string },
+    offeredPlaces?: readonly WordPlace[],
+  ): Correction | null {
     const places = this.learnedPlaces(text, offer);
     if (!places.length) return null;
+    if (
+      offeredPlaces &&
+      (places.length !== offeredPlaces.length ||
+        places.some((p, i) => p.start !== offeredPlaces[i].start || p.end !== offeredPlaces[i].end))
+    )
+      return null;
     return this.replaced(
       text,
       places.map((p) => ({ ...p, text: offer.key, best: offer.value, learned: true })),

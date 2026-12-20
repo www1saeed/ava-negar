@@ -344,14 +344,15 @@ export class TranscriberPage implements OnInit {
     // As Written language: not while a recording or transcription adds to the text.
     if (!this.store.suggestionsEnabled() || this.busy()) return;
     const text = this.store.text();
-    const n = this.suggestions.learnedPlaces(text, offer).length;
+    const places = this.suggestions.learnedPlaces(text, offer);
+    const n = places.length;
     if (!n) return;
     const t = this.t().editor;
     this.flash(t.learnedElsewhere(offer.key, offer.value, n, this.i18n.number(n)), undefined, {
       label: t.learnedApply,
       run: () => {
         if (this.busy()) return;
-        const done = this.store.applyLearned(offer, text);
+        const done = this.store.applyLearned(offer, text, places);
         if (done) this.flash(t.learnedApplied(done.n, this.i18n.number(done.n)), done.undo);
       },
     });
