@@ -189,8 +189,8 @@ löscht es wieder. Standard ist das erste Modell im Katalog.
 Die WER ist auf allen 324 Sätzen des persischen FLEURS-Testsplits gemessen, mit Greedy-Suche und ZWNJ
 als Wortgrenze; siehe [die Transducer-Validierung](shenava-transducer-validation.md). Shenava 115M ist nachtrainiert,
 damit es Zahlen wie Jahreszahlen in Worten schreibt; siehe
-[das Zahlen-Nachtraining](shenava-numbers-finetune.md). Ein Update löscht die Dateien des früheren
-Shenava-115M-Exports. Die Modellkarten
+[das Zahlen-Nachtraining](shenava-numbers-finetune.md). Nach einem Update geht eine gespeicherte Wahl des früheren
+Shenava-115M-Exports auf das neue Modell über; die alten Dateien werden gelöscht, sobald es installiert ist. Die Modellkarten
 nennen mit ihrem eigenen Normalisierer niedrigere Werte. Ohne gespeicherte Wahl behält die App ein
 bereits installiertes Modell, damit ein Update keinen neuen Download verlangt.
 

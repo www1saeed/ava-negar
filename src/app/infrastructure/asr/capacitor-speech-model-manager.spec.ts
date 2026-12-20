@@ -1,7 +1,8 @@
 import type { DownloadProgressEvent, OfflineAsrPlugin } from 'capacitor-offline-asr';
 import { DownloadCancelledError } from '../../core/domain';
 import { memoryStore } from '../platform/key-value-store';
-import { ASR_MODEL_CATALOG, RETIRED_MODEL_IDS } from './asr-models';
+import { ACTIVE_MODEL_KEY } from './catalog-model-manager';
+import { ASR_MODEL_CATALOG, RETIRED_MODELS } from './asr-models';
 import { CapacitorSherpaOnnxAdapter } from './capacitor-sherpa-onnx.adapter';
 import { CapacitorSpeechModelManager } from './capacitor-speech-model-manager';
 
@@ -34,14 +35,34 @@ function fakePlugin() {
 }
 
 describe('CapacitorSpeechModelManager', () => {
-  it('deletes retired models on start, and a failure does not stop the start', async () => {
+  const [[REPLACED, SUCCESSOR]] = [...RETIRED_MODELS];
+
+  it('deletes a replaced model once its successor is installed; a failure does not stop the start', async () => {
     const { plugin } = fakePlugin();
     vi.mocked(plugin.deleteModel).mockRejectedValueOnce(new Error('io'));
     const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
     await expect(manager.restore()).resolves.toBeUndefined();
-    for (const modelId of RETIRED_MODEL_IDS) {
-      expect(plugin.deleteModel).toHaveBeenCalledWith({ modelId });
-    }
+    await vi.waitFor(() => expect(plugin.deleteModel).toHaveBeenCalledWith({ modelId: REPLACED }));
+  });
+
+  it('keeps a replaced model while its successor is not installed', async () => {
+    const { plugin } = fakePlugin();
+    vi.mocked(plugin.getModelInfo).mockResolvedValue({ available: false, path: '', sizeBytes: 0 });
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    await manager.restore();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(plugin.deleteModel).not.toHaveBeenCalled();
+  });
+
+  it('carries a saved choice of a replaced model over to its successor', async () => {
+    const { plugin } = fakePlugin();
+    vi.mocked(plugin.getModelInfo).mockResolvedValue({ available: false, path: '', sizeBytes: 0 });
+    const prefs = memoryStore();
+    await prefs.set(ACTIVE_MODEL_KEY, REPLACED);
+    const manager = new CapacitorSpeechModelManager(plugin, prefs);
+    await manager.restore();
+    expect(manager.activeModelId()).toBe(SUCCESSOR);
+    expect(await prefs.get(ACTIVE_MODEL_KEY)).toBe(SUCCESSOR);
   });
 
   it('maps plugin info to the model state', async () => {

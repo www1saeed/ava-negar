@@ -83,10 +83,15 @@ export const FA_SHENAVA_115M_TRANSDUCER: AsrModelSpec = {
 };
 
 /**
- * Ids of models an earlier version offered. Their files are deleted on start: the catalog no longer
- * lists them, so the settings cannot. The plain Shenava 115M export gave way to the numbers fine-tune.
+ * Models an earlier version offered, each with the catalog model that replaced it. A saved choice
+ * of one carries over to its successor. Its files are deleted on a start once the successor is
+ * installed (the catalog no longer lists it, so the settings cannot), and not before: an offline
+ * device keeps a model until the new one is there. The plain Shenava 115M export gave way to the
+ * numbers fine-tune.
  */
-export const RETIRED_MODEL_IDS: readonly string[] = ['fa-shenava-115m-transducer-int8'];
+export const RETIRED_MODELS: ReadonlyMap<string, string> = new Map([
+  ['fa-shenava-115m-transducer-int8', FA_SHENAVA_115M_TRANSDUCER.id],
+]);
 
 /** Smaller variant "Shenava Rizeh" (32 M, ~38 MB), card WER 12.1 % / 14.5 %. Same license note. */
 export const FA_SHENAVA_RIZEH: AsrModelSpec = {

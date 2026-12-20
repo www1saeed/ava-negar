@@ -6,7 +6,7 @@ import type {
   SpeechModelState,
 } from '../../core/domain';
 import type { KeyValueStore } from '../platform/key-value-store';
-import { ASR_MODEL_CATALOG, catalogEntry, RETIRED_MODEL_IDS } from './asr-models';
+import { ASR_MODEL_CATALOG, catalogEntry, RETIRED_MODELS } from './asr-models';
 import { combineHotwords, HOTWORDS_SCORE, normalizeHotwords, supportsHotwords } from './hotwords';
 
 export const ACTIVE_MODEL_KEY = 'asr.activeModel';
@@ -25,12 +25,15 @@ export abstract class CatalogModelManager implements SpeechModelManager {
 
   async restore(): Promise<void> {
     // In the background: freeing the space must not delay the start, and a failure only leaves it.
-    for (const id of RETIRED_MODEL_IDS) void this.removeRetired(id).catch(() => undefined);
+    void this.removeReplacedModels();
     await this.restoreHotwords();
-    const saved = await this.prefs.get(ACTIVE_MODEL_KEY);
-    // An id from an older app version that is no longer offered falls back to the default.
+    const stored = await this.prefs.get(ACTIVE_MODEL_KEY);
+    // A replaced model's choice goes to its successor; any other id from an older app version
+    // that is no longer offered falls back to the default.
+    const saved = (stored && RETIRED_MODELS.get(stored)) || stored;
     if (saved && this.models.some((m) => m.id === saved)) {
       this.activeId = saved;
+      if (saved !== stored) await this.prefs.set(ACTIVE_MODEL_KEY, saved);
       return;
     }
     // Without a saved choice, keep a model that is already on the device (e.g. the previous
@@ -46,6 +49,16 @@ export abstract class CatalogModelManager implements SpeechModelManager {
       }
     } catch {
       // Storage not readable: stay with the default; the first screen reports the problem.
+    }
+  }
+
+  private async removeReplacedModels(): Promise<void> {
+    for (const [id, successor] of RETIRED_MODELS) {
+      try {
+        if ((await this.state(successor)).installed) await this.removeRetired(id);
+      } catch {
+        // Storage not readable: try again on the next start.
+      }
     }
   }
 
@@ -117,6 +130,6 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   ): Promise<void>;
   abstract importFromFolder(id: string, onProgress?: ModelProgressCallback): Promise<boolean>;
   abstract remove(id: string): Promise<void>;
-  /** Deletes the files of a model the catalog no longer offers (RETIRED_MODEL_IDS), if present. */
+  /** Deletes the files of a model the catalog no longer offers (RETIRED_MODELS), if present. */
   protected abstract removeRetired(id: string): Promise<void>;
 }

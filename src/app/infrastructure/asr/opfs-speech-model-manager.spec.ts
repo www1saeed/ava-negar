@@ -2,7 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { DownloadCancelledError } from '../../core/domain';
 import { memoryStore } from '../platform/key-value-store';
-import { ASR_MODEL_CATALOG, type CatalogEntry, RETIRED_MODEL_IDS } from './asr-models';
+import { ASR_MODEL_CATALOG, type CatalogEntry, RETIRED_MODELS } from './asr-models';
 import { MockSpeechToTextAdapter } from './mock-speech-to-text.adapter';
 import {
   COMPLETE_MARKER,
@@ -343,24 +343,32 @@ describe('OpfsSpeechModelManager', () => {
     expect(await manager.state(ID)).toEqual({ installed: false, bytesOnDevice: 0 });
   });
 
-  it('deletes the folder of a retired model on start and keeps the others', async () => {
+  async function withReplacedModel(successorInstalled: boolean) {
     const root = new FakeDir();
     const models = await root.getDirectoryHandle(MODELS_DIR, { create: true });
-    const [retired] = RETIRED_MODEL_IDS;
-    const folder = await models.getDirectoryHandle(retired, { create: true });
+    const [[replaced]] = [...RETIRED_MODELS];
+    const folder = await models.getDirectoryHandle(replaced, { create: true });
     await folder.getFileHandle('a.onnx', { create: true });
     await models.getDirectoryHandle(ID, { create: true });
     const { manager } = setup({}, root);
+    vi.spyOn(manager, 'state').mockResolvedValue({
+      installed: successorInstalled,
+      bytesOnDevice: successorInstalled ? 1 : 0,
+    });
     await manager.restore();
-    await vi.waitFor(() => expect(models.entries.has(retired)).toBe(false));
+    return { models, replaced };
+  }
+
+  it('deletes the folder of a replaced model once its successor is installed', async () => {
+    const { models, replaced } = await withReplacedModel(true);
+    await vi.waitFor(() => expect(models.entries.has(replaced)).toBe(false));
     expect(models.entries.has(ID)).toBe(true);
   });
 
-  it('starts normally when no retired model is on the device', async () => {
-    const { manager, root } = setup();
-    await expect(manager.restore()).resolves.toBeUndefined();
-    await vi.waitFor(() => expect(root.entries.has(MODELS_DIR)).toBe(true));
-    expect((root.entries.get(MODELS_DIR) as FakeDir).entries.size).toBe(0);
+  it('keeps the folder of a replaced model while its successor is not installed', async () => {
+    const { models, replaced } = await withReplacedModel(false);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(models.entries.has(replaced)).toBe(true);
   });
 
   it('downloads, verifies and marks the model as installed', async () => {
