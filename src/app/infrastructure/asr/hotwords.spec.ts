@@ -1,5 +1,11 @@
 import { FA_SHENAVA_115M_TRANSDUCER, FA_SHENAVA_KOOCHIK } from './asr-models';
-import { MAX_HOTWORDS, normalizeHotwords, supportsHotwords } from './hotwords';
+import {
+  combineHotwords,
+  learnedHotwords,
+  MAX_HOTWORDS,
+  normalizeHotwords,
+  supportsHotwords,
+} from './hotwords';
 
 describe('normalizeHotwords', () => {
   it('writes terms the way the recognizer spells them', () => {
@@ -34,5 +40,26 @@ describe('supportsHotwords', () => {
     expect(supportsHotwords(FA_SHENAVA_KOOCHIK)).toBe(false);
     const files = FA_SHENAVA_115M_TRANSDUCER.files.filter((f) => f.role !== 'bpeVocab');
     expect(supportsHotwords({ ...FA_SHENAVA_115M_TRANSDUCER, files })).toBe(false);
+  });
+});
+
+describe('learned hotwords', () => {
+  it('ranks learned words by use, then by age, without repeats', () => {
+    const items = [
+      { value: 'غربت', hits: 1, updatedAt: 1 },
+      { value: 'طواف', hits: 3, updatedAt: 1 },
+      { value: 'مسجد\u200cالحرام', hits: 1, updatedAt: 5 },
+      { value: 'طواف', hits: 1, updatedAt: 9 },
+    ];
+    expect(learnedHotwords(items)).toEqual(['طواف', 'مسجد الحرام', 'غربت']);
+  });
+
+  it('puts the own list first and keeps the cap', () => {
+    expect(combineHotwords(['غربت'], ['طواف', 'غربت'])).toEqual(['غربت', 'طواف']);
+    const own = Array.from({ length: MAX_HOTWORDS }, (_, i) =>
+      String.fromCharCode(0x0628 + (i % 18), 0x0628 + Math.floor(i / 18)),
+    );
+    expect(combineHotwords(own, ['طواف'])).toHaveLength(MAX_HOTWORDS);
+    expect(combineHotwords(own, ['طواف'])).not.toContain('طواف');
   });
 });

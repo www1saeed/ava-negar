@@ -1,6 +1,8 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { isDownloadCancelled, type SpeechModel, type SpeechModelState } from '../../core/domain';
 import { SPEECH_MODEL_MANAGER } from '../../core/di/tokens';
+import { learnedHotwords } from '../../infrastructure/asr/hotwords';
+import { LearnedCorrections } from '../learning/learned-corrections';
 
 export interface ModelRow {
   readonly model: SpeechModel;
@@ -23,6 +25,7 @@ export interface ModelJob {
 @Injectable()
 export class ModelSettingsStore {
   private readonly manager = inject(SPEECH_MODEL_MANAGER);
+  private readonly learned = inject(LearnedCorrections);
 
   readonly activeId = signal(this.manager.activeModelId());
   readonly states = signal<ReadonlyMap<string, SpeechModelState>>(new Map());
@@ -46,6 +49,17 @@ export class ModelSettingsStore {
   readonly hotwordsSupported = computed(
     () => this.manager.models.find((m) => m.id === this.activeId())?.hotwords === true,
   );
+  /** Words from learned corrections are favoured too. */
+  readonly useLearned = signal(this.manager.useLearnedHotwords());
+  /** The words the learned corrections give, most used first. */
+  private readonly learnedWords = computed(() => learnedHotwords(this.learned.items()));
+  readonly learnedCount = computed(() => this.learnedWords().length);
+
+  constructor() {
+    // The engine reads the words when it loads the model: keep them in step with the corrections.
+    effect(() => this.manager.setLearnedHotwords(this.learnedWords()));
+  }
+
   /** Some model in the catalog can use hotwords: the list is worth showing. */
   readonly hotwordsOffered = this.manager.models.some((m) => m.hotwords === true);
 
@@ -111,6 +125,18 @@ export class ModelSettingsStore {
     }
     await this.refresh();
     this.revision.update((r) => r + 1);
+  }
+
+  /** Favours learned words too, or stops; the engine rebuilds its recognizer on the next use. */
+  async setUseLearned(on: boolean): Promise<void> {
+    this.error.set(null);
+    try {
+      await this.manager.setUseLearnedHotwords(on);
+      this.useLearned.set(on);
+      this.revision.update((r) => r + 1);
+    } catch (e) {
+      this.fail(e);
+    }
   }
 
   /** Normalizes and saves the terms; the engine rebuilds its recognizer on the next use. */

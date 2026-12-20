@@ -75,6 +75,9 @@ export const EN: Messages = {
     hotwordsSave: 'Save terms',
     hotwordsSaved: (n: string) => `${n} terms saved.`,
     hotwordsNone: 'The list is empty: normal speed.',
+    hotwordsLearned: (n: string) => `Also favour words from learned corrections (${n})`,
+    hotwordsLearnedHint:
+      'What you corrected is recognized correctly more often, but every recognition becomes several times slower, also with few corrections.',
     guideLink: 'Guide and about AVA Negar',
     negarLink: 'Negar: Pinglish → Persian',
   },

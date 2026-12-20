@@ -47,6 +47,28 @@ export function normalizeHotwords(text: string): string[] {
   return [...seen];
 }
 
+/** A learned correction, as far as hotwords need it. */
+export interface LearnedTerm {
+  /** What the user wanted the recognizer to write. */
+  readonly value: string;
+  readonly hits: number;
+  readonly updatedAt: number;
+}
+
+/**
+ * The words the user taught by correcting, most used and then newest first, so the cap keeps the
+ * ones that matter. Normalized like the hotword list.
+ */
+export function learnedHotwords(items: readonly LearnedTerm[]): string[] {
+  const ranked = [...items].sort((a, b) => b.hits - a.hits || b.updatedAt - a.updatedAt);
+  return normalizeHotwords(ranked.map((i) => i.value).join('\n'));
+}
+
+/** The user's own list first, then learned words; repeats dropped, capped like the list. */
+export function combineHotwords(own: readonly string[], learned: readonly string[]): string[] {
+  return normalizeHotwords([...own, ...learned].join('\n'));
+}
+
 /** Where a model's optional files live: checking is local and fast, completing goes online. */
 export interface OptionalModelFiles {
   /** Every optional file of the model is on the device, complete. */
