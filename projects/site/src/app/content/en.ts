@@ -134,8 +134,8 @@ export const EN: SiteContent = {
             'The recognizer needs a Persian model once. Open “Models” and download one; the app checks every file against its SHA-256 checksum.',
           ],
           list: [
-            'Shenava 115M (≈137 MB): the default and the most accurate.',
-            'Shenava Koochik (≈132 MB): about as accurate, non-commercial use only.',
+            'Shenava 115M (≈137 MB): the default; in our benchmark fewer character errors than Koochik and a comparable word error rate.',
+            'Shenava Koochik (≈132 MB): comparable word error rate, non-commercial use only.',
             'Shenava Rizeh (≈38 MB): fast and small, good for phones.',
             'Whisper small (≈375 MB): multilingual, MIT licence, less accurate for Persian.',
             'Without internet: copy the model files to the device and use “Import from folder”.',

@@ -134,8 +134,8 @@ export const DE: SiteContent = {
             'Die Erkennung braucht einmalig ein persisches Modell. „Modelle“ öffnen und eines laden; die App prüft jede Datei gegen ihre SHA-256-Prüfsumme.',
           ],
           list: [
-            'Shenava 115M (≈137 MB): Standard und am genauesten.',
-            'Shenava Koochik (≈132 MB): fast so genau, nur nicht-kommerzielle Nutzung.',
+            'Shenava 115M (≈137 MB): Standard; in unserem Test weniger Zeichenfehler als Koochik bei vergleichbarer Wortfehlerrate.',
+            'Shenava Koochik (≈132 MB): vergleichbare Wortfehlerrate, nur nicht-kommerzielle Nutzung.',
             'Shenava Rizeh (≈38 MB): schnell und klein, gut für Handys.',
             'Whisper small (≈375 MB): mehrsprachig, MIT-Lizenz, für Persisch ungenauer.',
             'Ohne Internet: die Modelldateien aufs Gerät kopieren und „Aus Ordner importieren“ wählen.',

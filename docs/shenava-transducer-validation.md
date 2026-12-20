@@ -10,10 +10,13 @@ The local export passed ONNX validation and produced 136,481,470 bytes of model 
 | ------------------------ | ----------: | -----: | ----: | ---------: | -------: |
 | Current Koochik CTC int8 |       1,080 | 13.18% | 5.67% |     1.84 s | 173.53 s |
 | Shenava 115M RNNT int8   |       1,028 | 12.55% | 4.73% |     1.35 s | 170.22 s |
+| Shenava Rizeh CTC int8   |       1,422 | 17.36% | 7.44% |     2.30 s | 104.99 s |
 
 A paired bootstrap over sentences (10,000 rounds) gives 95% intervals for the transducer minus the CTC model. The WER difference lies between −1.48 and +0.20 percentage points and the CER difference between −1.30 and −0.61 points. The transducer makes fewer character errors at the same speed. Its lower word error rate is not significant on this sample.
 
 An earlier 24-sentence pilot reported 28.47% and 30.38% WER. Its normalization deleted ZWNJ, so a reference "می‌خواهم" became one word while both recognizers write "می خواهم" as two. Neither recognizer emits ZWNJ, and the comparison now treats it as a word break. The same 24 sentences then give 15.07% and 16.05% WER, with a 95% difference interval of −1.87 to +3.50 points. That sample was too small to separate the models.
+
+The Rizeh row comes from a separate run of the same command with `--ctc` pointing at the Rizeh files. Its timings come from that run and are not paired with the other two rows. The app's model settings show these three WER values, rounded to one decimal.
 
 ## App integration
 
@@ -48,7 +51,7 @@ python -m pip install 'nemo-toolkit[asr]==3.1.0' onnx==1.24.0 onnxruntime==1.32.
 ```
 
 1. Download `shenava_fa_115m_phaseB_v4.nemo` from the linked model repository. The exporter validates the published SHA-256 before restoring it.
-2. Obtain the current Koochik CTC files specified in `asr-models.ts`. Put `model.int8.onnx` and `tokens.txt` in the same local directory.
+2. Obtain the Koochik CTC files specified as `FA_SHENAVA_KOOCHIK` in `asr-models.ts`. Put `model.int8.onnx` and `tokens.txt` in the same local directory. For the Rizeh row, put the `FA_SHENAVA_RIZEH` files in a second directory. Its `model.int8.onnx` has SHA-256 `6bdd4ab80626ddfe0b19338a5c96fcc4f2021ad78899cece20a805a48dc5250d`, and its `tokens.txt` matches Koochik's.
 3. Download `test.tsv` and `audio/test.tar.gz` from the pinned FLEURS directory above. The comparison reads the original audio archive directly.
 
 ```sh
@@ -58,6 +61,10 @@ python scripts/benchmark-shenava-transducer.py \
   --references dist/asr-inputs/test.tsv --audio dist/asr-inputs/test.tar.gz \
   --ctc dist/asr-inputs/koochik --transducer dist/asr-inputs/shenava-rnnt-int8 \
   --threads 4
+python scripts/benchmark-shenava-transducer.py \
+  --references dist/asr-inputs/test.tsv --audio dist/asr-inputs/test.tar.gz \
+  --ctc dist/asr-inputs/rizeh --transducer dist/asr-inputs/shenava-rnnt-int8 \
+  --threads 4
 ```
 
-The export writes the three INT8 ONNX graphs, recognition tokens, SentencePiece vocabulary, and a manifest of byte sizes and SHA-256 hashes. The comparison takes the first recording for each distinct sentence ID in the pinned TSV; `--limit N` keeps the first N IDs. Both recognizers receive the same 16 kHz mono samples and use greedy decoding with four CPU threads. It compares normalized raw hypotheses with the references and reports corpus-level WER and CER with paired bootstrap intervals for their differences. Normalization treats ZWNJ as a word break. Character error rate excludes spaces. Timed decoding starts with prepared audio and model loading is reported separately.
+The export writes the three INT8 ONNX graphs, recognition tokens, SentencePiece vocabulary, and a manifest of byte sizes and SHA-256 hashes. The JSON output names the CTC directory as `ctc_model` and reports the `ctc` and `transducer` results. The comparison takes the first recording for each distinct sentence ID in the pinned TSV; `--limit N` keeps the first N IDs. Both recognizers receive the same 16 kHz mono samples and use greedy decoding with four CPU threads. It compares normalized raw hypotheses with the references and reports corpus-level WER and CER with paired bootstrap intervals for their differences. Normalization treats ZWNJ as a word break. Character error rate excludes spaces. Timed decoding starts with prepared audio and model loading is reported separately.

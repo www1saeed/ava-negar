@@ -1,4 +1,4 @@
-"""Compare the two int8 Shenava recognizers on a fixed Persian FLEURS sample."""
+"""Compare an int8 NeMo CTC recognizer (Koochik or Rizeh) with the Shenava 115M transducer on FLEURS."""
 
 import argparse
 import csv
@@ -159,8 +159,9 @@ def main() -> None:
         "sentence_ids": [identifier for identifier, _, _ in clips],
         "audio_seconds": sum(len(samples) for _, _, samples in clips) / 16000,
         "threads": args.threads,
-        "koochik_ctc": ctc,
-        "shenava_115m_rnnt": transducer,
+        "ctc_model": args.ctc.name,
+        "ctc": ctc,
+        "transducer": transducer,
         "wer_difference_95ci": paired_bootstrap(ctc_clips, transducer_clips, 0),
         "cer_difference_95ci": paired_bootstrap(ctc_clips, transducer_clips, 2),
     }
