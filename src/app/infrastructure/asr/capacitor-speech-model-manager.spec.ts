@@ -133,6 +133,31 @@ describe('CapacitorSpeechModelManager', () => {
     expect(manager.engineModelId()).toBe(SUCCESSOR); // not the deleted export
   });
 
+  it('keeps the replaced model when the successor is chosen while the start decides', async () => {
+    const { plugin } = fakePlugin();
+    const other = ASR_MODEL_CATALOG[1].model.id;
+    let open = () => undefined as void;
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    let otherChecks = 0;
+    vi.mocked(plugin.getModelInfo).mockImplementation(async ({ model }) => {
+      // The cleanup's check of the chosen model (the second one) waits for the new choice.
+      if (model.id === other && ++otherChecks === 2) await gate;
+      const available = model.id === other || model.id === REPLACED;
+      return { available, path: '', sizeBytes: available ? 1 : 0 };
+    });
+    const prefs = memoryStore();
+    await prefs.set(ACTIVE_MODEL_KEY, other);
+    const manager = new CapacitorSpeechModelManager(plugin, prefs);
+    await manager.restore();
+    await vi.waitFor(() => expect(otherChecks).toBe(2));
+
+    const choice = manager.setActiveModel(SUCCESSOR);
+    open();
+    await choice;
+    expect(plugin.deleteModel).not.toHaveBeenCalled();
+    expect(manager.engineModelId()).toBe(REPLACED);
+  });
+
   it('maps plugin info to the model state', async () => {
     const { plugin } = fakePlugin();
     const manager = new CapacitorSpeechModelManager(plugin, memoryStore());

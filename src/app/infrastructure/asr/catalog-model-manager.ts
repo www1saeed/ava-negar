@@ -89,10 +89,14 @@ export abstract class CatalogModelManager implements SpeechModelManager {
       try {
         // Only when something is there: on Android a delete also unloads the engine.
         if ((await this.state(retired.model.id)).bytesOnDevice === 0) continue;
-        const replaced =
-          (await this.state(retired.successor)).installed ||
-          (await this.state(this.activeId)).installed;
-        if (replaced) await this.removeRetired(retired.model.id);
+        const successorInstalled = (await this.state(retired.successor)).installed;
+        const chosen = this.activeId;
+        const chosenInstalled = (await this.state(chosen)).installed;
+        // Decided again at the last moment: the user may have changed the choice meanwhile, e.g.
+        // back to the successor, which then needs this model as its stand-in.
+        const stillReplaced = () =>
+          successorInstalled || (chosenInstalled && this.activeId === chosen);
+        if (stillReplaced()) await this.removeRetired(retired.model.id, stillReplaced);
       } catch {
         // Storage not readable: try again on the next start.
       }
@@ -190,6 +194,9 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   ): Promise<void>;
   abstract importFromFolder(id: string, onProgress?: ModelProgressCallback): Promise<boolean>;
   abstract remove(id: string): Promise<void>;
-  /** Deletes the files of a model the catalog no longer offers (RETIRED_ASR_MODELS), if present. */
-  protected abstract removeRetired(id: string): Promise<void>;
+  /**
+   * Deletes the files of a model the catalog no longer offers (RETIRED_ASR_MODELS), if present.
+   * With `when`, only if it still holds right before the delete, after any wait for a lock.
+   */
+  protected abstract removeRetired(id: string, when?: () => boolean): Promise<void>;
 }

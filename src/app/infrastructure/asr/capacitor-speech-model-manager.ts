@@ -65,8 +65,8 @@ export class CapacitorSpeechModelManager extends CatalogModelManager {
     await this.plugin.deleteModel({ modelId: catalogEntry(id).model.id });
   }
 
-  protected async removeRetired(id: string): Promise<void> {
-    await this.plugin.deleteModel({ modelId: id }); // a missing folder is no error
+  protected async removeRetired(id: string, when = () => true): Promise<void> {
+    if (when()) await this.plugin.deleteModel({ modelId: id }); // a missing folder is no error
   }
 
   private async withProgress<T>(
