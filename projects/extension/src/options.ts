@@ -29,7 +29,8 @@ const mb = (bytes: number) => `${Math.round(bytes / 1e6)} MB`;
 let busy = false;
 
 async function renderModels(): Promise<void> {
-  await models.restore();
+  // The recorder keeps its starting choice until the dictation finishes.
+  await models.restore({ retainUntilSuccessorInstalled: true });
   const list = $('models');
   const rows = await Promise.all(
     models.models.map(async (m) => ({ m, state: await models.state(m.id) })),

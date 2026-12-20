@@ -348,6 +348,7 @@ describe('OpfsSpeechModelManager', () => {
     successorInstalled: boolean,
     chosen?: string,
     chosenInstalled = false,
+    restoreOptions?: Parameters<OpfsSpeechModelManager['restore']>[0],
   ) {
     const root = new FakeDir();
     const models = await root.getDirectoryHandle(MODELS_DIR, { create: true });
@@ -366,7 +367,7 @@ describe('OpfsSpeechModelManager', () => {
         (id === chosen && chosenInstalled);
       return { installed, bytesOnDevice: installed ? 1 : 0 };
     });
-    await manager.restore();
+    await manager.restore(restoreOptions);
     return { manager, models, replaced };
   }
 
@@ -395,6 +396,17 @@ describe('OpfsSpeechModelManager', () => {
     const { models, replaced } = await withReplacedModel(false, other);
     await new Promise((resolve) => setTimeout(resolve));
     expect(models.entries.has(replaced)).toBe(true);
+  });
+
+  it('can retain the replaced model for a recorder in another page until its successor is installed', async () => {
+    const other = ASR_MODEL_CATALOG[1].model.id;
+    const restoreOptions = { retainUntilSuccessorInstalled: true };
+    const pending = await withReplacedModel(false, other, true, restoreOptions);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(pending.models.entries.has(pending.replaced)).toBe(true);
+
+    const installed = await withReplacedModel(true, other, true, restoreOptions);
+    await vi.waitFor(() => expect(installed.models.entries.has(installed.replaced)).toBe(false));
   });
 
   it('downloads, verifies and marks the model as installed', async () => {

@@ -27,12 +27,12 @@ export abstract class CatalogModelManager implements SpeechModelManager {
 
   constructor(private readonly prefs: KeyValueStore) {}
 
-  async restore(): Promise<void> {
+  async restore({ retainUntilSuccessorInstalled = false } = {}): Promise<void> {
     await this.restoreHotwords();
     await this.restoreActiveModel();
     await this.findStandIn();
     // In the background: freeing the space must not delay the start, and a failure only leaves it.
-    this.cleanup = this.removeReplacedModels();
+    this.cleanup = this.removeReplacedModels(retainUntilSuccessorInstalled);
   }
 
   private async restoreActiveModel(): Promise<void> {
@@ -85,13 +85,14 @@ export abstract class CatalogModelManager implements SpeechModelManager {
    * chosen model is installed. Until then it stays, even when it is not standing in, so a switch
    * back to its successor still works offline. The settings do not list it, so nobody else can.
    */
-  private async removeReplacedModels(): Promise<void> {
+  private async removeReplacedModels(retainUntilSuccessorInstalled: boolean): Promise<void> {
     for (const retired of RETIRED_ASR_MODELS) {
       if (retired.model.id === this.standIn) continue;
       try {
         // Only when something is there: on Android a delete also unloads the engine.
         if ((await this.state(retired.model.id)).bytesOnDevice === 0) continue;
         const successorInstalled = (await this.state(retired.successor)).installed;
+        if (retainUntilSuccessorInstalled && !successorInstalled) continue;
         const chosen = this.activeId;
         const chosenInstalled = (await this.state(chosen)).installed;
         // Decided again at the last moment: the user may have changed the choice meanwhile, e.g.
