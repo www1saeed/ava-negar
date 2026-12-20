@@ -116,6 +116,22 @@ export abstract class CatalogModelManager implements SpeechModelManager {
     void this.removeRetired(standIn).catch(() => undefined);
   }
 
+  /**
+   * Drops a stand-in whose files are gone and looks again. Another page over the same storage (the
+   * add-on's options page next to its recorder) deletes it once it has installed the successor,
+   * and this manager does not hear of it. Call when loading the engine's model failed.
+   */
+  async recheckStandIn(): Promise<void> {
+    const standIn = this.standIn;
+    if (!standIn) return;
+    try {
+      if ((await this.state(standIn)).installed) return;
+    } catch {
+      return; // Storage not readable: nothing better to choose.
+    }
+    if (this.standIn === standIn) await this.findStandIn();
+  }
+
   activeModelId(): string {
     return this.activeId;
   }
