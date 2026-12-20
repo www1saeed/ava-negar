@@ -1,0 +1,38 @@
+import { FA_SHENAVA_115M_TRANSDUCER, FA_SHENAVA_KOOCHIK } from './asr-models';
+import { MAX_HOTWORDS, normalizeHotwords, supportsHotwords } from './hotwords';
+
+describe('normalizeHotwords', () => {
+  it('writes terms the way the recognizer spells them', () => {
+    expect(normalizeHotwords('ذی‌حجه\nكتاب\r\nمسجدالحرام')).toEqual([
+      'ذی حجه',
+      'کتاب',
+      'مسجدالحرام',
+    ]);
+  });
+
+  it('drops empty, repeated and overlong lines and file syntax', () => {
+    const long = 'ا'.repeat(61);
+    expect(normalizeHotwords('  طواف  \n\nطواف\nغفار :3\nصفا/مروه\n' + long)).toEqual([
+      'طواف',
+      'غفار',
+      'صفا مروه',
+    ]);
+  });
+
+  it('removes vowel marks and caps the list', () => {
+    expect(normalizeHotwords('مُحَمَّد\nCOVID ۱۹')).toEqual(['محمد']);
+    const many = Array.from({ length: MAX_HOTWORDS + 5 }, (_, i) =>
+      String.fromCharCode(0x0628 + (i % 18), 0x0628 + Math.floor(i / 18)),
+    ).join('\n');
+    expect(normalizeHotwords(many)).toHaveLength(MAX_HOTWORDS);
+  });
+});
+
+describe('supportsHotwords', () => {
+  it('is true only for a transducer with its BPE vocabulary', () => {
+    expect(supportsHotwords(FA_SHENAVA_115M_TRANSDUCER)).toBe(true);
+    expect(supportsHotwords(FA_SHENAVA_KOOCHIK)).toBe(false);
+    const files = FA_SHENAVA_115M_TRANSDUCER.files.filter((f) => f.role !== 'bpeVocab');
+    expect(supportsHotwords({ ...FA_SHENAVA_115M_TRANSDUCER, files })).toBe(false);
+  });
+});

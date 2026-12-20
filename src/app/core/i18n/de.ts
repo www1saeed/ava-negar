@@ -68,6 +68,14 @@ export const DE: Messages = {
     confirmDelete: 'Wirklich löschen?',
     download: 'Laden',
     importFolder: 'Aus Ordner importieren',
+    hotwordsTitle: 'Besondere Begriffe',
+    hotwordsHint:
+      'Ein Wort oder eine Wendung pro Zeile, zum Beispiel Namen und Fachbegriffe. Das Modell bevorzugt sie, die Erkennung wird dadurch aber mehrfach langsamer. Trag nur Begriffe ein, die wirklich vorkommen.',
+    hotwordsUnsupported:
+      'Das aktive Modell nutzt diese Liste nicht; nur Shenava 115M unterstützt sie.',
+    hotwordsSave: 'Begriffe speichern',
+    hotwordsSaved: (n: string) => `${n} Begriffe gespeichert.`,
+    hotwordsNone: 'Die Liste ist leer: normale Geschwindigkeit.',
     guideLink: 'Anleitung und Infos zu AVA Negar',
     negarLink: 'Negar: Pinglish → Persisch',
   },

@@ -9,6 +9,9 @@ data class ModelSpec(
     val type: Type,
     val language: String,
     val files: List<ModelFile>,
+    /** Normalized terms to favour (transducer with a `bpeVocab` file only); empty for none. */
+    val hotwords: List<String> = emptyList(),
+    val hotwordsScore: Float = DEFAULT_HOTWORDS_SCORE,
 ) {
     enum class Type(val js: String) {
         NEMO_CTC("nemo_ctc"),
@@ -22,7 +25,10 @@ data class ModelSpec(
         val url: String,
         val sha256: String?,
         val sizeBytes: Long?,
-    )
+    ) {
+        /** The model works without it: the BPE vocabulary only serves hotwords. */
+        val optional: Boolean get() = role == "bpeVocab"
+    }
 
     fun dir(modelsRoot: File) = File(modelsRoot, id)
 
@@ -32,12 +38,27 @@ data class ModelSpec(
     }
 
     /** All files exist and, where a size is given, are complete. */
-    fun isComplete(modelsRoot: File) = files.all { f ->
-        val file = File(dir(modelsRoot), f.fileName)
-        file.isFile && file.length() > 0 && (f.sizeBytes == null || file.length() == f.sizeBytes)
+    /** All required files are there; optional ones (the hotwords vocabulary) may be missing. */
+    fun isComplete(modelsRoot: File) = files.filterNot { it.optional }.all { it.isPresent(modelsRoot) }
+
+    /** Every optional file is there with its exact size: hotwords can use the vocabulary. */
+    fun optionalComplete(modelsRoot: File) = files.filter { it.optional }.all { it.isPresent(modelsRoot) }
+
+    private fun ModelFile.isPresent(modelsRoot: File): Boolean {
+        val file = File(dir(modelsRoot), fileName)
+        return file.isFile && file.length() > 0 && (sizeBytes == null || file.length() == sizeBytes)
     }
 
+    /** Hotwords apply: a transducer with its BPE vocabulary on the device and at least one term. */
+    fun usesHotwords(modelsRoot: File): Boolean =
+        type == Type.NEMO_TRANSDUCER &&
+            hotwords.isNotEmpty() &&
+            files.any { it.role == "bpeVocab" && it.isPresent(modelsRoot) }
+
     companion object {
+        const val DEFAULT_HOTWORDS_SCORE = 4f
+        private const val MAX_HOTWORDS = 200
+
         private val SAFE_NAME = Regex("^[A-Za-z0-9._-]{1,128}$")
 
         fun requireSafeName(name: String, what: String): String {
@@ -71,7 +92,17 @@ data class ModelSpec(
             }
             val missing = REQUIRED_ROLES.getValue(type) - files.map { it.role }.toSet()
             require(missing.isEmpty()) { "Model $id (${type.js}) is missing files: $missing" }
-            return ModelSpec(id, type, obj.getString("language") ?: "fa", files)
+            val hotwordsJs = obj.optJSONArray("hotwords")
+            // One term per line in the hotwords file: line breaks inside a term would split it.
+            val hotwords = (0 until (hotwordsJs?.length() ?: 0))
+                .map { hotwordsJs!!.getString(it).replace(Regex("\\s+"), " ").trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .take(MAX_HOTWORDS)
+            val score = obj.optDouble("hotwordsScore", DEFAULT_HOTWORDS_SCORE.toDouble())
+                .toFloat()
+                .takeIf { it.isFinite() && it > 0f } ?: DEFAULT_HOTWORDS_SCORE
+            return ModelSpec(id, type, obj.getString("language") ?: "fa", files, hotwords, score)
         }
     }
 }

@@ -62,8 +62,37 @@ describe('SherpaWorkerClient', () => {
         { role: 'decoder', fileName: 'decoder.int8.onnx' },
         { role: 'joiner', fileName: 'joiner.int8.onnx' },
         { role: 'tokens', fileName: 'tokens.txt' },
+        { role: 'bpeVocab', fileName: 'bpe.vocab' },
       ],
+      hotwords: [],
     });
+  });
+
+  it('reloads the same model when its hotwords change', async () => {
+    const { worker, sent } = fakeWorker();
+    const client = new SherpaWorkerClient(() => worker);
+    const spec = FA_SHENAVA_115M_TRANSDUCER;
+    await client.load(spec);
+    await client.load({ ...spec, hotwords: ['طواف'], hotwordsScore: 4 });
+    await client.load({ ...spec, hotwords: ['طواف'], hotwordsScore: 4 });
+    await client.load({ ...spec, hotwords: ['طواف', 'غربت'], hotwordsScore: 4 });
+    expect(sent.map((s) => (s.message as { hotwords?: string[] }).hotwords)).toEqual([
+      [],
+      ['طواف'],
+      ['طواف', 'غربت'],
+    ]);
+    expect(sent[1].message).toMatchObject({ hotwordsScore: 4 });
+  });
+
+  it('reloads the same list once the vocabulary file is part of the spec', async () => {
+    const { worker, sent } = fakeWorker();
+    const client = new SherpaWorkerClient(() => worker);
+    const spec = FA_SHENAVA_115M_TRANSDUCER;
+    const plain = { ...spec, files: spec.files.filter((f) => f.role !== 'bpeVocab') };
+    await client.load(plain);
+    await client.load(plain);
+    await client.load({ ...spec, hotwords: ['طواف'], hotwordsScore: 4 });
+    expect(sent).toHaveLength(2);
   });
 
   it('transfers the samples and returns the text', async () => {

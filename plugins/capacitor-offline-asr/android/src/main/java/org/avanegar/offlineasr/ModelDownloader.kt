@@ -54,30 +54,44 @@ class ModelDownloader(private val modelsRoot: File) {
             }
             target.delete()
             val part = File(dir, "${f.fileName}.part")
-            val base = doneBefore
             try {
-                fetch(f.url, part) { received -> progress.onProgress(base + received, maxOf(total, base + received)) }
-            } catch (e: IOException) {
+                fetchVerified(f, part, target, doneBefore, total, progress)
+            } catch (e: Exception) {
                 // A closed connection fails with its own error: report it as what it is.
                 checkCancelled()
-                throw e
+                if (!f.optional) throw e
+                // The model works without an optional file (the hotwords vocabulary): skip it, the
+                // app fetches it again when hotwords need it.
+                part.delete()
+                continue
             }
-            if (f.sizeBytes != null && part.length() != f.sizeBytes) {
-                throw IOException("${f.fileName}: expected ${f.sizeBytes} bytes, got ${part.length()}")
-            }
-            if (f.sha256 != null) {
-                val actual = sha256(part, this::checkCancelled)
-                if (actual != f.sha256) {
-                    part.delete()
-                    throw IOException("${f.fileName}: checksum mismatch")
-                }
-            }
-            // The last check before the file counts: a cancel during the hash must not install it.
-            checkCancelled()
-            if (!part.renameTo(target)) throw IOException("Could not move ${part.name} into place")
             doneBefore += target.length()
         }
         progress.onProgress(total, total)
+    }
+
+    private fun fetchVerified(
+        f: ModelSpec.ModelFile,
+        part: File,
+        target: File,
+        base: Long,
+        total: Long,
+        progress: Progress,
+    ) {
+        fetch(f.url, part) { received -> progress.onProgress(base + received, maxOf(total, base + received)) }
+        if (f.sizeBytes != null && part.length() != f.sizeBytes) {
+            throw IOException("${f.fileName}: expected ${f.sizeBytes} bytes, got ${part.length()}")
+        }
+        if (f.sha256 != null) {
+            val actual = sha256(part, this::checkCancelled)
+            if (actual != f.sha256) {
+                part.delete()
+                throw IOException("${f.fileName}: checksum mismatch")
+            }
+        }
+        // The last check before the file counts: a cancel during the hash must not install it.
+        checkCancelled()
+        if (!part.renameTo(target)) throw IOException("Could not move ${part.name} into place")
     }
 
     private fun fetch(url: String, part: File, onBytes: (Long) -> Unit) {

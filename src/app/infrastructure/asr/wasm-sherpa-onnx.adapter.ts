@@ -1,3 +1,4 @@
+import type { AsrModelSpec } from 'capacitor-offline-asr';
 import type {
   DownloadProgressCallback,
   FileTranscriptionResult,
@@ -12,6 +13,7 @@ import {
   startMicrophoneCapture,
 } from './wasm/pcm-audio';
 import { SherpaWorkerClient } from './wasm/sherpa-worker-client';
+import { HotwordSpecs } from './hotwords';
 
 /** Browser audio input; replaced in tests. */
 export interface WasmAudio {
@@ -34,12 +36,15 @@ export const browserAudio: WasmAudio = {
  */
 export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   private capture: AudioCapture | null = null;
+  private readonly hotwordSpecs: HotwordSpecs;
 
   constructor(
     private readonly models: CatalogModelManager,
     private readonly worker = new SherpaWorkerClient(),
     private readonly audio: WasmAudio = browserAudio,
-  ) {}
+  ) {
+    this.hotwordSpecs = new HotwordSpecs(models);
+  }
 
   async isModelDownloaded(): Promise<boolean> {
     const installed = (await this.models.state(this.models.activeModelId())).installed;
@@ -74,10 +79,15 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
 
   private async transcribeBytes(bytes: ArrayBuffer): Promise<string> {
     const samples = await this.audio.decode(bytes);
-    await this.worker.load(this.models.activeSpec());
+    await this.worker.load(await this.loadableSpec());
     const texts: string[] = [];
     for (const piece of splitAtPauses(samples)) texts.push(await this.worker.transcribe(piece));
     return texts.filter((t) => t.length > 0).join(' ');
+  }
+
+  /** The active spec with hotwords only while their vocabulary is on the device. */
+  private loadableSpec(): Promise<AsrModelSpec> {
+    return this.hotwordSpecs.resolve(this.models.activeSpec());
   }
 
   private async assertModel(): Promise<void> {
@@ -88,8 +98,10 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
 
   /** Loads the model in the background so the first transcription does not wait for it. */
   private warmUp(): void {
-    this.worker.load(this.models.activeSpec()).catch(() => {
-      // A failed warm-up shows up again (with its error) on the first transcription.
-    });
+    this.loadableSpec()
+      .then((spec) => this.worker.load(spec))
+      .catch(() => {
+        // A failed warm-up shows up again (with its error) on the first transcription.
+      });
   }
 }

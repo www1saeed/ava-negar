@@ -6,7 +6,9 @@
 //
 // Protocol (every request carries an `id`, every reply repeats it):
 //   → { id, type: 'load', modelId, modelType: 'nemo_ctc' | 'nemo_transducer' | 'whisper', language,
-//       files: [{ role, fileName }] }                            ← { id, type: 'loaded' }
+//       files: [{ role, fileName }], hotwords?: string[], hotwordsScore?: number }
+//                                                              ← { id, type: 'loaded' }
+//     Hotwords (transducer with a bpeVocab file only) switch to modified beam search.
 //   → { id, type: 'transcribe', samples: Float32Array (16 kHz mono) }
 //                                                              ← { id, type: 'result', text }
 //   any failure                                                ← { id, type: 'error', message }
@@ -25,7 +27,7 @@ importScripts(
 
 let modulePromise = null;
 let recognizer = null;
-let loadedModelId = null;
+let loadedKey = null;
 
 function engine() {
   modulePromise ??= SherpaOnnx({
@@ -48,7 +50,7 @@ async function readModelFile(modelId, fileName) {
   return new Uint8Array(await file.arrayBuffer());
 }
 
-function recognizerConfig(request, paths) {
+function recognizerConfig(request, paths, hotwordsFile) {
   const modelConfig = {
     tokens: paths.tokens,
     numThreads: 1,
@@ -64,6 +66,10 @@ function recognizerConfig(request, paths) {
       joiner: paths.joiner,
     };
     modelConfig.modelType = 'nemo_transducer';
+    if (hotwordsFile) {
+      modelConfig.modelingUnit = 'bpe';
+      modelConfig.bpeVocab = paths.bpeVocab;
+    }
   } else if (request.modelType === 'whisper') {
     modelConfig.whisper = {
       encoder: paths.encoder,
@@ -74,19 +80,39 @@ function recognizerConfig(request, paths) {
   } else {
     throw new Error(`Unsupported model type: ${request.modelType}`);
   }
-  return {
+  const config = {
     featConfig: { sampleRate: SAMPLE_RATE, featureDim: 80 },
     modelConfig,
     decodingMethod: 'greedy_search',
   };
+  if (hotwordsFile) {
+    Object.assign(config, {
+      decodingMethod: 'modified_beam_search',
+      maxActivePaths: 4,
+      hotwordsFile,
+      hotwordsScore: request.hotwordsScore || 4,
+    });
+  }
+  return config;
+}
+
+/**
+ * The load request's identity: the same model with other files or hotwords needs a new
+ * recognizer.
+ */
+function loadKey(request) {
+  const files = request.files.map((f) => f.fileName).join('|');
+  return [request.modelId, files, request.hotwordsScore ?? '', ...(request.hotwords ?? [])].join(
+    '\n',
+  );
 }
 
 async function load(request) {
-  if (loadedModelId === request.modelId && recognizer) return;
+  if (loadedKey === loadKey(request) && recognizer) return;
   const Module = await engine();
   recognizer?.free();
   recognizer = null;
-  loadedModelId = null;
+  loadedKey = null;
 
   // The engine reads models from its in-memory file system: copy them in, build the
   // recognizer, then delete the copies again so the model is not held in memory twice.
@@ -100,12 +126,28 @@ async function load(request) {
   try {
     for (const file of request.files) {
       const path = `${MODEL_DIR}/${file.fileName}`;
-      Module.FS.writeFile(path, await readModelFile(request.modelId, file.fileName));
+      let bytes;
+      try {
+        bytes = await readModelFile(request.modelId, file.fileName);
+      } catch (e) {
+        // The hotwords vocabulary is optional: without it, decoding runs without hotwords.
+        if (file.role === 'bpeVocab' && e?.name === 'NotFoundError') continue;
+        throw e;
+      }
+      Module.FS.writeFile(path, bytes);
       written.push(path);
       paths[file.role] = path;
     }
-    recognizer = new OfflineRecognizer(recognizerConfig(request, paths), Module);
-    loadedModelId = request.modelId;
+    // A file that was listed but missing must not count as loaded: the next request retries it.
+    const skipped = request.files.some((f) => !paths[f.role]);
+    let hotwordsFile = '';
+    if (request.modelType === 'nemo_transducer' && paths.bpeVocab && request.hotwords?.length) {
+      hotwordsFile = `${MODEL_DIR}/hotwords.txt`;
+      Module.FS.writeFile(hotwordsFile, request.hotwords.join('\n') + '\n');
+      written.push(hotwordsFile);
+    }
+    recognizer = new OfflineRecognizer(recognizerConfig(request, paths, hotwordsFile), Module);
+    loadedKey = skipped ? null : loadKey(request);
   } finally {
     for (const path of written) Module.FS.unlink(path);
   }

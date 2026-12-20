@@ -116,9 +116,24 @@ function streamOf(bytes: Uint8Array): ReadableStream<Uint8Array> {
   });
 }
 
+const VOCAB_BYTES = encode('<unk>\t0\n▁سلام\t-1\n');
+const VOCAB_FILE = {
+  role: 'bpeVocab' as const,
+  fileName: 'bpe.vocab',
+  url: 'https://example.test/bpe.vocab',
+  sha256: bytesToHex(sha256(VOCAB_BYTES)),
+  sizeBytes: VOCAB_BYTES.length,
+};
+/** The test model with the optional hotwords vocabulary. */
+const VOCAB_ENTRY: CatalogEntry = {
+  model: { ...TEST_ENTRY.model, sizeBytes: TEST_ENTRY.model.sizeBytes + VOCAB_BYTES.length },
+  spec: { ...TEST_ENTRY.spec, files: [...TEST_ENTRY.spec.files, VOCAB_FILE] },
+};
+
 const BODIES: Record<string, Uint8Array> = {
   'https://example.test/model.int8.onnx': MODEL_BYTES,
   'https://example.test/tokens.txt': TOKENS_BYTES,
+  'https://example.test/bpe.vocab': VOCAB_BYTES,
 };
 
 function fakeFile(name: string, bytes: Uint8Array): File {
@@ -152,7 +167,12 @@ function setup(overrides: Partial<OpfsSpeechModelOptions> = {}, root = new FakeD
   const fetchFn = vi.fn(async (url: string | URL | Request) => {
     const body = BODIES[String(url)];
     return body
-      ? ({ ok: true, status: 200, body: streamOf(body) } as unknown as Response)
+      ? ({
+          ok: true,
+          status: 200,
+          body: streamOf(body),
+          arrayBuffer: async () => body.slice().buffer,
+        } as unknown as Response)
       : ({ ok: false, status: 404, body: null } as unknown as Response);
   });
   const manager = new OpfsSpeechModelManager({
@@ -172,6 +192,146 @@ function setup(overrides: Partial<OpfsSpeechModelOptions> = {}, root = new FakeD
     (root.entries.get(MODELS_DIR) as FakeDir | undefined)?.entries.get(ID) as FakeDir | undefined;
   return { manager, root, fetchFn, modelFolder };
 }
+
+describe('OpfsSpeechModelManager optional files', () => {
+  const withVocab = { entry: () => VOCAB_ENTRY };
+
+  it('a model installed without the vocabulary stays installed and gets it later', async () => {
+    const root = new FakeDir();
+    await setup({}, root).manager.download(ID); // installed before the vocabulary existed
+    const { manager, fetchFn, modelFolder } = setup(withVocab, root);
+    expect((await manager.state(ID)).installed).toBe(true);
+
+    await manager.completeOptionalFiles(ID);
+    const stored = (modelFolder()!.entries.get('bpe.vocab') as FakeFileHandle).data;
+    expect([...stored]).toEqual([...VOCAB_BYTES]);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+
+    await manager.completeOptionalFiles(ID); // already there: no second download
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a damaged vocabulary and writes nothing', async () => {
+    const root = new FakeDir();
+    await setup({}, root).manager.download(ID);
+    const damaged = { ...VOCAB_FILE, sha256: '0'.repeat(64) };
+    const { manager, modelFolder } = setup(
+      {
+        entry: () => ({
+          ...VOCAB_ENTRY,
+          spec: { ...VOCAB_ENTRY.spec, files: [...TEST_ENTRY.spec.files, damaged] },
+        }),
+      },
+      root,
+    );
+    await expect(manager.completeOptionalFiles(ID)).rejects.toThrow('CHECKSUM_MISMATCH');
+    expect(modelFolder()!.entries.has('bpe.vocab')).toBe(false);
+  });
+
+  it('a damaged vocabulary turns only hotwords off and is repaired', async () => {
+    const root = new FakeDir();
+    await setup({}, root).manager.download(ID);
+    const { manager, modelFolder } = setup(withVocab, root);
+    const folder = modelFolder()!;
+    const damaged = await folder.getFileHandle('bpe.vocab', { create: true }); // empty file
+    expect((await manager.state(ID)).installed).toBe(true);
+    expect(await manager.hasOptionalFiles(ID)).toBe(false);
+
+    await manager.completeOptionalFiles(ID);
+    expect([...damaged.data]).toEqual([...VOCAB_BYTES]);
+    expect(await manager.hasOptionalFiles(ID)).toBe(true);
+  });
+
+  it('a failed write leaves no vocabulary file behind and can be repeated', async () => {
+    const root = new FakeDir();
+    await setup({}, root).manager.download(ID);
+    const { manager, modelFolder } = setup(withVocab, root);
+    FakeFileHandle.writeError = new DOMException('full', 'QuotaExceededError');
+    await expect(manager.completeOptionalFiles(ID)).rejects.toThrow('full');
+    expect(modelFolder()!.entries.has('bpe.vocab')).toBe(false);
+    expect((await manager.state(ID)).installed).toBe(true);
+
+    FakeFileHandle.writeError = null;
+    await manager.completeOptionalFiles(ID);
+    expect(await manager.hasOptionalFiles(ID)).toBe(true);
+  });
+
+  it('gives up a stalled vocabulary request at its deadline', async () => {
+    const root = new FakeDir();
+    await setup({}, root).manager.download(ID);
+    const stalled = vi.fn(
+      (_url: string | URL | Request, init?: RequestInit) =>
+        new Promise<Response>((_, reject) =>
+          init?.signal?.addEventListener('abort', () => reject(init.signal!.reason)),
+        ),
+    );
+    const { manager } = setup(
+      { ...withVocab, fetch: stalled as unknown as typeof fetch, optionalFileTimeoutMs: 20 },
+      root,
+    );
+    await expect(manager.completeOptionalFiles(ID)).rejects.toThrow();
+    expect(stalled).toHaveBeenCalledTimes(1);
+    // The lock is free again: the model can still be removed.
+    await manager.remove(ID);
+    expect((await manager.state(ID)).installed).toBe(false);
+  });
+
+  it('does nothing for a model that is not installed', async () => {
+    const { manager, fetchFn } = setup(withVocab);
+    await manager.completeOptionalFiles(ID);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('installs the model when only the optional vocabulary fails to download', async () => {
+    const { manager, fetchFn, modelFolder } = setup(withVocab);
+    const ok = fetchFn.getMockImplementation()!;
+    fetchFn.mockImplementation(async (url) =>
+      String(url).endsWith('bpe.vocab')
+        ? ({ ok: false, status: 503, body: null } as unknown as Response)
+        : ok(url),
+    );
+    await manager.download(ID);
+    expect((await manager.state(ID)).installed).toBe(true);
+    expect(modelFolder()!.entries.has('bpe.vocab')).toBe(false);
+    expect(await manager.hasOptionalFiles(ID)).toBe(false);
+  });
+
+  it('a required file that fails still fails the download', async () => {
+    const { manager, fetchFn } = setup(withVocab);
+    const ok = fetchFn.getMockImplementation()!;
+    fetchFn.mockImplementation(async (url) =>
+      String(url).endsWith('tokens.txt')
+        ? ({ ok: false, status: 503, body: null } as unknown as Response)
+        : ok(url),
+    );
+    await expect(manager.download(ID)).rejects.toThrow('DOWNLOAD_FAILED');
+    expect((await manager.state(ID)).installed).toBe(false);
+  });
+
+  it('imports a folder whose vocabulary is another one, leaving it out', async () => {
+    const other = encode('another vocabulary of the wrong size');
+    const sameSize = new Uint8Array(VOCAB_BYTES.length).fill(65); // right size, wrong content
+    for (const vocab of [other, sameSize]) {
+      const picked = [
+        fakeFile('model.int8.onnx', MODEL_BYTES),
+        fakeFile('tokens.txt', TOKENS_BYTES),
+        fakeFile('bpe.vocab', vocab),
+      ];
+      const { manager, modelFolder } = setup({ ...withVocab, pickFiles: async () => picked });
+      expect(await manager.importFromFolder(ID)).toBe(true);
+      expect((await manager.state(ID)).installed).toBe(true);
+      expect(modelFolder()!.entries.has('bpe.vocab')).toBe(false);
+    }
+  });
+
+  it('imports a folder without the optional file', async () => {
+    const picked = [fakeFile('model.int8.onnx', MODEL_BYTES), fakeFile('tokens.txt', TOKENS_BYTES)];
+    const { manager, modelFolder } = setup({ ...withVocab, pickFiles: async () => picked });
+    expect(await manager.importFromFolder(ID)).toBe(true);
+    expect((await manager.state(ID)).installed).toBe(true);
+    expect(modelFolder()!.entries.has('bpe.vocab')).toBe(false);
+  });
+});
 
 describe('OpfsSpeechModelManager', () => {
   afterEach(() => {

@@ -68,6 +68,13 @@ export const EN: Messages = {
     confirmDelete: 'Really delete?',
     download: 'Download',
     importFolder: 'Import from folder',
+    hotwordsTitle: 'Special terms',
+    hotwordsHint:
+      'One word or phrase per line, such as names and technical terms. The model prefers them, but recognition becomes several times slower. List only terms that actually occur in the speech.',
+    hotwordsUnsupported: 'The active model does not use this list; only Shenava 115M supports it.',
+    hotwordsSave: 'Save terms',
+    hotwordsSaved: (n: string) => `${n} terms saved.`,
+    hotwordsNone: 'The list is empty: normal speed.',
     guideLink: 'Guide and about AVA Negar',
     negarLink: 'Negar: Pinglish → Persian',
   },

@@ -24,7 +24,33 @@ The export is published at [1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8](
 
 In the browser, the app downloaded and verified the model through the model settings. Its worker, with one WebAssembly thread, then decoded the 32.4-second recording of FLEURS sentence 1735 in 5.0 seconds after a 1.9-second model load.
 
-The private recording reported in the issue showed the same direction with a larger gap: 26.8% WER for Koochik CTC and 23.7% for the transducer. The transducer is the default model. Hotwords and a measurement on a physical ARM64 phone remain open.
+The private recording reported in the issue showed the same direction with a larger gap: 26.8% WER for Koochik CTC and 23.7% for the transducer. The transducer is the default model. A measurement on a physical ARM64 phone remains open.
+
+## Hotwords
+
+The model settings take a list of special terms, one per line. Only the transducer uses it, because hotwords need the model's own SentencePiece vocabulary (`bpe.vocab`, 14,919 bytes, pinned like the other files). The app keeps only Persian letters, writes ي/ك as ی/ک, removes vowel marks and turns ZWNJ into a space, since the model never writes ZWNJ. With a non-empty list, the worker and the Android engine build the recognizer with `modified_beam_search`, 4 active paths, `modelingUnit: 'bpe'` and a score of 4 per token. An empty list keeps greedy search. A changed list rebuilds the recognizer on the next use.
+
+`bpe.vocab` is optional. A model installed before the file existed stays installed. A missing or damaged copy turns off only the hotwords. When hotwords are saved and the file is missing, recognition starts at once with greedy search, and the app fetches and verifies the file in the background (30-second deadline in the browser; the native HTTP timeouts on Android). The next recognition after it arrives rebuilds the recognizer with hotwords. A failed write leaves no file behind, so the next attempt can repair it. A folder import without the file also succeeds. On Android the hotwords file exists only while the recognizer is built.
+
+In the browser, FLEURS sentence 1735 (32.4 s, one WebAssembly thread) gave these results:
+
+| List                                           | Decode time | Listed terms recognized |
+| ---------------------------------------------- | ----------: | ----------------------: |
+| Empty (greedy search)                          |       4.8 s |                     1/5 |
+| پرینستون، اوپسالا، کاکتوسی، سهره، زاد و ولد    |      28.4 s |                     4/5 |
+| Same list through the app (split at pauses)    |      27.5 s |                     5/5 |
+| Three terms that do not occur in the recording |      30.0 s |                       — |
+
+Without hotwords the model wrote پیرینستون، ابسالا، کاک توسی، چهره and لذت و بلد. With unrelated terms it wrote the same text as greedy search and inserted none of them. Beam search was about six times slower here, and the pane ran in the background, which may slow it further. With 1 or 2 active paths decoding took about 9 s, but whole words were dropped, so the app keeps 4. The settings text warns that recognition gets several times slower.
+
+On the Android emulator described below, the CI debug APK of this change gave the following results through the `OfflineAsr` plugin, with two threads and the same recording:
+
+- **Without `bpe.vocab`:** the model reported as available. A request with hotwords decoded with greedy search and did not fail.
+- **Fetching the file:** `downloadModel` then fetched only `bpe.vocab` in 1.5 s.
+- **Greedy search:** 2.0 to 3.5 s. Errors: پیرینستون، لذت و بلد and کاک توسی (twice).
+- **With the five terms:** 10.1 to 10.2 s, in two runs. All four errors were corrected, and اوپسالا, which greedy search already got right, stayed right.
+- **Three unrelated terms:** 10.2 s, the same text as greedy search.
+- **Changing the list:** rebuilding the recognizer took about 1.4 s.
 
 ## Android emulator
 

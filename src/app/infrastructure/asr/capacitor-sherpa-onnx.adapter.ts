@@ -7,6 +7,12 @@ import type {
 } from '../../core/domain';
 import { DEFAULT_ASR_MODEL } from './asr-models';
 import { cancellableDownload } from './capacitor-speech-model-manager';
+import { HotwordSpecs, type OptionalModelFiles } from './hotwords';
+
+const NO_OPTIONAL_FILES: OptionalModelFiles = {
+  hasOptionalFiles: () => Promise.resolve(false),
+  completeOptionalFiles: () => Promise.resolve(),
+};
 
 /**
  * SpeechToTextEngine on top of the local `capacitor-offline-asr` plugin (sherpa-onnx).
@@ -15,13 +21,17 @@ import { cancellableDownload } from './capacitor-speech-model-manager';
  */
 export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
   private readonly spec: () => AsrModelSpec;
+  private readonly hotwordSpecs: HotwordSpecs;
 
   constructor(
     private readonly plugin: OfflineAsrPlugin,
     model: AsrModelSpec | (() => AsrModelSpec) = DEFAULT_ASR_MODEL,
     private readonly threads = 2,
+    /** Where the hotwords vocabulary is checked and fetched; without it, hotwords stay off. */
+    optionalFiles: OptionalModelFiles = NO_OPTIONAL_FILES,
   ) {
     this.spec = typeof model === 'function' ? model : () => model;
+    this.hotwordSpecs = new HotwordSpecs(optionalFiles);
   }
 
   private get model(): AsrModelSpec {
@@ -66,17 +76,24 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
 
   async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {
     const { text } = await this.plugin.transcribe({
-      model: this.model,
+      model: await this.loadableModel(),
       filePath,
       threads: this.threads,
     });
     return { rawText: text.trim() };
   }
 
+  /** The active spec with hotwords only while their vocabulary is on the device. */
+  private loadableModel(): Promise<AsrModelSpec> {
+    return this.hotwordSpecs.resolve(this.model);
+  }
+
   /** Loads the model in the background so the first transcription does not wait for it. */
   private warmUp(): void {
-    this.plugin.loadModel({ model: this.model, threads: this.threads }).catch(() => {
-      // A failed warm-up shows up again (with its error) on the first transcription.
-    });
+    this.loadableModel()
+      .then((model) => this.plugin.loadModel({ model, threads: this.threads }))
+      .catch(() => {
+        // A failed warm-up shows up again (with its error) on the first transcription.
+      });
   }
 }

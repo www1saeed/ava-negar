@@ -74,7 +74,7 @@ export function provideAvaNegar(options: { asr: AsrEngineChoice }): EnvironmentP
       provide: SPEECH_TO_TEXT_ENGINE,
       useFactory: () =>
         models instanceof CapacitorSpeechModelManager
-          ? new CapacitorSherpaOnnxAdapter(OfflineAsr, () => models.activeSpec())
+          ? new CapacitorSherpaOnnxAdapter(OfflineAsr, () => models.activeSpec(), 2, models)
           : models instanceof OpfsSpeechModelManager
             ? new WasmSherpaOnnxAdapter(models)
             : new MockSpeechToTextAdapter({ models }),

@@ -69,6 +69,13 @@ export const FA_SHENAVA_115M_TRANSDUCER: AsrModelSpec = {
       sha256: '9fdf2c0e7a00b1d6ce223a32a6e5e62a60a08767058d26c5f96021cd000ddda8',
       sizeBytes: 11_862,
     },
+    {
+      role: 'bpeVocab',
+      fileName: 'bpe.vocab',
+      url: 'https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8/resolve/558348a5d75cb2660519eded1ca08a8c6633bbe5/bpe.vocab',
+      sha256: 'd45cf35573d8b92bda04a5eb53440ef49ec5e155cabb916b43edac3830c2c06e',
+      sizeBytes: 14_919,
+    },
   ],
 };
 
@@ -150,6 +157,7 @@ export const ASR_MODEL_CATALOG: readonly CatalogEntry[] = [
       werPercent: 12.5,
       license: 'Apache-2.0',
       commercialUse: true,
+      hotwords: true,
     },
   },
   {

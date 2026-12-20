@@ -95,6 +95,52 @@ describe('CapacitorSpeechModelManager', () => {
     expect(await manager.importFromFolder(KOOCHIK.model.id)).toBe(false);
   });
 
+  it('fetches the hotwords vocabulary only for an installed model that lacks it', async () => {
+    const { plugin } = fakePlugin();
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    const transducer = ASR_MODEL_CATALOG.find((e) => e.model.hotwords)!;
+    const info = vi.mocked(plugin.getModelInfo);
+    const state = (available: boolean, optionalComplete: boolean) => ({
+      available,
+      optionalComplete,
+      path: '/m',
+      sizeBytes: 1,
+    });
+
+    info.mockResolvedValueOnce(state(true, false));
+    await manager.completeOptionalFiles(transducer.model.id);
+    expect(plugin.downloadModel).toHaveBeenCalledWith({ model: transducer.spec });
+
+    vi.mocked(plugin.downloadModel).mockClear();
+    info.mockResolvedValueOnce(state(true, true));
+    await manager.completeOptionalFiles(transducer.model.id);
+    info.mockResolvedValueOnce(state(false, false));
+    await manager.completeOptionalFiles(transducer.model.id);
+    expect(plugin.downloadModel).not.toHaveBeenCalled();
+  });
+
+  it('trusts the plugin on whether the vocabulary is complete, not the folder size', async () => {
+    const { plugin } = fakePlugin();
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    const transducer = ASR_MODEL_CATALOG.find((e) => e.model.hotwords)!;
+    const info = vi.mocked(plugin.getModelInfo);
+    // A damaged, larger vocabulary: the folder is big enough, but the file is wrong.
+    info.mockResolvedValueOnce({
+      available: true,
+      optionalComplete: false,
+      path: '/m',
+      sizeBytes: 999_999_999,
+    });
+    expect(await manager.hasOptionalFiles(transducer.model.id)).toBe(false);
+    info.mockResolvedValueOnce({
+      available: true,
+      optionalComplete: true,
+      path: '/m',
+      sizeBytes: 1,
+    });
+    expect(await manager.hasOptionalFiles(transducer.model.id)).toBe(true);
+  });
+
   it('deletes by id and rejects unknown ids', async () => {
     const { plugin } = fakePlugin();
     const manager = new CapacitorSpeechModelManager(plugin, memoryStore());

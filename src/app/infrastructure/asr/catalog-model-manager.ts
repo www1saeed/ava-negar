@@ -7,17 +7,21 @@ import type {
 } from '../../core/domain';
 import type { KeyValueStore } from '../platform/key-value-store';
 import { ASR_MODEL_CATALOG, catalogEntry } from './asr-models';
+import { HOTWORDS_SCORE, normalizeHotwords, supportsHotwords } from './hotwords';
 
 export const ACTIVE_MODEL_KEY = 'asr.activeModel';
+export const HOTWORDS_KEY = 'asr.hotwords';
 
 /** Shared part of both managers: the catalog and the persisted choice. */
 export abstract class CatalogModelManager implements SpeechModelManager {
   readonly models: readonly SpeechModel[] = ASR_MODEL_CATALOG.map((e) => e.model);
   private activeId = ASR_MODEL_CATALOG[0].model.id;
+  private terms: readonly string[] = [];
 
   constructor(private readonly prefs: KeyValueStore) {}
 
   async restore(): Promise<void> {
+    await this.restoreHotwords();
     const saved = await this.prefs.get(ACTIVE_MODEL_KEY);
     // An id from an older app version that is no longer offered falls back to the default.
     if (saved && this.models.some((m) => m.id === saved)) {
@@ -44,10 +48,40 @@ export abstract class CatalogModelManager implements SpeechModelManager {
     return this.activeId;
   }
 
-  /** The plugin spec of the active model, for the speech engine. */
+  /** The plugin spec of the active model, for the speech engine, with the hotwords it can use. */
   activeSpec(): AsrModelSpec {
-    return catalogEntry(this.activeId).spec;
+    const { spec } = catalogEntry(this.activeId);
+    if (!this.terms.length || !supportsHotwords(spec)) return spec;
+    return { ...spec, hotwords: [...this.terms], hotwordsScore: HOTWORDS_SCORE };
   }
+
+  hotwords(): readonly string[] {
+    return this.terms;
+  }
+
+  async setHotwords(text: string): Promise<readonly string[]> {
+    const terms = normalizeHotwords(text);
+    await this.prefs.set(HOTWORDS_KEY, terms.join('\n'));
+    this.terms = terms;
+    return terms;
+  }
+
+  private async restoreHotwords(): Promise<void> {
+    try {
+      this.terms = normalizeHotwords((await this.prefs.get(HOTWORDS_KEY)) ?? '');
+    } catch {
+      // Storage not readable: no hotwords until the user enters them again.
+    }
+  }
+
+  /**
+   * Fetches optional files (the hotwords vocabulary) that an installed model lacks. Does nothing
+   * for a model that is not installed; rejects when the download fails.
+   */
+  abstract completeOptionalFiles(id: string): Promise<void>;
+
+  /** Every optional file of the model is on the device and complete (a fast, local check). */
+  abstract hasOptionalFiles(id: string): Promise<boolean>;
 
   async setActiveModel(id: string): Promise<void> {
     catalogEntry(id); // throws for unknown ids
