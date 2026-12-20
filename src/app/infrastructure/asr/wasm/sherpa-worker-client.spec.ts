@@ -1,8 +1,9 @@
 import type { AsrModelSpec } from 'capacitor-offline-asr';
-import { ASR_MODEL_CATALOG } from '../asr-models';
+import { FA_SHENAVA_115M_TRANSDUCER, FA_SHENAVA_KOOCHIK, FA_SHENAVA_RIZEH } from '../asr-models';
 import { type AsrWorker, SherpaWorkerClient } from './sherpa-worker-client';
 
-const [KOOCHIK, RIZEH] = ASR_MODEL_CATALOG.map((e) => e.spec);
+const KOOCHIK = FA_SHENAVA_KOOCHIK;
+const RIZEH = FA_SHENAVA_RIZEH;
 
 interface Sent {
   readonly message: { id: number; type: string; modelId?: string; samples?: Float32Array };
@@ -45,6 +46,21 @@ describe('SherpaWorkerClient', () => {
       language: 'fa',
       files: [
         { role: 'model', fileName: 'model.int8.onnx' },
+        { role: 'tokens', fileName: 'tokens.txt' },
+      ],
+    });
+  });
+
+  it('sends every transducer file with its role', async () => {
+    const { worker, sent } = fakeWorker();
+    await new SherpaWorkerClient(() => worker).load(FA_SHENAVA_115M_TRANSDUCER);
+    expect(sent[0].message).toMatchObject({
+      type: 'load',
+      modelType: 'nemo_transducer',
+      files: [
+        { role: 'encoder', fileName: 'encoder.int8.onnx' },
+        { role: 'decoder', fileName: 'decoder.int8.onnx' },
+        { role: 'joiner', fileName: 'joiner.int8.onnx' },
         { role: 'tokens', fileName: 'tokens.txt' },
       ],
     });

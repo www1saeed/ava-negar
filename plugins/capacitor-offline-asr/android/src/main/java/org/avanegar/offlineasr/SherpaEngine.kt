@@ -5,6 +5,7 @@ import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineNemoEncDecCtcModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
 import java.io.File
 
@@ -30,6 +31,16 @@ class SherpaEngine(private val modelsRoot: File) {
                 nemo = OfflineNemoEncDecCtcModelConfig(model = spec.file(modelsRoot, "model").absolutePath),
                 tokens = tokens,
                 numThreads = threads,
+            )
+            ModelSpec.Type.NEMO_TRANSDUCER -> OfflineModelConfig(
+                transducer = OfflineTransducerModelConfig(
+                    encoder = spec.file(modelsRoot, "encoder").absolutePath,
+                    decoder = spec.file(modelsRoot, "decoder").absolutePath,
+                    joiner = spec.file(modelsRoot, "joiner").absolutePath,
+                ),
+                tokens = tokens,
+                numThreads = threads,
+                modelType = "nemo_transducer",
             )
             ModelSpec.Type.WHISPER -> OfflineModelConfig(
                 whisper = OfflineWhisperModelConfig(

@@ -6,7 +6,7 @@ import { MockSpeechToTextAdapter } from '../../infrastructure/asr/mock-speech-to
 import { memoryStore } from '../../infrastructure/platform/key-value-store';
 import { ModelSettingsStore } from './model-settings.store';
 
-const [KOOCHIK, RIZEH] = ASR_MODEL_CATALOG.map((e) => e.model.id);
+const [DEFAULT_ID, KOOCHIK, RIZEH] = ASR_MODEL_CATALOG.map((e) => e.model.id);
 
 function setup(options: ConstructorParameters<typeof MockSpeechModelManager>[0] = {}) {
   const manager = new MockSpeechModelManager({ delayMs: 0, ...options });
@@ -35,7 +35,7 @@ describe('ModelSettingsStore', () => {
     await download;
     expect(seen[0]).toBeGreaterThanOrEqual(0);
     expect(store.job()).toBeNull();
-    expect(store.rows()[0].state?.installed).toBe(true);
+    expect(store.rows()[1].state?.installed).toBe(true);
   });
 
   it('cancels a download without an error, and a new download works', async () => {
@@ -47,9 +47,9 @@ describe('ModelSettingsStore', () => {
     await download;
     expect(store.job()).toBeNull();
     expect(store.error()).toBeNull();
-    expect(store.rows()[0].state?.installed).toBe(false);
+    expect(store.rows()[1].state?.installed).toBe(false);
     await store.download(KOOCHIK);
-    expect(store.rows()[0].state?.installed).toBe(true);
+    expect(store.rows()[1].state?.installed).toBe(true);
   });
 
   it('imports from a folder, and a cancelled picker changes nothing', async () => {
@@ -101,7 +101,25 @@ describe('ModelSettingsStore', () => {
       prefs: memoryStore({ 'asr.activeModel': 'removed-model' }),
     });
     await restored.restore();
+    expect(restored.activeModelId()).toBe(DEFAULT_ID);
+  });
+
+  it('keeps an installed model when no choice was saved', async () => {
+    const prefs = memoryStore();
+    const restored = new MockSpeechModelManager({ installed: [KOOCHIK], prefs });
+    await restored.restore();
     expect(restored.activeModelId()).toBe(KOOCHIK);
+
+    // The kept model is saved: a later download of the default does not switch to it.
+    const later = new MockSpeechModelManager({ installed: [KOOCHIK, DEFAULT_ID], prefs });
+    await later.restore();
+    expect(later.activeModelId()).toBe(KOOCHIK);
+  });
+
+  it('prefers the default when it is installed and no choice was saved', async () => {
+    const restored = new MockSpeechModelManager({ installed: [KOOCHIK, DEFAULT_ID] });
+    await restored.restore();
+    expect(restored.activeModelId()).toBe(DEFAULT_ID);
   });
 
   it('runs one job at a time', async () => {
