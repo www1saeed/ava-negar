@@ -54,6 +54,8 @@ export class ModelSettingsStore {
   /** The words the learned corrections give, most used first. */
   private readonly learnedWords = computed(() => learnedHotwords(this.learned.items()));
   readonly learnedCount = computed(() => this.learnedWords().length);
+  /** Learned words are favoured now: an empty own list does not mean normal speed. */
+  readonly learnedActive = computed(() => this.useLearned() && this.learnedCount() > 0);
 
   constructor() {
     // The engine reads the words when it loads the model: keep them in step with the corrections.

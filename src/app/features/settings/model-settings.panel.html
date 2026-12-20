@@ -185,7 +185,7 @@
             aria-describedby="hotwords-learned-hint"
             [checked]="store.useLearned()"
             [disabled]="locked()"
-            (change)="store.setUseLearned($any($event.target).checked)"
+            (change)="setUseLearned($any($event.target))"
           />
           <span>
             <span class="block text-sm font-medium">{{
@@ -211,7 +211,7 @@
             }}</span>
           } @else if (store.hotwordsSaved() === 0) {
             <span class="text-sm text-slate-600" role="status">{{
-              t().settings.hotwordsNone
+              store.learnedActive() ? t().settings.hotwordsNoneLearned : t().settings.hotwordsNone
             }}</span>
           }
         </div>

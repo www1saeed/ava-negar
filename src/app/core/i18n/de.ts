@@ -76,6 +76,8 @@ export const DE: Messages = {
     hotwordsSave: 'Begriffe speichern',
     hotwordsSaved: (n: string) => `${n} Begriffe gespeichert.`,
     hotwordsNone: 'Die Liste ist leer: normale Geschwindigkeit.',
+    hotwordsNoneLearned:
+      'Die eigene Liste ist leer. Wörter aus gelernten Korrekturen werden weiter bevorzugt, die Erkennung bleibt also langsamer.',
     hotwordsLearned: (n: string) => `Auch Wörter aus gelernten Korrekturen bevorzugen (${n})`,
     hotwordsLearnedHint:
       'Was du korrigiert hast, wird öfter gleich richtig erkannt. Jede Erkennung wird dadurch aber mehrfach langsamer, auch bei wenigen Korrekturen.',

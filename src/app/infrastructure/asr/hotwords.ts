@@ -64,9 +64,19 @@ export function learnedHotwords(items: readonly LearnedTerm[]): string[] {
   return normalizeHotwords(ranked.map((i) => i.value).join('\n'));
 }
 
-/** The user's own list first, then learned words; repeats dropped, capped like the list. */
+/**
+ * The user's own list first, then the learned words that still fit under the cap (taken in rank
+ * order). The learned part is sorted, so a new ranking that keeps the same words gives the same
+ * list: the engine's cache keys include the list, and an equal list needs no new recognizer.
+ */
 export function combineHotwords(own: readonly string[], learned: readonly string[]): string[] {
-  return normalizeHotwords([...own, ...learned].join('\n'));
+  const mine = normalizeHotwords(own.join('\n'));
+  const taken = new Set(mine);
+  const extra = normalizeHotwords(learned.join('\n'))
+    .filter((term) => !taken.has(term))
+    .slice(0, Math.max(0, MAX_HOTWORDS - mine.length))
+    .sort();
+  return [...mine, ...extra];
 }
 
 /** Where a model's optional files live: checking is local and fast, completing goes online. */

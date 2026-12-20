@@ -62,4 +62,28 @@ describe('learned hotwords', () => {
     expect(combineHotwords(own, ['طواف'])).toHaveLength(MAX_HOTWORDS);
     expect(combineHotwords(own, ['طواف'])).not.toContain('طواف');
   });
+
+  it('a new ranking that keeps the same words gives the same list', () => {
+    const before = learnedHotwords([
+      { value: 'غربت', hits: 1, updatedAt: 1 },
+      { value: 'طواف', hits: 1, updatedAt: 2 },
+    ]);
+    const after = learnedHotwords([
+      { value: 'غربت', hits: 1, updatedAt: 3 }, // learned again: newer now
+      { value: 'طواف', hits: 1, updatedAt: 2 },
+    ]);
+    expect(before).not.toEqual(after);
+    expect(combineHotwords(['سعی'], before)).toEqual(combineHotwords(['سعی'], after));
+  });
+
+  it('the ranking still decides which learned words fit under the cap', () => {
+    const own = Array.from({ length: MAX_HOTWORDS - 1 }, (_, i) =>
+      String.fromCharCode(0x0628 + (i % 18), 0x0628 + Math.floor(i / 18)),
+    );
+    const ranked = learnedHotwords([
+      { value: 'غربت', hits: 1, updatedAt: 1 },
+      { value: 'طواف', hits: 5, updatedAt: 1 },
+    ]);
+    expect(combineHotwords(own, ranked).at(-1)).toBe('طواف');
+  });
 });
