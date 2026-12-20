@@ -103,6 +103,22 @@ describe('WasmSherpaOnnxAdapter', () => {
     expect(worker.load).toHaveBeenLastCalledWith(PLAIN);
   });
 
+  it('retries a failed stand-in load when the same manager installs the successor', async () => {
+    const { engine, models, worker } = setup({ installed: false });
+    const [retired] = RETIRED_ASR_MODELS;
+    await models.download(retired.model.id);
+    await models.restore();
+    expect(models.engineModelId()).toBe(retired.model.id);
+    worker.load.mockImplementationOnce(async () => {
+      await models.download(DEFAULT.model.id);
+      throw new Error('stand-in removed while loading');
+    });
+
+    await engine.startRecording();
+    expect((await engine.stopAndTranscribe()).rawText).toBeTruthy();
+    expect(worker.load).toHaveBeenLastCalledWith(PLAIN);
+  });
+
   it('recognizes with a replaced model on the device until its successor is installed', async () => {
     const [retired] = RETIRED_ASR_MODELS;
     const prefs = memoryStore();

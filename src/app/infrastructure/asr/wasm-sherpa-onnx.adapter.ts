@@ -90,12 +90,12 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
    * another page that installed its successor), it loads the model that is on the device now.
    */
   private async loadModel(): Promise<void> {
+    const attempted = await this.loadableSpec();
     try {
-      await this.worker.load(await this.loadableSpec());
+      await this.worker.load(attempted);
     } catch (e) {
-      const before = this.models.engineModelId();
       await this.models.recheckStandIn();
-      if (this.models.engineModelId() === before) throw e;
+      if (this.models.engineModelId() === attempted.id) throw e;
       await this.worker.load(await this.loadableSpec());
     }
   }
