@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { servePages } from './serve-pages.mjs';
 
+// Without the service worker: after the reload it would control the page while it still prefetches
+// the app (the context model chunks included), and WebKit then starts the suggestion worker only
+// once that is done, often after the 5 s these checks wait. The cached PWA is tested below.
+test.use({ serviceWorkers: 'block' });
+
 test('marks unknown words and lets users type a correction for a known word', async ({ page }) => {
   const pages = await servePages();
   const unknown = 'گرتاشیف';
@@ -54,4 +59,56 @@ test('marks unknown words and lets users type a correction for a known word', as
   } finally {
     await pages.close();
   }
+});
+
+test.describe('in the cached PWA', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('starts the suggestion worker from the cache while offline', async ({ page, context }) => {
+    const pages = await servePages();
+    const unknown = 'گرتاشیف';
+    const sample = unknown + ' خانه';
+    try {
+      await page.goto(pages.url);
+      await expect(page.locator('#transcript')).toBeVisible();
+      await expect
+        .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+        .toBe(true);
+      // Wait until Angular has cached every prefetched file, the worker and its chunks included.
+      const manifest = await (await fetch(new URL('ngsw.json', pages.url))).json();
+      const prefetched = manifest.assetGroups
+        .filter((group) => group.installMode === 'prefetch')
+        .flatMap((group) => group.urls);
+      expect(prefetched.some((url) => /\/worker-[^/]*\.js$/.test(url))).toBe(true);
+      await expect
+        .poll(
+          () =>
+            page.evaluate(async (urls) => {
+              const entries = await Promise.all(urls.map((url) => caches.match(url)));
+              return urls.filter((_, index) => !entries[index]);
+            }, prefetched),
+          { timeout: 30_000 },
+        )
+        .toEqual([]);
+
+      await page.evaluate((text) => {
+        sessionStorage.setItem('ava.carryOver', JSON.stringify({ text, raw: text }));
+      }, sample);
+      // A worker that fails to start would fall back to the main thread and still mark the word.
+      const workers = [];
+      page.on('worker', (worker) => workers.push(worker));
+      await context.setOffline(true);
+      const navigation = await page.reload();
+      expect(navigation?.fromServiceWorker()).toBe(true);
+      await expect(page.locator('#transcript')).toHaveValue(sample);
+      await expect(page.locator('.mark-unknown').filter({ hasText: unknown })).toHaveCount(1);
+      const worker = workers.find((each) => /\/worker-[^/]*\.js$/.test(each.url()));
+      expect(worker).toBeDefined();
+      // Answers only once its script has loaded and run, with the origin offline.
+      expect(await worker.evaluate(() => self.name)).toBe('suggester');
+    } finally {
+      await context.setOffline(false);
+      await pages.close();
+    }
+  });
 });
