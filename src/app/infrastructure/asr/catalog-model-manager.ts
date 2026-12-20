@@ -25,11 +25,13 @@ export abstract class CatalogModelManager implements SpeechModelManager {
       return;
     }
     // Without a saved choice, keep a model that is already on the device (e.g. the previous
-    // default) instead of asking for a new download after an update.
+    // default) instead of asking for a new download after an update. Save it, so downloading
+    // another model later does not change the active one on the next start.
     try {
       for (const model of this.models) {
         if ((await this.state(model.id)).installed) {
           this.activeId = model.id;
+          await this.prefs.set(ACTIVE_MODEL_KEY, model.id);
           return;
         }
       }

@@ -105,9 +105,15 @@ describe('ModelSettingsStore', () => {
   });
 
   it('keeps an installed model when no choice was saved', async () => {
-    const restored = new MockSpeechModelManager({ installed: [KOOCHIK] });
+    const prefs = memoryStore();
+    const restored = new MockSpeechModelManager({ installed: [KOOCHIK], prefs });
     await restored.restore();
     expect(restored.activeModelId()).toBe(KOOCHIK);
+
+    // The kept model is saved: a later download of the default does not switch to it.
+    const later = new MockSpeechModelManager({ installed: [KOOCHIK, DEFAULT_ID], prefs });
+    await later.restore();
+    expect(later.activeModelId()).toBe(KOOCHIK);
   });
 
   it('prefers the default when it is installed and no choice was saved', async () => {

@@ -134,7 +134,8 @@ export const EN: SiteContent = {
             'The recognizer needs a Persian model once. Open “Models” and download one; the app checks every file against its SHA-256 checksum.',
           ],
           list: [
-            'Shenava Koochik (≈132 MB): the most accurate, recommended on computers.',
+            'Shenava 115M (≈137 MB): the default and the most accurate.',
+            'Shenava Koochik (≈132 MB): about as accurate, non-commercial use only.',
             'Shenava Rizeh (≈38 MB): fast and small, good for phones.',
             'Whisper small (≈375 MB): multilingual, MIT licence, less accurate for Persian.',
             'Without internet: copy the model files to the device and use “Import from folder”.',
@@ -210,10 +211,11 @@ export const EN: SiteContent = {
         {
           title: 'The models',
           list: [
-            'Shenava Koochik: 114 M parameters, int8, word error rate 10.6 % on FLEURS-fa.',
-            'Shenava Rizeh: 32 M parameters, int8, word error rate 14.5 %.',
+            'Shenava 115M: NeMo transducer, 115 M parameters, int8, word error rate 12.5 % on FLEURS-fa. Apache-2.0.',
+            'Shenava Koochik: 114 M parameters, int8, word error rate 13.2 %.',
+            'Shenava Rizeh: 32 M parameters, int8, word error rate 17.4 %.',
             'Whisper small: multilingual (MIT); bigger and weaker on Persian.',
-            'The Shenava exports are licensed cc-by-nc-4.0: non-commercial use only.',
+            'The Koochik and Rizeh exports are licensed cc-by-nc-4.0: non-commercial use only.',
           ],
         },
         {
