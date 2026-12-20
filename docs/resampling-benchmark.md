@@ -6,7 +6,7 @@
 
 The pilot takes the first recording for each of 24 distinct Persian FLEURS test sentences (402.06 seconds). The originals are 16 kHz. It upsamples them with SoXR HQ and round-trips them through mono PCM16 or IMA ADPCM WAV with libsndfile. For each file, both resamplers receive the same decoded samples. The PCM16 baseline mirrors the Android linear arithmetic and the IMA ADPCM baseline mirrors the web linear arithmetic. The pilot uses Python implementations of that arithmetic and desktop sherpa-onnx. It does not exercise Android MediaCodec, the browser's ADPCM decoder, or the end-to-end import path.
 
-All variants use the catalogue's Shenava 115M Numbers transducer with greedy search and four threads. The script prints the model hashes, sentence IDs, corpus WER and CER, and paired bootstrap intervals. Timed processing covers resampling and recognition. It excludes WAV decoding, model load, and text post-processing. These desktop timings compare the pilot implementations and do not estimate phone or browser latency.
+All variants use the catalogue's Shenava 115M Numbers transducer with greedy search and four threads. The script runs an unmeasured warm-up decode and alternates the order of the variants across clips. It prints the model hashes, sentence IDs, corpus WER and CER, and paired bootstrap intervals. Timed processing covers resampling and recognition. It excludes WAV decoding, model load, and text post-processing. These desktop timings compare the pilot implementations and do not estimate phone or browser latency.
 
 To reproduce with the same FLEURS archives described in [the Shenava validation](shenava-transducer-validation.md), install NumPy, SoundFile, SoXR, and sherpa-onnx 2.0.4 in a Python environment and supply the Numbers model bundle pinned in the app catalogue.
 
@@ -17,10 +17,10 @@ python scripts/benchmark-resampling.py --references fa-test.tsv --audio fa-test.
 
 | Input              | WER linear / SoXR | CER linear / SoXR | Processing linear / SoXR |
 | ------------------ | ----------------: | ----------------: | -----------------------: |
-| 44.1 kHz PCM16     |   13.94% / 13.94% |     5.34% / 5.42% |         10.38 s / 9.93 s |
-| 44.1 kHz IMA ADPCM |   13.94% / 14.10% |     5.50% / 5.38% |         10.19 s / 9.94 s |
-| 48 kHz PCM16       |   14.10% / 13.78% |     5.54% / 5.38% |          9.66 s / 9.17 s |
-| 48 kHz IMA ADPCM   |   14.10% / 13.78% |     5.54% / 5.46% |          9.40 s / 8.61 s |
+| 44.1 kHz PCM16     |   13.94% / 13.94% |     5.34% / 5.42% |          7.64 s / 7.59 s |
+| 44.1 kHz IMA ADPCM |   13.94% / 14.10% |     5.50% / 5.38% |          7.64 s / 7.61 s |
+| 48 kHz PCM16       |   14.10% / 13.78% |     5.54% / 5.38% |          7.68 s / 7.54 s |
+| 48 kHz IMA ADPCM   |   14.10% / 13.78% |     5.54% / 5.46% |          7.59 s / 7.53 s |
 
 Every paired 95% interval includes zero for both WER and CER. The pilot also checked a synthetic 11 kHz tone: at both input rates the linear paths retained aliased energy after downsampling, while SoXR reduced the output RMS below 0.001 after trimming 100 output samples at each edge. That verifies the expected filter behavior independently of the speech accuracy result.
 

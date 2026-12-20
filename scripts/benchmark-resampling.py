@@ -68,37 +68,52 @@ def main():
         num_threads=4,
     )
 
-    def evaluate(prepared, convert):
-        elapsed = 0.0
-        resample_seconds = 0.0
-        errors = []
-        for reference, samples in prepared:
-            start = time.perf_counter()
-            waveform = convert(samples)
-            resample_seconds += time.perf_counter() - start
-            stream = recognizer.create_stream()
-            stream.accept_waveform(TARGET_RATE, waveform)
-            recognizer.decode_stream(stream)
-            elapsed += time.perf_counter() - start
-            guess = benchmark["normalize"](stream.result.text)
-            words = reference.split()
-            chars = reference.replace(" ", "")
-            errors.append((
-                benchmark["distance"](words, guess.split()), len(words),
-                benchmark["distance"](chars, guess.replace(" ", "")), len(chars),
-            ))
+    def decode(waveform):
+        stream = recognizer.create_stream()
+        stream.accept_waveform(TARGET_RATE, waveform)
+        recognizer.decode_stream(stream)
+        return stream.result.text
+
+    def evaluate_clip(reference, samples, convert):
+        start = time.perf_counter()
+        waveform = convert(samples)
+        resample_seconds = time.perf_counter() - start
+        hypothesis = decode(waveform)
+        elapsed = time.perf_counter() - start
+        guess = benchmark["normalize"](hypothesis)
+        words = reference.split()
+        chars = reference.replace(" ", "")
+        errors = (
+            benchmark["distance"](words, guess.split()), len(words),
+            benchmark["distance"](chars, guess.replace(" ", "")), len(chars),
+        )
+        return elapsed, resample_seconds, errors
+
+    def summarize(measurements):
+        elapsed, resample_seconds, errors = zip(*measurements)
         word_errors, words, char_errors, chars = map(sum, zip(*errors))
         return {
             "wer": word_errors / words, "cer": char_errors / chars,
-            "processing_seconds": round(elapsed, 4), "resample_seconds": round(resample_seconds, 4),
+            "processing_seconds": round(sum(elapsed), 4),
+            "resample_seconds": round(sum(resample_seconds), 4),
         }, errors
 
+    decode(clips[0][2])
     rows = []
     for rate in (44100, 48000):
         for codec in ("PCM_16", "IMA_ADPCM"):
             prepared = [(ref, fixture(samples, rate, codec)) for _, ref, samples in clips]
-            baseline, before = evaluate(prepared, lambda samples: linear(samples, rate, codec == "PCM_16"))
-            reference, after = evaluate(prepared, lambda samples: soxr.resample(samples, rate, TARGET_RATE, quality="HQ"))
+            converters = {
+                "linear": lambda samples: linear(samples, rate, codec == "PCM_16"),
+                "soxr_hq": lambda samples: soxr.resample(samples, rate, TARGET_RATE, quality="HQ"),
+            }
+            measurements = {name: [] for name in converters}
+            for index, (ref, samples) in enumerate(prepared):
+                order = converters if index % 2 == 0 else reversed(converters)
+                for name in order:
+                    measurements[name].append(evaluate_clip(ref, samples, converters[name]))
+            baseline, before = summarize(measurements["linear"])
+            reference, after = summarize(measurements["soxr_hq"])
             rows.append({
                 "rate": rate, "codec": codec, "linear": baseline, "soxr_hq": reference,
                 "wer_difference_95ci": benchmark["paired_bootstrap"](before, after, 0),
