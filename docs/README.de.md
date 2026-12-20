@@ -190,7 +190,8 @@ Die WER ist auf allen 324 Sätzen des persischen FLEURS-Testsplits gemessen, mit
 als Wortgrenze; siehe [die Transducer-Validierung](shenava-transducer-validation.md). Shenava 115M ist nachtrainiert,
 damit es Zahlen wie Jahreszahlen in Worten schreibt; siehe
 [das Zahlen-Nachtraining](shenava-numbers-finetune.md). Nach einem Update geht eine gespeicherte Wahl des früheren
-Shenava-115M-Exports auf das neue Modell über; die alten Dateien werden gelöscht, sobald es installiert ist. Die Modellkarten
+Shenava-115M-Exports auf das neue Modell über. Bis es installiert ist, erkennt der frühere Export
+weiter; danach werden seine Dateien gelöscht. Die Modellkarten
 nennen mit ihrem eigenen Normalisierer niedrigere Werte. Ohne gespeicherte Wahl behält die App ein
 bereits installiertes Modell, damit ein Update keinen neuen Download verlangt.
 

@@ -192,7 +192,8 @@ The WER column is measured on all 324 sentences of the Persian FLEURS test split
 and ZWNJ as a word break; see [the transducer validation](docs/shenava-transducer-validation.md).
 Shenava 115M is fine-tuned to write numbers such as years out in words; see
 [the numbers fine-tune](docs/shenava-numbers-finetune.md). After an update, a saved choice of the
-earlier Shenava 115M export moves to it, and the earlier files are deleted once it is installed.
+earlier Shenava 115M export moves to it. Until it is installed, the earlier export keeps recognizing;
+then its files are deleted.
 The model cards report lower numbers with their own normalizer. Without a saved choice, the app keeps
 a model that is already installed, so an update does not ask for a new download.
 

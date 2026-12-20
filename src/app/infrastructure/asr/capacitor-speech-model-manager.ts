@@ -34,6 +34,7 @@ export class CapacitorSpeechModelManager extends CatalogModelManager {
         this.plugin.downloadModel({ model: spec }),
       ),
     );
+    this.modelInstalled(id);
   }
 
   async completeOptionalFiles(id: string): Promise<void> {
@@ -56,6 +57,7 @@ export class CapacitorSpeechModelManager extends CatalogModelManager {
     const result = await this.withProgress(id, onProgress, () =>
       this.plugin.importModel({ model: catalogEntry(id).spec }),
     );
+    if (!result.cancelled) this.modelInstalled(id);
     return !result.cancelled;
   }
 

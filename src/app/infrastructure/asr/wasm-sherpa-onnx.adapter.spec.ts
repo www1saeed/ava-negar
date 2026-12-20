@@ -1,4 +1,6 @@
-import { ASR_MODEL_CATALOG } from './asr-models';
+import { memoryStore } from '../platform/key-value-store';
+import { ASR_MODEL_CATALOG, RETIRED_ASR_MODELS } from './asr-models';
+import { ACTIVE_MODEL_KEY } from './catalog-model-manager';
 import { MockSpeechModelManager } from './mock-speech-model-manager';
 import { type WasmAudio, WasmSherpaOnnxAdapter } from './wasm-sherpa-onnx.adapter';
 import type { SherpaWorkerClient } from './wasm/sherpa-worker-client';
@@ -39,6 +41,42 @@ describe('WasmSherpaOnnxAdapter', () => {
     await engine.downloadModel();
     expect((await models.state(DEFAULT.model.id)).installed).toBe(true);
     expect(worker.load).toHaveBeenCalledWith(PLAIN);
+  });
+
+  it('recognizes with a replaced model on the device until its successor is installed', async () => {
+    const [retired] = RETIRED_ASR_MODELS;
+    const prefs = memoryStore();
+    await prefs.set(ACTIVE_MODEL_KEY, retired.model.id);
+    const models = new MockSpeechModelManager({
+      delayMs: 0,
+      installed: [retired.model.id],
+      prefs,
+    });
+    await models.restore();
+    const worker = { load: vi.fn(async () => undefined), transcribe: vi.fn(async () => 'x') };
+    const audio: WasmAudio = {
+      decode: vi.fn(async () => new Float32Array(SECOND).fill(0.3)),
+      startCapture: vi.fn(),
+      read: vi.fn(async () => new ArrayBuffer(8)),
+    };
+    const engine = new WasmSherpaOnnxAdapter(
+      models,
+      worker as unknown as SherpaWorkerClient,
+      audio,
+    );
+    const plain = (spec: typeof DEFAULT.spec) => ({
+      ...spec,
+      files: spec.files.filter((f) => f.role !== 'bpeVocab'),
+    });
+
+    expect(models.activeModelId()).toBe(DEFAULT.model.id);
+    expect(await engine.isModelDownloaded()).toBe(true);
+    await engine.transcribeAudioFile('blob:x');
+    expect(worker.load).toHaveBeenLastCalledWith(plain(retired.spec));
+
+    await models.download(DEFAULT.model.id);
+    await engine.transcribeAudioFile('blob:x');
+    expect(worker.load).toHaveBeenLastCalledWith(PLAIN);
   });
 
   it('records, decodes and transcribes on stop', async () => {

@@ -36,8 +36,7 @@ export const FA_SHENAVA_KOOCHIK: AsrModelSpec = {
  * exported for sherpa-onnx with scripts/export-shenava-transducer.py --fine-tuned --float-heads:
  * int8 encoder, float decoder and joiner. ~152 MB. The default: greedy search, same speed as
  * Koochik; see docs/shenava-numbers-finetune.md. The URLs are pinned to one commit of the export
- * repository. The id changed with the fine-tune, so a device keeps no files of the earlier export
- * under it.
+ * repository. The id changed with the fine-tune; the earlier export is in RETIRED_ASR_MODELS.
  */
 export const FA_SHENAVA_115M_TRANSDUCER: AsrModelSpec = {
   id: 'fa-shenava-115m-numbers-transducer',
@@ -81,17 +80,6 @@ export const FA_SHENAVA_115M_TRANSDUCER: AsrModelSpec = {
     },
   ],
 };
-
-/**
- * Models an earlier version offered, each with the catalog model that replaced it. A saved choice
- * of one carries over to its successor. Its files are deleted on a start once the successor is
- * installed (the catalog no longer lists it, so the settings cannot), and not before: an offline
- * device keeps a model until the new one is there. The plain Shenava 115M export gave way to the
- * numbers fine-tune.
- */
-export const RETIRED_MODELS: ReadonlyMap<string, string> = new Map([
-  ['fa-shenava-115m-transducer-int8', FA_SHENAVA_115M_TRANSDUCER.id],
-]);
 
 /** Smaller variant "Shenava Rizeh" (32 M, ~38 MB), card WER 12.1 % / 14.5 %. Same license note. */
 export const FA_SHENAVA_RIZEH: AsrModelSpec = {
@@ -210,8 +198,82 @@ export const ASR_MODEL_CATALOG: readonly CatalogEntry[] = [
 
 export const DEFAULT_ASR_MODEL = ASR_MODEL_CATALOG[0].spec;
 
+/** A model an earlier version offered, with the catalog model that replaced it. */
+export interface RetiredCatalogEntry extends CatalogEntry {
+  readonly successor: string;
+}
+
+/** The first Shenava 115M export (all int8), before the numbers fine-tune. */
+const FA_SHENAVA_115M_TRANSDUCER_V1: AsrModelSpec = {
+  id: 'fa-shenava-115m-transducer-int8',
+  type: 'nemo_transducer',
+  language: 'fa',
+  files: [
+    {
+      role: 'encoder',
+      fileName: 'encoder.int8.onnx',
+      url: 'https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8/resolve/558348a5d75cb2660519eded1ca08a8c6633bbe5/encoder.int8.onnx',
+      sha256: '7c78369fc9c6de7ed4580ea5e9c7d7dc444f8693e507bd1f1b563b91afd8bedb',
+      sizeBytes: 131_090_644,
+    },
+    {
+      role: 'decoder',
+      fileName: 'decoder.int8.onnx',
+      url: 'https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8/resolve/558348a5d75cb2660519eded1ca08a8c6633bbe5/decoder.int8.onnx',
+      sha256: '8d2a3d7be21df8b1e56f27a63638e5202e4943bb5eac6577b6a113afec944419',
+      sizeBytes: 3_955_863,
+    },
+    {
+      role: 'joiner',
+      fileName: 'joiner.int8.onnx',
+      url: 'https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8/resolve/558348a5d75cb2660519eded1ca08a8c6633bbe5/joiner.int8.onnx',
+      sha256: '9ee672bb5498d6665c042a6ac7730b12b3932ac5dbf4f9971af58cdebc3b4f16',
+      sizeBytes: 1_408_182,
+    },
+    {
+      role: 'tokens',
+      fileName: 'tokens.txt',
+      url: 'https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8/resolve/558348a5d75cb2660519eded1ca08a8c6633bbe5/tokens.txt',
+      sha256: '9fdf2c0e7a00b1d6ce223a32a6e5e62a60a08767058d26c5f96021cd000ddda8',
+      sizeBytes: 11_862,
+    },
+    {
+      role: 'bpeVocab',
+      fileName: 'bpe.vocab',
+      url: 'https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8/resolve/558348a5d75cb2660519eded1ca08a8c6633bbe5/bpe.vocab',
+      sha256: 'd45cf35573d8b92bda04a5eb53440ef49ec5e155cabb916b43edac3830c2c06e',
+      sizeBytes: 14_919,
+    },
+  ],
+};
+
+/**
+ * Models an earlier version offered. The settings no longer list them, but an installed one keeps
+ * recognizing while its successor, now the chosen model, is not on the device: an update must not
+ * leave an offline device without speech recognition. Its files are deleted once the successor is
+ * installed.
+ */
+export const RETIRED_ASR_MODELS: readonly RetiredCatalogEntry[] = [
+  {
+    spec: FA_SHENAVA_115M_TRANSDUCER_V1,
+    model: {
+      id: FA_SHENAVA_115M_TRANSDUCER_V1.id,
+      name: 'Shenava 115M',
+      sizeBytes: total(FA_SHENAVA_115M_TRANSDUCER_V1),
+      werPercent: 12.5,
+      license: 'Apache-2.0',
+      commercialUse: true,
+      hotwords: true,
+    },
+    successor: FA_SHENAVA_115M_TRANSDUCER.id,
+  },
+];
+
+/** The entry of a catalog model, or of a retired one (RETIRED_ASR_MODELS). */
 export function catalogEntry(id: string): CatalogEntry {
-  const entry = ASR_MODEL_CATALOG.find((e) => e.model.id === id);
+  const entry =
+    ASR_MODEL_CATALOG.find((e) => e.model.id === id) ??
+    RETIRED_ASR_MODELS.find((e) => e.model.id === id);
   if (!entry) throw new Error(`Unknown speech model: ${id}`);
   return entry;
 }

@@ -2,7 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { DownloadCancelledError } from '../../core/domain';
 import { memoryStore } from '../platform/key-value-store';
-import { ASR_MODEL_CATALOG, type CatalogEntry, RETIRED_MODELS } from './asr-models';
+import { ASR_MODEL_CATALOG, type CatalogEntry, RETIRED_ASR_MODELS } from './asr-models';
 import { MockSpeechToTextAdapter } from './mock-speech-to-text.adapter';
 import {
   COMPLETE_MARKER,
@@ -346,7 +346,7 @@ describe('OpfsSpeechModelManager', () => {
   async function withReplacedModel(successorInstalled: boolean) {
     const root = new FakeDir();
     const models = await root.getDirectoryHandle(MODELS_DIR, { create: true });
-    const [[replaced]] = [...RETIRED_MODELS];
+    const replaced = RETIRED_ASR_MODELS[0].model.id;
     const folder = await models.getDirectoryHandle(replaced, { create: true });
     await folder.getFileHandle('a.onnx', { create: true });
     await models.getDirectoryHandle(ID, { create: true });

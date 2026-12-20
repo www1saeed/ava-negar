@@ -177,6 +177,7 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
       },
       signal,
     );
+    this.modelInstalled(id);
   }
 
   async importFromFolder(id: string, onProgress?: ModelProgressCallback): Promise<boolean> {
@@ -203,6 +204,7 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
         fits(file) ? byName.get(file.fileName)?.stream() : undefined,
       ),
     );
+    this.modelInstalled(id);
     return true;
   }
 

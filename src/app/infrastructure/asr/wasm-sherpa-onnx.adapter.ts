@@ -47,7 +47,7 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   }
 
   async isModelDownloaded(): Promise<boolean> {
-    const installed = (await this.models.state(this.models.activeModelId())).installed;
+    const installed = (await this.models.state(this.models.engineModelId())).installed;
     if (installed) this.warmUp();
     return installed;
   }
@@ -91,7 +91,7 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   }
 
   private async assertModel(): Promise<void> {
-    if (!(await this.models.state(this.models.activeModelId())).installed) {
+    if (!(await this.models.state(this.models.engineModelId())).installed) {
       throw new Error('The speech model is not downloaded yet.');
     }
   }

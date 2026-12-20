@@ -6,7 +6,7 @@ import type {
   SpeechModelState,
 } from '../../core/domain';
 import type { KeyValueStore } from '../platform/key-value-store';
-import { ASR_MODEL_CATALOG, catalogEntry, RETIRED_MODELS } from './asr-models';
+import { ASR_MODEL_CATALOG, catalogEntry, RETIRED_ASR_MODELS } from './asr-models';
 import { combineHotwords, HOTWORDS_SCORE, normalizeHotwords, supportsHotwords } from './hotwords';
 
 export const ACTIVE_MODEL_KEY = 'asr.activeModel';
@@ -17,6 +17,8 @@ export const LEARNED_HOTWORDS_KEY = 'asr.hotwords.learned';
 export abstract class CatalogModelManager implements SpeechModelManager {
   readonly models: readonly SpeechModel[] = ASR_MODEL_CATALOG.map((e) => e.model);
   private activeId = ASR_MODEL_CATALOG[0].model.id;
+  /** A retired model that recognizes while its successor, the active model, is not installed. */
+  private standIn: string | null = null;
   private terms: readonly string[] = [];
   private learnedTerms: readonly string[] = [];
   private useLearned = false;
@@ -24,13 +26,18 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   constructor(private readonly prefs: KeyValueStore) {}
 
   async restore(): Promise<void> {
+    await this.restoreHotwords();
+    await this.restoreActiveModel();
+    await this.findStandIn();
     // In the background: freeing the space must not delay the start, and a failure only leaves it.
     void this.removeReplacedModels();
-    await this.restoreHotwords();
+  }
+
+  private async restoreActiveModel(): Promise<void> {
     const stored = await this.prefs.get(ACTIVE_MODEL_KEY);
-    // A replaced model's choice goes to its successor; any other id from an older app version
+    // A retired model's choice goes to its successor; any other id from an older app version
     // that is no longer offered falls back to the default.
-    const saved = (stored && RETIRED_MODELS.get(stored)) || stored;
+    const saved = RETIRED_ASR_MODELS.find((e) => e.model.id === stored)?.successor ?? stored;
     if (saved && this.models.some((m) => m.id === saved)) {
       this.activeId = saved;
       if (saved !== stored) await this.prefs.set(ACTIVE_MODEL_KEY, saved);
@@ -52,23 +59,60 @@ export abstract class CatalogModelManager implements SpeechModelManager {
     }
   }
 
+  /** Recognize with an installed retired model while the active model, its successor, is not. */
+  private async findStandIn(): Promise<void> {
+    try {
+      if ((await this.state(this.activeId)).installed) return;
+      for (const retired of RETIRED_ASR_MODELS) {
+        if (retired.successor !== this.activeId) continue;
+        if ((await this.state(retired.model.id)).installed) {
+          this.standIn = retired.model.id;
+          return;
+        }
+      }
+    } catch {
+      // Storage not readable: the first screen reports the problem.
+    }
+  }
+
   private async removeReplacedModels(): Promise<void> {
-    for (const [id, successor] of RETIRED_MODELS) {
+    for (const retired of RETIRED_ASR_MODELS) {
       try {
-        if ((await this.state(successor)).installed) await this.removeRetired(id);
+        if ((await this.state(retired.successor)).installed) {
+          await this.removeRetired(retired.model.id);
+        }
       } catch {
         // Storage not readable: try again on the next start.
       }
     }
   }
 
+  /**
+   * Call when a model is installed: once the active model is there, it takes over from its stand-in,
+   * whose files go.
+   */
+  protected modelInstalled(id: string): void {
+    const standIn = this.standIn;
+    if (!standIn || id !== this.activeId) return;
+    this.standIn = null;
+    void this.removeRetired(standIn).catch(() => undefined);
+  }
+
   activeModelId(): string {
     return this.activeId;
   }
 
-  /** The plugin spec of the active model, for the speech engine, with the hotwords it can use. */
+  /**
+   * The model the engine recognizes with: the active one, or a retired model standing in for it
+   * until it is installed.
+   */
+  engineModelId(): string {
+    return this.standIn ?? this.activeId;
+  }
+
+  /** The plugin spec the speech engine uses (engineModelId), with the hotwords it can use. */
   activeSpec(): AsrModelSpec {
-    const { spec } = catalogEntry(this.activeId);
+    const { spec } = catalogEntry(this.engineModelId());
     const terms = this.useLearned ? combineHotwords(this.terms, this.learnedTerms) : this.terms;
     if (!terms.length || !supportsHotwords(spec)) return spec;
     return { ...spec, hotwords: [...terms], hotwordsScore: HOTWORDS_SCORE };
@@ -117,7 +161,8 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   abstract hasOptionalFiles(id: string): Promise<boolean>;
 
   async setActiveModel(id: string): Promise<void> {
-    catalogEntry(id); // throws for unknown ids
+    if (!this.models.some((m) => m.id === id)) throw new Error(`Unknown speech model: ${id}`);
+    this.standIn = null; // a choice in the settings is used as it is
     this.activeId = id;
     await this.prefs.set(ACTIVE_MODEL_KEY, id);
   }
