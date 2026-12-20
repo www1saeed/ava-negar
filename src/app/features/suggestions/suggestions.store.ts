@@ -70,6 +70,11 @@ export class SuggestionsStore {
     end: number;
     /** Picked or typed in the bar: learned even as several words (a split, هیچ وقت). */
     chosen?: boolean;
+    /**
+     * What it was last learned as. Each check learns the word again; the same value is skipped,
+     * so a correction deleted in the settings (which checks the text again) stays deleted.
+     */
+    learnedAs?: string;
   } | null = null;
   /** The text the current suggestions belong to. */
   private readonly rawText = signal('');
@@ -609,7 +614,9 @@ export class SuggestionsStore {
     const value = word ?? this.text.slice(p.start, p.end);
     // Typing goes word by word; a picked or typed replacement may be several words.
     if (!value.trim() || (!p.chosen && /\s/.test(value))) return;
+    if (value === p.learnedAs) return;
     this.learned.learn(p.key, value, p.context);
+    if (this.pending === p) this.pending = { ...p, learnedAs: value };
   }
 }
 
