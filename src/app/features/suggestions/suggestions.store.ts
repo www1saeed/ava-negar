@@ -614,9 +614,11 @@ export class SuggestionsStore {
     const value = word ?? this.text.slice(p.start, p.end);
     // Typing goes word by word; a picked or typed replacement may be several words.
     if (!value.trim() || (!p.chosen && /\s/.test(value))) return;
-    if (value === p.learnedAs) return;
+    // Compared as stored: a space typed right before the word joins its place but changes nothing.
+    const learnedAs = value.trim();
+    if (learnedAs === p.learnedAs) return;
     this.learned.learn(p.key, value, p.context);
-    if (this.pending === p) this.pending = { ...p, learnedAs: value };
+    if (this.pending === p) this.pending = { ...p, learnedAs };
   }
 }
 
