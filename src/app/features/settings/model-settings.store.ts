@@ -100,7 +100,8 @@ export class ModelSettingsStore {
     this.error.set(null);
     try {
       await this.manager.setActiveModel(id);
-      this.activeId.set(id);
+      // The manager's choice, not `id`: a later selection may have finished before this one.
+      this.activeId.set(this.manager.activeModelId());
       this.revision.update((r) => r + 1);
     } catch (e) {
       this.fail(e);

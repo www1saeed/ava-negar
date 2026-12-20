@@ -105,6 +105,24 @@ describe('ModelSettingsStore', () => {
     expect(restored.activeModelId()).toBe(RIZEH);
   });
 
+  it('shows the last selection when an earlier one finishes later', async () => {
+    const { manager, store } = setup({ installed: [RIZEH] });
+    const choose = manager.setActiveModel.bind(manager);
+    let open = () => undefined as void;
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    vi.spyOn(manager, 'setActiveModel').mockImplementationOnce(async (id) => {
+      const done = choose(id);
+      await gate; // e.g. still looking for a stand-in
+      return done;
+    });
+    const first = store.select(DEFAULT_ID);
+    await store.select(RIZEH);
+    open();
+    await first;
+    expect(manager.activeModelId()).toBe(RIZEH);
+    expect(store.activeId()).toBe(RIZEH);
+  });
+
   it('ignores a persisted id that is no longer offered', async () => {
     const restored = new MockSpeechModelManager({
       prefs: memoryStore({ 'asr.activeModel': 'removed-model' }),
