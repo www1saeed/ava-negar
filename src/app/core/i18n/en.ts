@@ -289,6 +289,7 @@ export const EN: Messages = {
     title: 'About AVA Negar',
     close: 'Close',
     version: (v: string) => `Version ${v}`,
+    developedBy: 'Developed by',
     about:
       'AVA Negar turns Persian speech into text on this device, and Negar cleans it up. Your voice never leaves the device; after the one-time model download the app works without internet.',
     website: 'Website',
