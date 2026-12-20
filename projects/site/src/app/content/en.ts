@@ -293,7 +293,7 @@ export const EN: SiteContent = {
           title: 'In short',
           list: [
             'No account, no ads, no analytics, no tracking, no cookies.',
-            'Audio and text are processed on your device and are never sent to us or to anyone else.',
+            'Speech recognition and text correction run on your device. Ava Negar does not upload audio or transcripts for processing.',
             'There is no server of ours that receives data.',
           ],
         },
@@ -306,18 +306,19 @@ export const EN: SiteContent = {
         {
           title: 'Text, settings and learned corrections',
           paragraphs: [
-            'The recognized text stays in the app until you copy or share it yourself. Your settings, the downloaded speech models and the corrections the app learns from you are stored only on your device (in the app’s or the browser’s storage). You can delete them at any time in the settings, by deleting a model or by uninstalling the app or add-on.',
+            'The app stores settings, downloaded models and learned corrections in app or browser storage. You can delete models and learned corrections in the settings. When Android system backup is enabled, eligible app data such as settings and learned corrections may be included in a system backup. The temporary recording cache is excluded from Android Auto Backup.',
+            'You can copy a transcript to the clipboard or share it through your device’s share sheet where supported. The destination app can process the text it receives.',
           ],
         },
         {
           title: 'Network connections',
           paragraphs: [
-            'AVA Negar works without the internet. It connects only in these cases, without sending any audio or text:',
+            'After setup, recognition works offline. Loading the site, downloading models and checking for updates use the following connections. These requests carry no audio or transcript content.',
           ],
           list: [
             'Speech models are downloaded from Hugging Face (huggingface.co) when you choose to download one.',
             'The Android app asks GitHub (api.github.com) whether a new version exists, when it opens; you can turn this off in the settings.',
-            'This website and the web app are hosted on GitHub Pages.',
+            'The website and web app are hosted on GitHub Pages. The web app’s service worker checks the same site for updates and downloads new app files.',
             'These providers receive your IP address and the usual technical request data, as with any download, and process them under their own privacy policies (Hugging Face, GitHub).',
           ],
         },
@@ -325,6 +326,7 @@ export const EN: SiteContent = {
           title: 'Browser add-on',
           paragraphs: [
             'The add-on adds a microphone button to text fields and inserts the recognized text into the field you are typing in. To decide whether a space is needed before the new text, it reads the text of that field around the cursor, on your device only; it does not store or send it, nor any other content of websites. Permissions: “storage” for your settings, “offscreen” (Chrome/Edge) to record in the background, and a content script on web pages for the field button. The add-on declares that it collects no data.',
+            'The destination website and its scripts can read or transmit the text inserted into its field.',
           ],
         },
         {

@@ -1,4 +1,4 @@
-AVA Negar turns Persian speech into clean Persian text – right on your phone, without the internet. No cloud, no account, no ads: your voice never leaves the device.
+AVA Negar turns Persian speech into clean Persian text – right on your phone, without the internet. Recognition runs on your phone. No account or ads.
 
 <b>100 % on the device</b>
 • Speech recognition runs locally with sherpa-onnx. After a one-time model download it works in flight mode.

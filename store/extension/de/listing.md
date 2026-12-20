@@ -24,7 +24,7 @@ WAS ES KANN
 • Oberfläche auf Persisch, Englisch und Deutsch.
 
 DATENSCHUTZ
-• Ton und Text verlassen deinen Computer nie. Kein Konto, keine Werbung, keine Analyse, kein Tracking.
+• Die Erkennung läuft auf deinem Computer. Wenn du in ein Feld diktierst, kann die Zielwebsite den eingefügten Text lesen oder übertragen. Kein Konto, keine Werbung, keine Analyse, kein Tracking.
 • Online geht das Add-on nur, wenn du ein Sprachmodell lädst (von Hugging Face).
 • Datenschutzerklärung: https://ava.1irani.com/de/privacy/
 

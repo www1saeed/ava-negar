@@ -26,7 +26,7 @@ WHAT IT CAN DO
 • Interface in Persian, English and German.
 
 PRIVACY
-• Your audio and text never leave your computer. No account, no ads, no analytics, no tracking.
+• Recognition runs on your computer. When you dictate into a field, the destination website can read or transmit the inserted text. No account, no ads, no analytics, no tracking.
 • The add-on only goes online when you download a speech model (from Hugging Face).
 • Privacy policy: https://ava.1irani.com/en/privacy/
 
