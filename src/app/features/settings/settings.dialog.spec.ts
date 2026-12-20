@@ -56,7 +56,7 @@ describe('settings dialog', () => {
     TestBed.configureTestingModule({
       imports: [TranscriberPage],
       providers: [
-        provideAvaNegar({ asr: 'mock', contextModel: false }),
+        provideAvaNegar({ asr: 'mock' }),
         { provide: I18N_PREFS, useValue: memoryStore({ 'app.language': 'en' }) },
         { provide: KEYBOARD_PREFS, useValue: memoryStore({}) },
         { provide: APP_PREFS, useValue: prefs },

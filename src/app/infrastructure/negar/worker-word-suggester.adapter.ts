@@ -48,7 +48,10 @@ export class WorkerWordSuggesterAdapter implements WordSuggester {
 
   constructor(
     private readonly create: () => SuggesterWorker = createWordSuggesterWorker,
-    private readonly inline: WordSuggester = new NegarWordSuggesterAdapter(),
+    // On the main thread without the context model: decoding its 2.3 MB would block the editor.
+    private readonly inline: WordSuggester = new NegarWordSuggesterAdapter(undefined, {
+      contextModel: false,
+    }),
   ) {}
 
   suggest(text: string, request?: SuggestRequest): Promise<readonly WordSuggestion[]> {

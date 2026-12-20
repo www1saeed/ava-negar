@@ -33,8 +33,10 @@ describe('NegarWordSuggesterAdapter', () => {
     expect((await adapter.suggest('کتاب'))[0].text).toBe('کتاب');
   });
 
-  it('uses the context model: a known word that hardly fits is marked, kept as written', async () => {
-    const words = await new NegarWordSuggesterAdapter().suggest('رئیس دولت موت استعفا داد');
+  it('uses the context model once loaded: a known word that hardly fits is marked, kept', async () => {
+    const adapter = new NegarWordSuggesterAdapter();
+    expect(await adapter.contextModelReady()).toBe(true);
+    const words = await adapter.suggest('رئیس دولت موت استعفا داد');
     expect(words[2]).toMatchObject({
       text: 'موت',
       best: 'موت',
@@ -44,13 +46,35 @@ describe('NegarWordSuggesterAdapter', () => {
     expect(words[2].candidates).toContain('موقت');
   });
 
-  it('suggests without the context model when it cannot be loaded', async () => {
+  it('suggests without the context model while it cannot be loaded, and tries again', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const attempt = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue(undefined);
     const load = () =>
       import('@1irani/negar/suggest').then((negar) => ({
         ...negar,
-        loadContextModel: () => Promise.reject(new Error('offline')),
+        contextModelLoaded: () => false,
+        loadContextModel: attempt,
       }));
-    const words = await new NegarWordSuggesterAdapter(load).suggest('این موزوع');
+    const adapter = new NegarWordSuggesterAdapter(load);
+    const words = await adapter.suggest('این موزوع');
     expect(words[1]).toMatchObject({ text: 'موزوع', best: 'موضوع' });
+    expect(await adapter.contextModelReady()).toBe(false);
+    await adapter.suggest('کتاب');
+    expect(attempt).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves the context model out on request', async () => {
+    const attempt = vi.fn(() => Promise.resolve());
+    const load = () =>
+      import('@1irani/negar/suggest').then((negar) => ({
+        ...negar,
+        contextModelLoaded: () => false,
+        loadContextModel: attempt,
+      }));
+    await new NegarWordSuggesterAdapter(load, { contextModel: false }).suggest('کتاب');
+    expect(attempt).not.toHaveBeenCalled();
   });
 });
