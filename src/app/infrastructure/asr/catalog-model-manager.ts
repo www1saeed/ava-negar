@@ -64,11 +64,13 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   /** Recognize with an installed retired model while the active model, its successor, is not. */
   private async findStandIn(): Promise<void> {
     this.standIn = null;
+    const active = this.activeId;
     try {
-      if ((await this.state(this.activeId)).installed) return;
+      if ((await this.state(active)).installed) return;
       for (const retired of RETIRED_ASR_MODELS) {
-        if (retired.successor !== this.activeId) continue;
-        if ((await this.state(retired.model.id)).installed) {
+        if (retired.successor !== active) continue;
+        // A later choice may have been made meanwhile: then this lookup is out of date.
+        if ((await this.state(retired.model.id)).installed && this.activeId === active) {
           this.standIn = retired.model.id;
           return;
         }

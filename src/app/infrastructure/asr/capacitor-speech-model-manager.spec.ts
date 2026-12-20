@@ -158,6 +158,34 @@ describe('CapacitorSpeechModelManager', () => {
     expect(manager.engineModelId()).toBe(REPLACED);
   });
 
+  it('a later choice wins over a stand-in lookup still running', async () => {
+    const { plugin } = fakePlugin();
+    const other = ASR_MODEL_CATALOG[1].model.id;
+    let open = () => undefined as void;
+    let gate: Promise<void> | null = null;
+    vi.mocked(plugin.getModelInfo).mockImplementation(async ({ model }) => {
+      if (model.id === REPLACED && gate) await gate;
+      const available = model.id === other || model.id === REPLACED;
+      return { available, path: '', sizeBytes: available ? 1 : 0 };
+    });
+    const prefs = memoryStore();
+    await prefs.set(ACTIVE_MODEL_KEY, other);
+    const manager = new CapacitorSpeechModelManager(plugin, prefs);
+    await manager.restore();
+    await vi.waitFor(() => expect(plugin.deleteModel).toHaveBeenCalled()); // the start's cleanup
+
+    gate = new Promise<void>((resolve) => (open = resolve));
+    const back = manager.setActiveModel(SUCCESSOR); // waits in the stand-in lookup
+    await vi.waitFor(() =>
+      expect(plugin.getModelInfo).toHaveBeenLastCalledWith({ model: RETIRED_ASR_MODELS[0].spec }),
+    );
+    await manager.setActiveModel(other);
+    open();
+    await back;
+    expect(manager.activeModelId()).toBe(other);
+    expect(manager.engineModelId()).toBe(other);
+  });
+
   it('maps plugin info to the model state', async () => {
     const { plugin } = fakePlugin();
     const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
