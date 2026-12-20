@@ -155,7 +155,8 @@ export class TranscriberPage implements OnInit {
 
   ngOnInit(): void {
     this.takeCarryOver();
-    void this.store.init();
+    // The warm-up loads the model with the hotwords: first the learned ones must be known.
+    void this.store.init(this.settings.ready());
     void this.updates.start();
   }
 

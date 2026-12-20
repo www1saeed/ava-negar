@@ -5,7 +5,19 @@ import {
   MAX_HOTWORDS,
   normalizeHotwords,
   supportsHotwords,
+  type LearnedTerm,
 } from './hotwords';
+
+/** A correction learned in AVA without neighbours, unless `more` says otherwise. */
+const term = (value: string, hits: number, updatedAt: number, more: Partial<LearnedTerm> = {}) => ({
+  key: `${value}?`,
+  value,
+  hits,
+  updatedAt,
+  everywhere: true,
+  learnedHere: true,
+  ...more,
+});
 
 describe('normalizeHotwords', () => {
   it('writes terms the way the recognizer spells them', () => {
@@ -46,10 +58,10 @@ describe('supportsHotwords', () => {
 describe('learned hotwords', () => {
   it('ranks learned words by use, then by age, without repeats', () => {
     const items = [
-      { value: 'غربت', hits: 1, updatedAt: 1 },
-      { value: 'طواف', hits: 3, updatedAt: 1 },
-      { value: 'مسجد\u200cالحرام', hits: 1, updatedAt: 5 },
-      { value: 'طواف', hits: 1, updatedAt: 9 },
+      term('غربت', 1, 1),
+      term('طواف', 3, 1),
+      term('مسجد\u200cالحرام', 1, 5),
+      term('طواف', 1, 9),
     ];
     expect(learnedHotwords(items)).toEqual(['طواف', 'مسجد الحرام', 'غربت']);
   });
@@ -64,13 +76,10 @@ describe('learned hotwords', () => {
   });
 
   it('a new ranking that keeps the same words gives the same list', () => {
-    const before = learnedHotwords([
-      { value: 'غربت', hits: 1, updatedAt: 1 },
-      { value: 'طواف', hits: 1, updatedAt: 2 },
-    ]);
+    const before = learnedHotwords([term('غربت', 1, 1), term('طواف', 1, 2)]);
     const after = learnedHotwords([
-      { value: 'غربت', hits: 1, updatedAt: 3 }, // learned again: newer now
-      { value: 'طواف', hits: 1, updatedAt: 2 },
+      term('غربت', 1, 3), // learned again: newer now
+      term('طواف', 1, 2),
     ]);
     expect(before).not.toEqual(after);
     expect(combineHotwords(['سعی'], before)).toEqual(combineHotwords(['سعی'], after));
@@ -80,10 +89,18 @@ describe('learned hotwords', () => {
     const own = Array.from({ length: MAX_HOTWORDS - 1 }, (_, i) =>
       String.fromCharCode(0x0628 + (i % 18), 0x0628 + Math.floor(i / 18)),
     );
-    const ranked = learnedHotwords([
-      { value: 'غربت', hits: 1, updatedAt: 1 },
-      { value: 'طواف', hits: 5, updatedAt: 1 },
-    ]);
+    const ranked = learnedHotwords([term('غربت', 1, 1), term('طواف', 5, 1)]);
     expect(combineHotwords(own, ranked).at(-1)).toBe('طواف');
+  });
+
+  it('leaves out a correction learned for one context only, until it is learned in two places', () => {
+    const once = [term('غربت', 1, 1, { key: 'قربت', everywhere: false })];
+    expect(learnedHotwords(once)).toEqual([]);
+    const twice = [...once, term('غربت', 1, 2, { key: 'قربت', everywhere: false })];
+    expect(learnedHotwords(twice)).toEqual(['غربت']);
+  });
+
+  it('leaves out entries imported from Negar', () => {
+    expect(learnedHotwords([term('سلام', 9, 1, { learnedHere: false })])).toEqual([]);
   });
 });

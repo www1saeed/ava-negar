@@ -52,7 +52,19 @@ export class ModelSettingsStore {
   /** Words from learned corrections are favoured too. */
   readonly useLearned = signal(this.manager.useLearnedHotwords());
   /** The words the learned corrections give, most used first. */
-  private readonly learnedWords = computed(() => learnedHotwords(this.learned.items()));
+  private readonly learnedWords = computed(() =>
+    learnedHotwords(
+      this.learned.items().map((i) => ({
+        key: i.key,
+        value: i.value,
+        hits: i.hits,
+        updatedAt: i.updatedAt,
+        everywhere: !i.context.prev && !i.context.next,
+        // AVA stores every learning step with an id; Negar's entries have none.
+        learnedHere: i.entries.some((e) => !!e.step),
+      })),
+    ),
+  );
   readonly learnedCount = computed(() => this.learnedWords().length);
   /** Learned words are favoured now: an empty own list does not mean normal speed. */
   readonly learnedActive = computed(() => this.useLearned() && this.learnedCount() > 0);
@@ -127,6 +139,15 @@ export class ModelSettingsStore {
     }
     await this.refresh();
     this.revision.update((r) => r + 1);
+  }
+
+  /**
+   * Resolves once the learned corrections are read and handed to the manager, so the first model
+   * load (the warm-up at start) already has their words and needs no rebuild later.
+   */
+  async ready(): Promise<void> {
+    await this.learned.ready;
+    this.manager.setLearnedHotwords(this.learnedWords());
   }
 
   /** Favours learned words too, or stops; the engine rebuilds its recognizer on the next use. */

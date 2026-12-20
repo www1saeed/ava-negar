@@ -49,18 +49,32 @@ export function normalizeHotwords(text: string): string[] {
 
 /** A learned correction, as far as hotwords need it. */
 export interface LearnedTerm {
+  /** The word as the recognizer wrote it. */
+  readonly key: string;
   /** What the user wanted the recognizer to write. */
   readonly value: string;
   readonly hits: number;
   readonly updatedAt: number;
+  /** Learned without neighbours: the correction applies everywhere. */
+  readonly everywhere: boolean;
+  /** Learned in this app by correcting text (not imported from Negar's Pinglish corrections). */
+  readonly learnedHere: boolean;
 }
 
 /**
- * The words the user taught by correcting, most used and then newest first, so the cap keeps the
- * ones that matter. Normalized like the hotword list.
+ * The words the user taught by correcting recognized text, most used and then newest first, so the
+ * cap keeps the ones that matter. A hotword applies everywhere, so only corrections that do too
+ * count: learned without neighbours, or the same correction learned in two or more places. One
+ * learned for one context only would push its word where the original was right. Entries
+ * imported from Negar map Pinglish to Persian and say nothing about the recognizer: left out.
  */
 export function learnedHotwords(items: readonly LearnedTerm[]): string[] {
-  const ranked = [...items].sort((a, b) => b.hits - a.hits || b.updatedAt - a.updatedAt);
+  const here = items.filter((i) => i.learnedHere);
+  const id = (i: LearnedTerm) => `${i.key}\u0000${i.value}`;
+  const places = new Map<string, number>();
+  for (const i of here) places.set(id(i), (places.get(id(i)) ?? 0) + 1);
+  const general = here.filter((i) => i.everywhere || places.get(id(i))! >= 2);
+  const ranked = general.sort((a, b) => b.hits - a.hits || b.updatedAt - a.updatedAt);
   return normalizeHotwords(ranked.map((i) => i.value).join('\n'));
 }
 

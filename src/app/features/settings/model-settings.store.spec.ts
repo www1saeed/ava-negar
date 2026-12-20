@@ -148,7 +148,8 @@ describe('ModelSettingsStore learned hotwords', () => {
     await learned.ready;
     await store.saveHotwords('طواف');
     learned.learn('تواف', 'طواف'); // already on the own list
-    learned.learn('قربت', 'غربت', { prev: 'در' });
+    learned.learn('قربت', 'غربت');
+    learned.learn('سهرا', 'سهره', { prev: 'پرنده' }); // one context only: not everywhere
     TestBed.tick();
     expect(store.learnedCount()).toBe(2);
 
@@ -166,6 +167,16 @@ describe('ModelSettingsStore learned hotwords', () => {
     const restored = new MockSpeechModelManager({ prefs });
     await restored.restore();
     expect(restored.useLearnedHotwords()).toBe(true);
+  });
+
+  it('hands the stored learned words to the manager before the first model load', async () => {
+    const { manager, store, learned } = setup();
+    await learned.ready;
+    learned.learn('قربت', 'غربت');
+    await manager.setUseLearnedHotwords(true);
+    manager.setLearnedHotwords([]); // as on a fresh start, before the effect ran
+    await store.ready();
+    expect(manager.activeSpec().hotwords).toEqual(['غربت']);
   });
 
   it('learned words alone switch on hotwords', async () => {
