@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { servePages } from './serve-pages.mjs';
 
+// Without the service worker: after the reload it would control the page while it still prefetches
+// the app (the context model chunks included), and WebKit then starts the suggestion worker only
+// once that is done, often after the 5 s these checks wait. Offline use is tested in app.pw.mjs.
+test.use({ serviceWorkers: 'block' });
+
 test('marks unknown words and lets users type a correction for a known word', async ({ page }) => {
   const pages = await servePages();
   const unknown = 'گرتاشیف';
