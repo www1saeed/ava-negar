@@ -8,17 +8,25 @@
       <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
       <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
+    <linearGradient id="letter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dcecff"/>
+    </linearGradient>
+    <filter id="letter-shadow" x="-35%" y="-15%" width="170%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#1e3a8a" flood-opacity="0.5"/>
+    </filter>
   </defs>
   <rect width="512" height="512" rx="116" fill="url(#bg)"/>
   <rect width="512" height="512" rx="116" fill="url(#shine)"/>
   <g id="mark" transform="translate(0 -14)">
-    <!-- آوا: the madda is a sound wave over the whole word, the و is a microphone in amber, as contrast to the blue. Read right to left. -->
+    <!-- Ø¢ÙˆØ§: the madda is a sound wave over the whole word, the Ùˆ is a microphone in amber, as contrast to the blue. Read right to left. -->
     <path d="M112 150 C124 150 128 140 138 140 C150 140 152 160 164 160 C178 160 180 128 194 128 C210 128 212 172 228 172 C244 172 246 108 262 108 C278 108 280 176 296 176 C312 176 314 126 330 126 C344 126 346 160 360 160 C372 160 374 140 386 140 C396 140 400 150 404 150"
           fill="none" stroke="#bfdbfe" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M354 222 L392 206 C398 204 403 208 402 215 L384 362 C383 372 376 377 369 376 C362 375 359 369 360 362 L350 230 C349 225 350 223 354 222 Z" fill="#ffffff"/>
-    <path d="M228 298 C228 277 244 262 264 262 C284 262 300 277 300 298 L300 316 C300 336 284 352 264 352 C244 352 228 336 228 316 Z" fill="#fbbf24"/>
-    <path d="M240 290 H288 M236 307 H292 M240 324 H288" stroke="#1e3a8a" stroke-width="7" stroke-linecap="round"/>
-    <path d="M254 348 H276 L264 436 C263 446 251 446 250 436 Z" fill="#fbbf24"/>
-    <path d="M124 222 L162 206 C168 204 173 208 172 215 L154 362 C153 372 146 377 139 376 C132 375 129 369 130 362 L120 230 C119 225 120 223 124 222 Z" fill="#ffffff"/>
+    <path d="M354 222 L392 206 C398 204 403 208 402 215 L384 362 C383 372 376 377 369 376 C362 375 359 369 360 362 L350 230 C349 225 350 223 354 222 Z" fill="url(#letter)" filter="url(#letter-shadow)"/>
+    <g id="microphone" transform="translate(196.8 262) scale(8.4 11)">
+      <path fill="#fbbf24" d="M8 0a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V3a3 3 0 0 0-3-3ZM3.5 6.5A.5.5 0 0 1 4 7v1a4 4 0 0 0 8 0V7a.5.5 0 0 1 1 0v1a5 5 0 0 1-4.5 4.975V15h2a.5.5 0 0 1 0 1h-5a.5.5 0 0 1 0-1h2v-2.025A5 5 0 0 1 3 8V7a.5.5 0 0 1 .5-.5Z"/>
+      <path d="M6.5 3.2h3m-3 1.8h3m-3 1.8h3" fill="none" stroke="#1e3a8a" stroke-width="0.65" stroke-linecap="round"/>
+    </g>
+    <path d="M124 222 L162 206 C168 204 173 208 172 215 L154 362 C153 372 146 377 139 376 C132 375 129 369 130 362 L120 230 C119 225 120 223 124 222 Z" fill="url(#letter)" filter="url(#letter-shadow)"/>
   </g>
 </svg>
