@@ -61,6 +61,7 @@ export abstract class CatalogModelManager implements SpeechModelManager {
 
   /** Recognize with an installed retired model while the active model, its successor, is not. */
   private async findStandIn(): Promise<void> {
+    this.standIn = null;
     try {
       if ((await this.state(this.activeId)).installed) return;
       for (const retired of RETIRED_ASR_MODELS) {
@@ -75,10 +76,16 @@ export abstract class CatalogModelManager implements SpeechModelManager {
     }
   }
 
+  /**
+   * Deletes every retired model that is not standing in: its successor is installed, or another
+   * model is chosen. The settings do not list it, so nobody else can.
+   */
   private async removeReplacedModels(): Promise<void> {
     for (const retired of RETIRED_ASR_MODELS) {
+      if (retired.model.id === this.standIn) continue;
       try {
-        if ((await this.state(retired.successor)).installed) {
+        // Only when something is there: on Android a delete also unloads the engine.
+        if ((await this.state(retired.model.id)).bytesOnDevice > 0) {
           await this.removeRetired(retired.model.id);
         }
       } catch {
@@ -162,9 +169,10 @@ export abstract class CatalogModelManager implements SpeechModelManager {
 
   async setActiveModel(id: string): Promise<void> {
     if (!this.models.some((m) => m.id === id)) throw new Error(`Unknown speech model: ${id}`);
-    this.standIn = null; // a choice in the settings is used as it is
     this.activeId = id;
     await this.prefs.set(ACTIVE_MODEL_KEY, id);
+    // Choosing the successor again brings its stand-in back while it is still on the device.
+    await this.findStandIn();
   }
 
   abstract state(id: string): Promise<SpeechModelState>;
@@ -175,6 +183,6 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   ): Promise<void>;
   abstract importFromFolder(id: string, onProgress?: ModelProgressCallback): Promise<boolean>;
   abstract remove(id: string): Promise<void>;
-  /** Deletes the files of a model the catalog no longer offers (RETIRED_MODELS), if present. */
+  /** Deletes the files of a model the catalog no longer offers (RETIRED_ASR_MODELS), if present. */
   protected abstract removeRetired(id: string): Promise<void>;
 }

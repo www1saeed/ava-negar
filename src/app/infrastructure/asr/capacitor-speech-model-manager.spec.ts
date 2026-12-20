@@ -46,7 +46,7 @@ describe('CapacitorSpeechModelManager', () => {
     await vi.waitFor(() => expect(plugin.deleteModel).toHaveBeenCalledWith({ modelId: REPLACED }));
   });
 
-  it('keeps a replaced model while its successor is not installed', async () => {
+  it('deletes nothing when no replaced model is on the device', async () => {
     const { plugin } = fakePlugin();
     vi.mocked(plugin.getModelInfo).mockResolvedValue({ available: false, path: '', sizeBytes: 0 });
     const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
@@ -89,7 +89,7 @@ describe('CapacitorSpeechModelManager', () => {
     await vi.waitFor(() => expect(plugin.deleteModel).toHaveBeenCalledWith({ modelId: REPLACED }));
   });
 
-  it('a choice in the settings ends the stand-in', async () => {
+  it('choosing the successor again brings the stand-in back', async () => {
     const { plugin } = fakePlugin();
     vi.mocked(plugin.getModelInfo).mockImplementation(async ({ model }) => ({
       available: model.id === REPLACED,
@@ -103,6 +103,8 @@ describe('CapacitorSpeechModelManager', () => {
     const other = ASR_MODEL_CATALOG[1].model.id;
     await manager.setActiveModel(other);
     expect(manager.engineModelId()).toBe(other);
+    await manager.setActiveModel(SUCCESSOR);
+    expect(manager.engineModelId()).toBe(REPLACED);
     await expect(manager.setActiveModel(REPLACED)).rejects.toThrow('Unknown speech model');
   });
 

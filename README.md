@@ -193,7 +193,7 @@ and ZWNJ as a word break; see [the transducer validation](docs/shenava-transduce
 Shenava 115M is fine-tuned to write numbers such as years out in words; see
 [the numbers fine-tune](docs/shenava-numbers-finetune.md). After an update, a saved choice of the
 earlier Shenava 115M export moves to it. Until it is installed, the earlier export keeps recognizing;
-then its files are deleted.
+then, or when another model is chosen, its files are deleted.
 The model cards report lower numbers with their own normalizer. Without a saved choice, the app keeps
 a model that is already installed, so an update does not ask for a new download.
 
