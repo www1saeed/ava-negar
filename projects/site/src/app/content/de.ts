@@ -293,7 +293,7 @@ export const DE: SiteContent = {
           title: 'Kurz gesagt',
           list: [
             'Kein Konto, keine Werbung, keine Analyse, kein Tracking, keine Cookies.',
-            'Ton und Text werden auf deinem Gerät verarbeitet und nie an uns oder andere gesendet.',
+            'Spracherkennung und Textkorrektur laufen auf deinem Gerät. Ava Negar lädt weder Ton noch Transkripte zur Verarbeitung hoch.',
             'Es gibt keinen eigenen Server, der Daten empfängt.',
           ],
         },
@@ -306,18 +306,19 @@ export const DE: SiteContent = {
         {
           title: 'Text, Einstellungen und gelernte Korrekturen',
           paragraphs: [
-            'Der erkannte Text bleibt in der App, bis du ihn selbst kopierst oder teilst. Deine Einstellungen, die geladenen Sprachmodelle und die Korrekturen, die die App von dir lernt, liegen nur auf deinem Gerät (im Speicher der App bzw. des Browsers). Du kannst sie jederzeit in den Einstellungen, durch Löschen eines Modells oder durch Deinstallieren der App bzw. des Add-ons entfernen.',
+            'Die App speichert Einstellungen, geladene Modelle und gelernte Korrekturen im App- oder Browserspeicher. Modelle und gelernte Korrekturen kannst du in den Einstellungen löschen. Um lokale Einstellungen zu entfernen, lösche die App- oder Website-Daten in den Geräte- oder Browsereinstellungen oder deinstalliere die Android-App oder das Browser-Add-on. Für bestehende Google-Cloud-Sicherungen gelten die Aufbewahrungsregeln von Google. Wenn die Android-Systemsicherung aktiviert ist, kann sie dafür vorgesehene App-Daten wie Einstellungen und gelernte Korrekturen sichern. Der Modellordner kann ebenfalls in eine Sicherung oder eine direkte Übertragung auf ein anderes Gerät aufgenommen werden. Er enthält geladene Modelle und gegebenenfalls vorübergehend eine Datei mit eingegebenen Schlüsselwörtern oder Begriffen aus gelernten Korrekturen. Überschreiten die sicherungsfähigen App-Daten das Google-Cloud-Limit von 25 MB pro App, überspringt Android diese Cloud-Sicherung. Eine direkte Geräteübertragung kann den Modellordner weiterhin einschließen. Der temporäre Aufnahme-Cache ist von Android Auto Backup ausgenommen.',
+            'Du kannst ein Transkript in die Zwischenablage kopieren oder über die Teilen-Funktion deines Geräts weitergeben, sofern sie verfügbar ist. Die Ziel-App kann den empfangenen Text verarbeiten.',
           ],
         },
         {
           title: 'Netzwerkverbindungen',
           paragraphs: [
-            'AVA Negar funktioniert ohne Internet. Verbindungen gibt es nur in diesen Fällen, ohne dass Ton oder Text gesendet werden:',
+            'Nach der Einrichtung funktioniert die Erkennung offline. Beim Laden der Website, beim Modell-Download und bei der Update-Prüfung entstehen die folgenden Verbindungen. Diese Anfragen enthalten weder Ton noch Transkripte.',
           ],
           list: [
             'Sprachmodelle werden von Hugging Face (huggingface.co) geladen, wenn du ein Modell lädst.',
             'Die Android-App fragt beim Öffnen bei GitHub (api.github.com) nach einer neuen Version; das lässt sich in den Einstellungen abschalten.',
-            'Diese Website und die Web-App liegen auf GitHub Pages.',
+            'Die Website und die Web-App liegen auf GitHub Pages. Der Service Worker der Web-App prüft dort auf Updates und lädt neue App-Dateien.',
             'Diese Anbieter erhalten, wie bei jedem Download, deine IP-Adresse und die üblichen technischen Anfragedaten und verarbeiten sie nach ihren eigenen Datenschutzbestimmungen (Hugging Face, GitHub).',
           ],
         },
@@ -325,6 +326,7 @@ export const DE: SiteContent = {
           title: 'Browser-Add-on',
           paragraphs: [
             'Das Add-on fügt Textfeldern eine Mikrofon-Taste hinzu und setzt den erkannten Text in das Feld ein, in dem du schreibst. Um zu entscheiden, ob vor dem neuen Text ein Leerzeichen nötig ist, liest es den Text dieses Feldes um den Cursor, nur auf deinem Gerät; es speichert oder sendet ihn nicht, ebenso wenig andere Inhalte von Websites. Berechtigungen: „storage“ für deine Einstellungen, „offscreen“ (Chrome/Edge) für die Aufnahme im Hintergrund und ein Inhaltsskript auf Webseiten für die Feld-Taste. Das Add-on erklärt, dass es keine Daten sammelt.',
+            'Die Zielwebsite und ihre Skripte können den in das Feld eingefügten Text lesen oder übertragen.',
           ],
         },
         {

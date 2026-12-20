@@ -111,15 +111,15 @@ Weiter auf der Seite:
 
 ### 1.4 App-Inhalte (Menü „Richtlinien → App-Inhalte“)
 
-| Abschnitt                                       | Antwort                                                                                                                                                                   |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Datenschutzerklärung                            | `https://ava.1irani.com/en/privacy/`                                                                                                                                      |
-| Werbung                                         | **Nein**, die App enthält keine Werbung                                                                                                                                   |
-| App-Zugriff                                     | **Alle Funktionen sind ohne besonderen Zugriff verfügbar.** Hinweis für Prüfer: „Download a speech model once in Models (Shenava Rizeh, 38 MB), then tap the microphone.“ |
-| Einstufung (IARC-Fragebogen)                    | Kategorie **„Dienstprogramme, Produktivität, Kommunikation oder Sonstiges“**, alle Fragen **Nein** → Einstufung „Alle / USK 0“                                            |
-| Zielgruppe                                      | **13–15, 16–17, 18 und älter** (nicht unter 13, sonst gelten die Familien-Richtlinien); „Spricht die App Kinder an?“ **Nein**                                             |
-| Datensicherheit                                 | „Erhebt oder teilt deine App Nutzerdaten?“ **Nein**. Begründung: Audio und Text werden nur auf dem Gerät verarbeitet und nie übertragen.                                  |
-| Behörden-App, Finanzen, Gesundheit, Nachrichten | jeweils **Nein**                                                                                                                                                          |
+| Abschnitt                                       | Antwort                                                                                                                                                                                                              |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Datenschutzerklärung                            | `https://ava.1irani.com/en/privacy/`                                                                                                                                                                                 |
+| Werbung                                         | **Nein**, die App enthält keine Werbung                                                                                                                                                                              |
+| App-Zugriff                                     | **Alle Funktionen sind ohne besonderen Zugriff verfügbar.** Hinweis für Prüfer: „Download a speech model once in Models (Shenava Rizeh, 38 MB), then tap the microphone.“                                            |
+| Einstufung (IARC-Fragebogen)                    | Kategorie **„Dienstprogramme, Produktivität, Kommunikation oder Sonstiges“**, alle Fragen **Nein** → Einstufung „Alle / USK 0“                                                                                       |
+| Zielgruppe                                      | **13–15, 16–17, 18 und älter** (nicht unter 13, sonst gelten die Familien-Richtlinien); „Spricht die App Kinder an?“ **Nein**                                                                                        |
+| Datensicherheit                                 | Vor der Veröffentlichung prüfen. Die Spracherkennung läuft lokal. Berücksichtige beim Ausfüllen das Teilen von Text auf Nutzerwunsch und mögliche Android-Systembackups von Einstellungen und gelernten Korrekturen. |
+| Behörden-App, Finanzen, Gesundheit, Nachrichten | jeweils **Nein**                                                                                                                                                                                                     |
 
 ### 1.5 Geschlossener Test (Pflicht für neue Konten)
 

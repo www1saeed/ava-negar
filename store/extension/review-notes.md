@@ -16,7 +16,7 @@ Dictate Persian speech into text fields on web pages, with speech recognition ru
 - Collected data: none. Tick no data categories.
 - Certify: not sold to third parties; not used or transferred for purposes unrelated to the single purpose; not used for creditworthiness or lending.
 - Privacy policy URL: https://ava.1irani.com/en/privacy/
-- Network: speech-model files are downloaded from huggingface.co only when the user clicks "Download" on the options page. No audio or text is ever sent.
+- Network: speech-model files are downloaded from huggingface.co only when the user clicks "Download" on the options page. The add-on does not upload audio or transcripts for recognition. The destination website can read or transmit the text inserted into its field.
 
 ## Notes for the reviewer (all stores)
 

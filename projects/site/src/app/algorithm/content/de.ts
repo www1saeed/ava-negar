@@ -112,7 +112,7 @@ export const de: AlgorithmContent = {
     items: [
       'Eine ausgewählte Variante oder ein neu getipptes Wort wird als Korrektur gespeichert, mit dem Wort davor und danach.',
       'Beim nächsten Mal gewinnt sie gegen das Wörterbuch, wo dasselbe Wort dieselben Nachbarn hat: beide, sonst das Wort davor, sonst das Wort danach.',
-      'Alles bleibt auf dem Gerät. Die Einstellungen listen jede Korrektur auf, zum Löschen, Exportieren oder Importieren.',
+      'Die App speichert gelernte Korrekturen auf dem Gerät. Die Android-Systemsicherung kann sie einschließen. Die Einstellungen listen jede Korrektur auf, zum Löschen, Exportieren oder Importieren.',
     ],
   },
   more: {

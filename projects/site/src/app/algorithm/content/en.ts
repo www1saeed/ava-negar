@@ -108,7 +108,7 @@ export const en: AlgorithmContent = {
     items: [
       'A picked variant or a retyped word is stored as a correction, with the word before and after it.',
       'Next time it wins over the dictionary wherever the same word has the same neighbours: both, else the one before, else the one after.',
-      'Everything stays on the device. The settings list every correction, to delete, export or import.',
+      'The app stores learned corrections on the device. Android system backup may include them. The settings list every correction, to delete, export or import.',
     ],
   },
   more: {

@@ -1,4 +1,4 @@
-AVA Negar wandelt persische Sprache in sauberen persischen Text um – direkt auf deinem Handy, ohne Internet. Keine Cloud, kein Konto, keine Werbung: deine Stimme verlässt das Gerät nie.
+AVA Negar wandelt persische Sprache in sauberen persischen Text um – direkt auf deinem Handy, ohne Internet. Die Erkennung läuft auf deinem Handy. Kein Konto, keine Werbung.
 
 <b>100 % auf dem Gerät</b>
 • Die Spracherkennung läuft lokal mit sherpa-onnx. Nach dem einmaligen Laden eines Modells funktioniert sie im Flugmodus.
