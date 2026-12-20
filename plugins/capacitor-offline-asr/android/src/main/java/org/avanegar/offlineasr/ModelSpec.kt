@@ -41,6 +41,9 @@ data class ModelSpec(
     /** All required files are there; optional ones (the hotwords vocabulary) may be missing. */
     fun isComplete(modelsRoot: File) = files.filterNot { it.optional }.all { it.isPresent(modelsRoot) }
 
+    /** Every optional file is there with its exact size: hotwords can use the vocabulary. */
+    fun optionalComplete(modelsRoot: File) = files.filter { it.optional }.all { it.isPresent(modelsRoot) }
+
     private fun ModelFile.isPresent(modelsRoot: File): Boolean {
         val file = File(dir(modelsRoot), fileName)
         return file.isFile && file.length() > 0 && (sizeBytes == null || file.length() == sizeBytes)

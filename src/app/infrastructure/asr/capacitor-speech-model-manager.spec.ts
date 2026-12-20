@@ -95,34 +95,49 @@ describe('CapacitorSpeechModelManager', () => {
     expect(await manager.importFromFolder(KOOCHIK.model.id)).toBe(false);
   });
 
-  it('fetches the missing hotwords vocabulary of an installed model only', async () => {
+  it('fetches the hotwords vocabulary only for an installed model that lacks it', async () => {
     const { plugin } = fakePlugin();
     const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
     const transducer = ASR_MODEL_CATALOG.find((e) => e.model.hotwords)!;
-    const total = transducer.spec.files.reduce((n, f) => n + (f.sizeBytes ?? 0), 0);
     const info = vi.mocked(plugin.getModelInfo);
+    const state = (available: boolean, optionalComplete: boolean) => ({
+      available,
+      optionalComplete,
+      path: '/m',
+      sizeBytes: 1,
+    });
 
-    info.mockResolvedValueOnce({ available: true, path: '/m', sizeBytes: total - 14_919 });
+    info.mockResolvedValueOnce(state(true, false));
     await manager.completeOptionalFiles(transducer.model.id);
     expect(plugin.downloadModel).toHaveBeenCalledWith({ model: transducer.spec });
 
     vi.mocked(plugin.downloadModel).mockClear();
-    info.mockResolvedValueOnce({ available: true, path: '/m', sizeBytes: total });
+    info.mockResolvedValueOnce(state(true, true));
     await manager.completeOptionalFiles(transducer.model.id);
-    info.mockResolvedValueOnce({ available: false, path: '/m', sizeBytes: 0 });
+    info.mockResolvedValueOnce(state(false, false));
     await manager.completeOptionalFiles(transducer.model.id);
     expect(plugin.downloadModel).not.toHaveBeenCalled();
   });
 
-  it('reports the vocabulary as present only when the folder holds every file', async () => {
+  it('trusts the plugin on whether the vocabulary is complete, not the folder size', async () => {
     const { plugin } = fakePlugin();
     const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
     const transducer = ASR_MODEL_CATALOG.find((e) => e.model.hotwords)!;
-    const total = transducer.spec.files.reduce((n, f) => n + (f.sizeBytes ?? 0), 0);
     const info = vi.mocked(plugin.getModelInfo);
-    info.mockResolvedValueOnce({ available: true, path: '/m', sizeBytes: total - 14_919 });
+    // A damaged, larger vocabulary: the folder is big enough, but the file is wrong.
+    info.mockResolvedValueOnce({
+      available: true,
+      optionalComplete: false,
+      path: '/m',
+      sizeBytes: 999_999_999,
+    });
     expect(await manager.hasOptionalFiles(transducer.model.id)).toBe(false);
-    info.mockResolvedValueOnce({ available: true, path: '/m', sizeBytes: total });
+    info.mockResolvedValueOnce({
+      available: true,
+      optionalComplete: true,
+      path: '/m',
+      sizeBytes: 1,
+    });
     expect(await manager.hasOptionalFiles(transducer.model.id)).toBe(true);
   });
 

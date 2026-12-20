@@ -1,4 +1,4 @@
-import type { AsrModelSpec, OfflineAsrPlugin } from 'capacitor-offline-asr';
+import type { OfflineAsrPlugin } from 'capacitor-offline-asr';
 import {
   DownloadCancelledError,
   isDownloadCancelled,
@@ -39,8 +39,9 @@ export class CapacitorSpeechModelManager extends CatalogModelManager {
   async completeOptionalFiles(id: string): Promise<void> {
     const { spec } = catalogEntry(id);
     const info = await this.plugin.getModelInfo({ model: spec });
-    // The plugin downloads only the files that are missing; its HTTP timeouts end a stall.
-    if (info.available && info.sizeBytes < totalBytes(spec)) {
+    // The plugin downloads only the files that are missing or have the wrong size; its HTTP
+    // timeouts end a stall.
+    if (info.available && info.optionalComplete !== true) {
       await this.plugin.downloadModel({ model: spec });
     }
   }
@@ -48,8 +49,7 @@ export class CapacitorSpeechModelManager extends CatalogModelManager {
   async hasOptionalFiles(id: string): Promise<boolean> {
     const { spec } = catalogEntry(id);
     const info = await this.plugin.getModelInfo({ model: spec });
-    // The plugin reports the folder's size: with every file complete it reaches the catalog's.
-    return info.available && info.sizeBytes >= totalBytes(spec);
+    return info.available && info.optionalComplete === true;
   }
 
   async importFromFolder(id: string, onProgress?: ModelProgressCallback): Promise<boolean> {
@@ -80,9 +80,6 @@ export class CapacitorSpeechModelManager extends CatalogModelManager {
     }
   }
 }
-
-const totalBytes = (spec: AsrModelSpec): number =>
-  spec.files.reduce((sum, f) => sum + (f.sizeBytes ?? 0), 0);
 
 /**
  * Runs a plugin download that `signal` can stop: aborting asks the plugin to cancel it, and the

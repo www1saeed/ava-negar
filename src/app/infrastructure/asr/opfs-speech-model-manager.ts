@@ -190,14 +190,18 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
       .filter((f) => !byName.has(f.fileName) && !isOptionalFile(f))
       .map((f) => f.fileName);
     if (missing.length > 0) throw new Error(`MISSING_FILES: ${missing.join(', ')}`);
-    // A file of the wrong size is the wrong file: refuse it before anything is written.
-    const wrongSize = spec.files.find((f) => {
+    // A file of the wrong size is the wrong file: refuse it before anything is written. A wrong
+    // optional file (another vocabulary) is left out instead; hotwords fetch the right one.
+    const fits = (f: AsrModelFile) => {
       const picked = byName.get(f.fileName);
-      return picked && f.sizeBytes !== undefined && picked.size !== f.sizeBytes;
-    });
+      return !picked || f.sizeBytes === undefined || picked.size === f.sizeBytes;
+    };
+    const wrongSize = spec.files.find((f) => !fits(f) && !isOptionalFile(f));
     if (wrongSize) throw new Error(`CHECKSUM_MISMATCH: ${wrongSize.fileName}`);
     await this.withModelLock(id, () =>
-      this.install(id, onProgress, undefined, async (file) => byName.get(file.fileName)?.stream()),
+      this.install(id, onProgress, undefined, async (file) =>
+        fits(file) ? byName.get(file.fileName)?.stream() : undefined,
+      ),
     );
     return true;
   }
@@ -244,48 +248,56 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     onProgress?.(0);
     try {
       for (const file of spec.files) {
-        const stream = await open(file);
-        if (!stream) continue;
-        const hash = sha256.create();
-        const target = await dir.getFileHandle(file.fileName, { create: true });
-        if (typeof target.createWritable !== 'function') throw new Error('OPFS_UNSUPPORTED');
-        const writable = await target.createWritable();
-        let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
-        let fileBytes = 0;
-        // A read that waits for the network ends at once on abort (it then reports `done`).
-        const stop = () => void reader?.cancel().catch(() => undefined);
-        signal?.addEventListener('abort', stop, { once: true });
         try {
-          reader = stream.getReader();
-          if (signal?.aborted) throw new DownloadCancelledError();
-          for (;;) {
-            const { done, value } = await reader.read();
-            // A stream that ignores the signal (or a chunk that was already on its way) stops here.
+          const stream = await open(file);
+          if (!stream) continue;
+          const hash = sha256.create();
+          const target = await dir.getFileHandle(file.fileName, { create: true });
+          if (typeof target.createWritable !== 'function') throw new Error('OPFS_UNSUPPORTED');
+          const writable = await target.createWritable();
+          let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+          let fileBytes = 0;
+          // A read that waits for the network ends at once on abort (it then reports `done`).
+          const stop = () => void reader?.cancel().catch(() => undefined);
+          signal?.addEventListener('abort', stop, { once: true });
+          try {
+            reader = stream.getReader();
             if (signal?.aborted) throw new DownloadCancelledError();
-            if (done) break;
-            fileBytes += value.byteLength;
-            // Never write more than the catalog promises: a larger file is the wrong file.
-            if (file.sizeBytes !== undefined && fileBytes > file.sizeBytes) {
+            for (;;) {
+              const { done, value } = await reader.read();
+              // A stream that ignores the signal (or a chunk that was already on its way) stops here.
+              if (signal?.aborted) throw new DownloadCancelledError();
+              if (done) break;
+              fileBytes += value.byteLength;
+              // Never write more than the catalog promises: a larger file is the wrong file.
+              if (file.sizeBytes !== undefined && fileBytes > file.sizeBytes) {
+                throw new Error(`CHECKSUM_MISMATCH: ${file.fileName}`);
+              }
+              hash.update(value);
+              await writable.write(value as Uint8Array<ArrayBuffer>);
+              written += value.byteLength;
+              onProgress?.(Math.min(100, (written / total) * 100));
+            }
+            if (file.sizeBytes !== undefined && fileBytes !== file.sizeBytes) {
               throw new Error(`CHECKSUM_MISMATCH: ${file.fileName}`);
             }
-            hash.update(value);
-            await writable.write(value as Uint8Array<ArrayBuffer>);
-            written += value.byteLength;
-            onProgress?.(Math.min(100, (written / total) * 100));
+            await writable.close();
+          } catch (e) {
+            await reader?.cancel().catch(() => undefined);
+            await writable.abort().catch(() => undefined);
+            throw e;
+          } finally {
+            signal?.removeEventListener('abort', stop);
           }
-          if (file.sizeBytes !== undefined && fileBytes !== file.sizeBytes) {
+          if (file.sha256 && bytesToHex(hash.digest()) !== file.sha256) {
             throw new Error(`CHECKSUM_MISMATCH: ${file.fileName}`);
           }
-          await writable.close();
         } catch (e) {
-          await reader?.cancel().catch(() => undefined);
-          await writable.abort().catch(() => undefined);
-          throw e;
-        } finally {
-          signal?.removeEventListener('abort', stop);
-        }
-        if (file.sha256 && bytesToHex(hash.digest()) !== file.sha256) {
-          throw new Error(`CHECKSUM_MISMATCH: ${file.fileName}`);
+          // The model works without an optional file (the hotwords vocabulary): a failed
+          // download or a wrong copy leaves it out, and hotwords fetch it again later.
+          if (!isOptionalFile(file) || signal?.aborted || isDownloadCancelled(e)) throw e;
+          if (isQuotaExceeded(e)) throw e;
+          await dir.removeEntry(file.fileName).catch(() => undefined);
         }
       }
       // The last check: a cancel during the final write or hash must not end in an installed model.

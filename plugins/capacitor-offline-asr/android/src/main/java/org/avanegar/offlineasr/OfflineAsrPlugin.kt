@@ -60,6 +60,7 @@ class OfflineAsrPlugin : Plugin() {
     private fun modelInfo(spec: ModelSpec) = JSObject().apply {
         val dir = spec.dir(modelsRoot)
         put("available", spec.isComplete(modelsRoot))
+        put("optionalComplete", spec.optionalComplete(modelsRoot))
         put("path", dir.absolutePath)
         put("sizeBytes", dir.listFiles()?.sumOf { it.length() } ?: 0L)
     }
@@ -203,10 +204,15 @@ class OfflineAsrPlugin : Plugin() {
         } catch (e: Exception) {
             return call.fail(e, "INVALID_MODEL")
         }
+        // A running download (e.g. the hotwords vocabulary in the background) stops first, and the
+        // folder goes on the io thread behind it, so the download cannot write into it again.
+        downloads[id]?.cancel()
         inference.execute {
             engine.release() // the model may be loaded; unload before deleting its files
-            File(modelsRoot, id).deleteRecursively()
-            call.resolve()
+            io.execute {
+                File(modelsRoot, id).deleteRecursively()
+                call.resolve()
+            }
         }
     }
 

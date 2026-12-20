@@ -27,7 +27,7 @@ class ModelImporter(private val context: Context, private val modelsRoot: File) 
         val missing = spec.files.filter { it !in present && !it.optional }.map { it.fileName }
         if (missing.isNotEmpty()) throw FileNotFoundException("MISSING_FILES: ${missing.joinToString()}")
         // An optional file (the hotwords vocabulary) not in the folder is simply not imported.
-        val files = present
+        val files = present.toMutableList()
 
         // Copy everything into a staging folder next to the models; the model folder is only
         // touched once every file passed size and SHA-256. A failure leaves no partial model and
@@ -36,8 +36,17 @@ class ModelImporter(private val context: Context, private val modelsRoot: File) 
         try {
             val total = files.sumOf { it.sizeBytes ?: 0L }
             var done = 0L
-            for (f in files) {
-                done += copyVerified(f, source, File(staging, f.fileName), done, total, progress)
+            for (f in files.toList()) {
+                val out = File(staging, f.fileName)
+                try {
+                    done += copyVerified(f, source, out, done, total, progress)
+                } catch (e: IOException) {
+                    if (!f.optional) throw e
+                    // A wrong optional file (another vocabulary) is left out; hotwords fetch the
+                    // right one later.
+                    out.delete()
+                    files.remove(f)
+                }
             }
             val dir = spec.dir(modelsRoot).apply { mkdirs() }
             for (f in files) {

@@ -282,6 +282,48 @@ describe('OpfsSpeechModelManager optional files', () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
+  it('installs the model when only the optional vocabulary fails to download', async () => {
+    const { manager, fetchFn, modelFolder } = setup(withVocab);
+    const ok = fetchFn.getMockImplementation()!;
+    fetchFn.mockImplementation(async (url) =>
+      String(url).endsWith('bpe.vocab')
+        ? ({ ok: false, status: 503, body: null } as unknown as Response)
+        : ok(url),
+    );
+    await manager.download(ID);
+    expect((await manager.state(ID)).installed).toBe(true);
+    expect(modelFolder()!.entries.has('bpe.vocab')).toBe(false);
+    expect(await manager.hasOptionalFiles(ID)).toBe(false);
+  });
+
+  it('a required file that fails still fails the download', async () => {
+    const { manager, fetchFn } = setup(withVocab);
+    const ok = fetchFn.getMockImplementation()!;
+    fetchFn.mockImplementation(async (url) =>
+      String(url).endsWith('tokens.txt')
+        ? ({ ok: false, status: 503, body: null } as unknown as Response)
+        : ok(url),
+    );
+    await expect(manager.download(ID)).rejects.toThrow('DOWNLOAD_FAILED');
+    expect((await manager.state(ID)).installed).toBe(false);
+  });
+
+  it('imports a folder whose vocabulary is another one, leaving it out', async () => {
+    const other = encode('another vocabulary of the wrong size');
+    const sameSize = new Uint8Array(VOCAB_BYTES.length).fill(65); // right size, wrong content
+    for (const vocab of [other, sameSize]) {
+      const picked = [
+        fakeFile('model.int8.onnx', MODEL_BYTES),
+        fakeFile('tokens.txt', TOKENS_BYTES),
+        fakeFile('bpe.vocab', vocab),
+      ];
+      const { manager, modelFolder } = setup({ ...withVocab, pickFiles: async () => picked });
+      expect(await manager.importFromFolder(ID)).toBe(true);
+      expect((await manager.state(ID)).installed).toBe(true);
+      expect(modelFolder()!.entries.has('bpe.vocab')).toBe(false);
+    }
+  });
+
   it('imports a folder without the optional file', async () => {
     const picked = [fakeFile('model.int8.onnx', MODEL_BYTES), fakeFile('tokens.txt', TOKENS_BYTES)];
     const { manager, modelFolder } = setup({ ...withVocab, pickFiles: async () => picked });

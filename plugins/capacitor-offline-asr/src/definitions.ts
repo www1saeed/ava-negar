@@ -70,6 +70,8 @@ export interface ModelInfo {
   path: string;
   /** Bytes already on the device. */
   sizeBytes: number;
+  /** Every optional file (the hotwords vocabulary) is present with its exact size. */
+  optionalComplete?: boolean;
 }
 
 export interface RecordingResult {
