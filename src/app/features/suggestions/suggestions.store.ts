@@ -75,6 +75,8 @@ export class SuggestionsStore {
      * so a correction deleted in the settings (which checks the text again) stays deleted.
      */
     learnedAs?: string;
+    /** What it was last offered for the other places as (see `learnedOffer`). */
+    offeredAs?: string;
   } | null = null;
   /** The text the current suggestions belong to. */
   private readonly rawText = signal('');
@@ -663,7 +665,11 @@ export class SuggestionsStore {
     }
   }
 
-  /** Learns the word being changed, if it is now one other word. Stays for further typing. */
+  /**
+   * Learns the word being changed, if it is now one other word. Stays for further typing. With
+   * `word` the word is done (left, or a space typed after it): only then, or once picked in the bar,
+   * is it offered for the other places, not half typed.
+   */
   private learnPending(word?: string): void {
     const p = this.pending;
     if (!p || !this.settings.learn()) return;
@@ -672,11 +678,18 @@ export class SuggestionsStore {
     if (!value.trim() || (!p.chosen && /\s/.test(value))) return;
     // Compared as stored: a space typed right before the word joins its place but changes nothing.
     const learnedAs = value.trim();
-    if (learnedAs === p.learnedAs) return;
-    this.learned.learn(p.key, value, p.context);
-    if (this.pending === p) this.pending = { ...p, learnedAs };
+    let q = p;
+    if (learnedAs !== p.learnedAs) {
+      this.learned.learn(p.key, value, p.context);
+      q = { ...q, learnedAs };
+    }
     // Learned back to the word itself (a correction forgotten): nothing to offer elsewhere.
-    this.learnedOffer.set(learnedAs === p.key ? null : { key: p.key, value: learnedAs });
+    if (learnedAs === p.key) this.learnedOffer.set(null);
+    else if ((word !== undefined || p.chosen) && learnedAs !== p.offeredAs) {
+      this.learnedOffer.set({ key: p.key, value: learnedAs });
+      q = { ...q, offeredAs: learnedAs };
+    }
+    if (this.pending === p && q !== p) this.pending = q;
   }
 }
 

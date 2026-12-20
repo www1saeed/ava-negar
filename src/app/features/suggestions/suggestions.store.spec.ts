@@ -465,6 +465,41 @@ describe('SuggestionsStore for any word', () => {
       expect(store.applyLearned(next, store.learnedOffer()!)).toBeNull();
     });
 
+    it('does not offer a split again at its own place', async () => {
+      const store = setup();
+      const two = 'من به خانه رفتم و او به خانه آمد';
+      await analyze(store, two);
+      store.choose(two, store.at(two, 7)!);
+      // The new value holds the word itself; that place is the user's, not offered again.
+      const split = 'من به در خانه رفتم و او به خانه آمد';
+      store.edited(two, split, true);
+      await analyze(store, split);
+      const offer = store.learnedOffer()!;
+      expect(offer).toEqual({ key: 'خانه', value: 'در خانه' });
+      expect(store.applyLearned(split, offer)?.text).toBe('من به در خانه رفتم و او به در خانه آمد');
+    });
+
+    it('offers a retyped word only once it is done, not half typed', async () => {
+      const store = setup();
+      const typed = 'خاست برود و خاست برود';
+      await analyze(store, typed);
+      const half = 'خواس برود و خاست برود';
+      store.edited(typed, half, true);
+      await analyze(store, half);
+      expect(store.learnedOffer()).toBeNull();
+      const whole = 'خواست برود و خاست برود';
+      store.edited(half, whole, true);
+      await analyze(store, whole);
+      expect(store.learnedOffer()).toBeNull();
+      // A space after the word finishes it.
+      const spaced = 'خواست  برود و خاست برود';
+      store.edited(whole, spaced, true);
+      expect(store.learnedOffer()).toEqual({ key: 'خاست', value: 'خواست' });
+      expect(store.applyLearned(spaced, store.learnedOffer()!)?.text).toBe(
+        'خواست  برود و خواست برود',
+      );
+    });
+
     it('offers nothing when the word is learned back as it was', async () => {
       const store = setup();
       await learnFirst(store);
