@@ -21,7 +21,8 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     model: AsrModelSpec | (() => AsrModelSpec) = DEFAULT_ASR_MODEL,
     private readonly threads = 2,
     /** Fetches optional model files (the hotwords vocabulary) an installed model lacks. */
-    private readonly completeOptionalFiles: (modelId: string) => Promise<void> = () => Promise.resolve(),
+    private readonly completeOptionalFiles: (modelId: string) => Promise<void> = () =>
+      Promise.resolve(),
   ) {
     this.spec = typeof model === 'function' ? model : () => model;
   }
