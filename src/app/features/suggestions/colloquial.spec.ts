@@ -17,7 +17,7 @@ import { SuggestionsStore } from './suggestions.store';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // One adapter for all tests, its word list loaded once up front: the short waits below then only
 // cover the suggestion run, never the first load of the list.
-const suggester = new NegarWordSuggesterAdapter();
+const suggester = new NegarWordSuggesterAdapter(undefined, { contextModel: false });
 beforeAll(() => suggester.suggest('سلام'));
 
 function setup(prefs: Record<string, string> = {}) {

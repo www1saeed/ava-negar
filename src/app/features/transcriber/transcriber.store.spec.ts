@@ -280,7 +280,10 @@ describe('TranscriberStore with word suggestions', () => {
         { provide: SPEECH_TO_TEXT_ENGINE, useValue: engine },
         { provide: APP_PREFS, useValue: memoryStore({}) },
         { provide: TEXT_NORMALIZER, useValue: new NegarNormalizerAdapter() },
-        { provide: WORD_SUGGESTER, useValue: new NegarWordSuggesterAdapter() },
+        {
+          provide: WORD_SUGGESTER,
+          useValue: new NegarWordSuggesterAdapter(undefined, { contextModel: false }),
+        },
         { provide: AUDIO_FILE_PICKER, useValue: { pickAudioFile: async () => null } },
       ],
     });

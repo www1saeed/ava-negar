@@ -153,6 +153,7 @@ export const DE: Messages = {
       merge: 'Vielleicht ein Wort',
       colloquial: 'Umgangssprache',
       learned: 'Gelernt',
+      context: 'Passt kaum zu den Nachbarwörtern',
       corrected: 'Von der App geändert',
       word: 'Wort korrigieren',
       gap: 'Nicht erkannt, oft eine Zahl',

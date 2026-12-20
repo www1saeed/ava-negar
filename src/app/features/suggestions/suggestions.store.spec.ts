@@ -9,7 +9,10 @@ import { SuggestionsStore } from './suggestions.store';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function setup(suggester: WordSuggester = new NegarWordSuggesterAdapter()) {
+// Without the context model: these tests are about the store, not about corpus statistics.
+function setup(
+  suggester: WordSuggester = new NegarWordSuggesterAdapter(undefined, { contextModel: false }),
+) {
   TestBed.configureTestingModule({
     providers: [SuggestionsStore, { provide: WORD_SUGGESTER, useValue: suggester }],
   });
@@ -227,7 +230,7 @@ describe('SuggestionsStore marking levels', () => {
 describe('SuggestionsStore for any word', () => {
   it('opens a word that looks right and searches its spellings on demand', async () => {
     const asked: string[] = [];
-    const negar = new NegarWordSuggesterAdapter();
+    const negar = new NegarWordSuggesterAdapter(undefined, { contextModel: false });
     const store = setup({
       suggest: (text, request) => negar.suggest(text, request),
       candidates: (word, request) => {
@@ -245,6 +248,48 @@ describe('SuggestionsStore for any word', () => {
     expect(asked).toEqual(['است']);
     expect(store.isSearching(text, word)).toBe(false);
     expect(store.at(text, 5)!.options).toContain('صد');
+  });
+
+  it('searches again for spellings when the suggester improved, and checks the text again', async () => {
+    let improve = () => undefined as void;
+    let warm = false;
+    const suggested: string[] = [];
+    const asked: string[] = [];
+    let release: (() => void) | undefined;
+    const store = setup({
+      suggest: async (text) => {
+        suggested.push(text);
+        const word: WordSuggestion = {
+          ...{ start: 0, end: text.length, text, best: text, candidates: [] },
+          ...{ confidence: 1, reasons: [], uncertain: false, known: true },
+        };
+        return [word];
+      },
+      candidates: async () => {
+        const cold = !warm;
+        asked.push(cold ? 'cold' : 'warm');
+        if (cold) await new Promise<void>((r) => (release = r));
+        return cold ? ['سرد'] : ['گرم'];
+      },
+      onImproved: (listener) => void (improve = listener),
+    });
+    const text = 'کتاب';
+    const word = { start: 0, end: 4, text };
+    await analyze(store, text);
+    // A search still running when the suggester improves is not kept: it runs once more.
+    const search = store.expand(text, word);
+    await wait(0);
+    warm = true;
+    improve();
+    release!();
+    await search;
+    expect(asked).toEqual(['cold', 'warm']);
+    expect(store.at(text, 1)!.options).toContain('گرم');
+    expect(store.at(text, 1)!.options).not.toContain('سرد');
+    // The text is checked again after the usual pause, not at once.
+    expect(suggested.length).toBe(1);
+    await wait(350);
+    expect(suggested.length).toBe(2);
   });
 
   it('keeps the word as it is when the search fails', async () => {
@@ -292,7 +337,7 @@ describe('SuggestionsStore for any word', () => {
   it('checks again when the learned corrections change during a check', async () => {
     const waiting: (() => void)[] = [];
     const releaseAll = () => waiting.splice(0).forEach((r) => r());
-    const negar = new NegarWordSuggesterAdapter();
+    const negar = new NegarWordSuggesterAdapter(undefined, { contextModel: false });
     const store = setup({
       suggest: async (text, request) => {
         const words = await negar.suggest(text, request);

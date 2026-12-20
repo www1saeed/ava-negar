@@ -7,7 +7,7 @@ import fixture from './fixtures/misrecognitions.json';
 import { SuggestionsStore } from './suggestions.store';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const suggester = new NegarWordSuggesterAdapter();
+const suggester = new NegarWordSuggesterAdapter(undefined, { contextModel: false });
 beforeAll(() => suggester.suggest('سلام'));
 
 function setup(level: MarkingLevel): SuggestionsStore {

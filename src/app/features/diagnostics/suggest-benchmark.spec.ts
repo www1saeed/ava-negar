@@ -131,7 +131,7 @@ describe('suggestion benchmark', () => {
 
   it('runs with the real Negar suggester', async () => {
     const result = await runSuggestBenchmark(
-      { create: () => new NegarWordSuggesterAdapter() },
+      { create: () => new NegarWordSuggesterAdapter(undefined, { contextModel: false }) },
       { runs: 1 },
     );
     const unknown = result.rows.find((r) => r.level === 'unknown')!;

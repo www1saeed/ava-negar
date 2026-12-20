@@ -54,7 +54,8 @@ export function provideAvaNegar(options: { asr: AsrEngineChoice }): EnvironmentP
       provide: WORD_SUGGESTER,
       useFactory: () =>
         typeof Worker === 'undefined'
-          ? new NegarWordSuggesterAdapter()
+          ? // Without workers Negar runs on the main thread: the context model would block it.
+            new NegarWordSuggesterAdapter(undefined, { contextModel: false })
           : new WorkerWordSuggesterAdapter(),
     },
     // Same picker everywhere: the plugin's web fallback covers the browser.

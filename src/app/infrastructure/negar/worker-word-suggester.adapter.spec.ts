@@ -11,7 +11,8 @@ import {
 class FakeWorker implements SuggesterWorker {
   readonly sent: SuggesterCall[] = [];
   terminated = false;
-  private readonly negar = new NegarWordSuggesterAdapter();
+  // Without the context model: no test should load it into the shared Negar module.
+  private readonly negar = new NegarWordSuggesterAdapter(undefined, { contextModel: false });
   private onMessage?: (e: Event) => void;
   private onError?: (e: Event) => void;
 
@@ -35,6 +36,11 @@ class FakeWorker implements SuggesterWorker {
     else this.onError = handler;
   }
 
+  /** Sends an event, not an answer, as the worker does when its suggestions improved. */
+  emit(data: SuggesterReply): void {
+    this.onMessage?.({ data } as MessageEvent<SuggesterReply>);
+  }
+
   crash(): void {
     this.onError?.(new Event('error'));
   }
@@ -45,7 +51,7 @@ class FakeWorker implements SuggesterWorker {
 }
 
 const inlineSpy = () => {
-  const negar = new NegarWordSuggesterAdapter();
+  const negar = new NegarWordSuggesterAdapter(undefined, { contextModel: false });
   const calls: string[] = [];
   const inline: WordSuggester = {
     suggest: (text, request) => (calls.push(text), negar.suggest(text, request)),
@@ -65,6 +71,16 @@ describe('WorkerWordSuggesterAdapter', () => {
     expect(await adapter.candidates('سد')).toContain('صد');
     expect(worker.sent.map((c) => c.method)).toEqual(['suggest', 'candidates']);
     expect(calls).toEqual([]);
+  });
+
+  it('passes on that the suggestions improved', async () => {
+    const worker = new FakeWorker();
+    const adapter = new WorkerWordSuggesterAdapter(() => worker);
+    const improved = vi.fn();
+    adapter.onImproved(improved);
+    await adapter.suggest('کتاب');
+    worker.emit({ event: 'improved' });
+    expect(improved).toHaveBeenCalledTimes(1);
   });
 
   it('runs on the main thread when the worker cannot start', async () => {
