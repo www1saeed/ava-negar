@@ -375,6 +375,47 @@ describe('SuggestionsStore for any word', () => {
     expect(learned.lookup('خانه', 'به', 'رفتم')).toBe('خامه');
   });
 
+  it('does not learn a deleted correction again while the word is still being typed', async () => {
+    const store = setup();
+    const learned = TestBed.inject(LearnedCorrections);
+    const text = 'من به خانه رفتم';
+    await analyze(store, text);
+    store.choose(text, store.at(text, 7)!);
+    const next = 'من به خامه رفتم';
+    store.edited(text, next, true);
+    await analyze(store, next);
+    expect(learned.lookup('خانه', 'به', 'رفتم')).toBe('خامه');
+
+    // Deleted in the settings: the changed corrections check the same text again.
+    learned.clear();
+    await analyze(store, next);
+    expect(learned.lookup('خانه', 'به', 'رفتم')).toBeUndefined();
+
+    // Typing on in the word is a new correction: learned again.
+    const more = 'من به خامهٔ رفتم';
+    store.edited(next, more, true);
+    await analyze(store, more);
+    expect(learned.lookup('خانه', 'به', 'رفتم')).toBe('خامهٔ');
+  });
+
+  it('does not learn a deleted correction again when a space is typed before the word', async () => {
+    const store = setup();
+    const learned = TestBed.inject(LearnedCorrections);
+    const text = 'من به خانه رفتم';
+    await analyze(store, text);
+    store.choose(text, store.at(text, 7)!);
+    const next = 'من به خامه رفتم';
+    store.edited(text, next, true);
+    await analyze(store, next);
+    learned.clear();
+    await analyze(store, next);
+
+    const spaced = 'من به  خامه رفتم';
+    store.edited(next, spaced, true);
+    await analyze(store, spaced);
+    expect(learned.lookup('خانه', 'به', 'رفتم')).toBeUndefined();
+  });
+
   describe('gaps', () => {
     /** A transcript with a gap, inserted as the transcriber does. */
     async function withGap(store: SuggestionsStore, text: string) {
