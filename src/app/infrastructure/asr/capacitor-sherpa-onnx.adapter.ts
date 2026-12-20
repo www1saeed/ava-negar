@@ -7,6 +7,12 @@ import type {
 } from '../../core/domain';
 import { DEFAULT_ASR_MODEL } from './asr-models';
 import { cancellableDownload } from './capacitor-speech-model-manager';
+import { HotwordSpecs, type OptionalModelFiles } from './hotwords';
+
+const NO_OPTIONAL_FILES: OptionalModelFiles = {
+  hasOptionalFiles: () => Promise.resolve(false),
+  completeOptionalFiles: () => Promise.resolve(),
+};
 
 /**
  * SpeechToTextEngine on top of the local `capacitor-offline-asr` plugin (sherpa-onnx).
@@ -15,16 +21,17 @@ import { cancellableDownload } from './capacitor-speech-model-manager';
  */
 export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
   private readonly spec: () => AsrModelSpec;
+  private readonly hotwordSpecs: HotwordSpecs;
 
   constructor(
     private readonly plugin: OfflineAsrPlugin,
     model: AsrModelSpec | (() => AsrModelSpec) = DEFAULT_ASR_MODEL,
     private readonly threads = 2,
-    /** Fetches optional model files (the hotwords vocabulary) an installed model lacks. */
-    private readonly completeOptionalFiles: (modelId: string) => Promise<void> = () =>
-      Promise.resolve(),
+    /** Where the hotwords vocabulary is checked and fetched; without it, hotwords stay off. */
+    optionalFiles: OptionalModelFiles = NO_OPTIONAL_FILES,
   ) {
     this.spec = typeof model === 'function' ? model : () => model;
+    this.hotwordSpecs = new HotwordSpecs(optionalFiles);
   }
 
   private get model(): AsrModelSpec {
@@ -76,14 +83,9 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     return { rawText: text.trim() };
   }
 
-  /**
-   * The active spec, after fetching the hotwords vocabulary if the model lacks it. Offline or on
-   * failure the plugin simply decodes without hotwords.
-   */
-  private async loadableModel(): Promise<AsrModelSpec> {
-    const model = this.model;
-    if (model.hotwords?.length) await this.completeOptionalFiles(model.id).catch(() => undefined);
-    return model;
+  /** The active spec with hotwords only while their vocabulary is on the device. */
+  private loadableModel(): Promise<AsrModelSpec> {
+    return this.hotwordSpecs.resolve(this.model);
   }
 
   /** Loads the model in the background so the first transcription does not wait for it. */

@@ -33,10 +33,12 @@ export class SherpaWorkerClient {
 
   constructor(private readonly createWorker: () => AsrWorker = createSherpaWorker) {}
 
-  /** Loads the model into the worker (once per model and hotword list). */
+  /** Loads the model into the worker (once per model, file set and hotword list). */
   load(spec: AsrModelSpec): Promise<void> {
     const hotwords = spec.hotwords ?? [];
-    const key = [spec.id, spec.hotwordsScore ?? '', ...hotwords].join('\n');
+    // The file set is part of it: hotwords become usable once their vocabulary has arrived.
+    const files = spec.files.map((f) => f.fileName).join('|');
+    const key = [spec.id, files, spec.hotwordsScore ?? '', ...hotwords].join('\n');
     if (this.loaded?.key !== key) {
       const done = this.request({
         type: 'load',

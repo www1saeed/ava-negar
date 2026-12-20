@@ -5,6 +5,8 @@ import type { SherpaWorkerClient } from './wasm/sherpa-worker-client';
 
 const DEFAULT = ASR_MODEL_CATALOG[0];
 const SECOND = 16_000;
+/** Without hotwords the engine loads the model without its optional vocabulary. */
+const PLAIN = { ...DEFAULT.spec, files: DEFAULT.spec.files.filter((f) => f.role !== 'bpeVocab') };
 
 function setup(options: { installed?: boolean; samples?: number } = {}) {
   const models = new MockSpeechModelManager({
@@ -36,7 +38,7 @@ describe('WasmSherpaOnnxAdapter', () => {
 
     await engine.downloadModel();
     expect((await models.state(DEFAULT.model.id)).installed).toBe(true);
-    expect(worker.load).toHaveBeenCalledWith(DEFAULT.spec);
+    expect(worker.load).toHaveBeenCalledWith(PLAIN);
   });
 
   it('records, decodes and transcribes on stop', async () => {
@@ -48,8 +50,44 @@ describe('WasmSherpaOnnxAdapter', () => {
     expect(result).toEqual({ rawText: 'بخش 1', durationMs: 4200 });
     expect(capture.stop).toHaveBeenCalled();
     expect(audio.decode).toHaveBeenCalled();
-    expect(worker.load).toHaveBeenCalledWith(DEFAULT.spec);
+    expect(worker.load).toHaveBeenCalledWith(PLAIN);
     await expect(engine.stopAndTranscribe()).rejects.toThrow('No recording is running');
+  });
+
+  it('decodes at once without a missing vocabulary and uses hotwords once it has arrived', async () => {
+    const { engine, models, worker } = setup();
+    await models.setHotwords('طواف');
+    const has = vi.spyOn(models, 'hasOptionalFiles').mockResolvedValue(false);
+    let finish!: () => void;
+    const complete = vi
+      .spyOn(models, 'completeOptionalFiles')
+      .mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+
+    // The fetch hangs (offline, stalled request): recognition does not wait for it.
+    expect((await engine.transcribeAudioFile('blob:x')).rawText).toBe('بخش 1');
+    expect(worker.load).toHaveBeenLastCalledWith(PLAIN);
+    await engine.transcribeAudioFile('blob:x');
+    expect(complete).toHaveBeenCalledTimes(1); // one fetch at a time
+
+    finish();
+    has.mockResolvedValue(true);
+    await engine.transcribeAudioFile('blob:x');
+    expect(worker.load).toHaveBeenLastCalledWith({
+      ...DEFAULT.spec,
+      hotwords: ['طواف'],
+      hotwordsScore: 4,
+    });
+  });
+
+  it('retries a failed vocabulary fetch on the next transcription', async () => {
+    const { engine, models } = setup();
+    await models.setHotwords('طواف');
+    vi.spyOn(models, 'hasOptionalFiles').mockResolvedValue(false);
+    const complete = vi.spyOn(models, 'completeOptionalFiles').mockRejectedValue(new Error('x'));
+    await engine.transcribeAudioFile('blob:x');
+    await Promise.resolve();
+    await engine.transcribeAudioFile('blob:x');
+    expect(complete).toHaveBeenCalledTimes(2);
   });
 
   it('transcribes long audio piece by piece and joins the text', async () => {

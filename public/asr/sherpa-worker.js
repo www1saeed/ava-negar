@@ -96,9 +96,15 @@ function recognizerConfig(request, paths, hotwordsFile) {
   return config;
 }
 
-/** The load request's identity: the same model with other hotwords needs a new recognizer. */
+/**
+ * The load request's identity: the same model with other files or hotwords needs a new
+ * recognizer.
+ */
 function loadKey(request) {
-  return [request.modelId, request.hotwordsScore ?? '', ...(request.hotwords ?? [])].join('\n');
+  const files = request.files.map((f) => f.fileName).join('|');
+  return [request.modelId, files, request.hotwordsScore ?? '', ...(request.hotwords ?? [])].join(
+    '\n',
+  );
 }
 
 async function load(request) {
@@ -132,6 +138,8 @@ async function load(request) {
       written.push(path);
       paths[file.role] = path;
     }
+    // A file that was listed but missing must not count as loaded: the next request retries it.
+    const skipped = request.files.some((f) => !paths[f.role]);
     let hotwordsFile = '';
     if (request.modelType === 'nemo_transducer' && paths.bpeVocab && request.hotwords?.length) {
       hotwordsFile = `${MODEL_DIR}/hotwords.txt`;
@@ -139,7 +147,7 @@ async function load(request) {
       written.push(hotwordsFile);
     }
     recognizer = new OfflineRecognizer(recognizerConfig(request, paths, hotwordsFile), Module);
-    loadedKey = loadKey(request);
+    loadedKey = skipped ? null : loadKey(request);
   } finally {
     for (const path of written) Module.FS.unlink(path);
   }

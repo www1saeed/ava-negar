@@ -30,7 +30,7 @@ The private recording reported in the issue showed the same direction with a lar
 
 The model settings take a list of special terms, one per line. Only the transducer uses it, because hotwords need the model's own SentencePiece vocabulary (`bpe.vocab`, 14,919 bytes, pinned like the other files). The app keeps only Persian letters, writes ي/ك as ی/ک, removes vowel marks and turns ZWNJ into a space, since the model never writes ZWNJ. With a non-empty list, the worker and the Android engine build the recognizer with `modified_beam_search`, 4 active paths, `modelingUnit: 'bpe'` and a score of 4 per token. An empty list keeps greedy search. A changed list rebuilds the recognizer on the next use.
 
-`bpe.vocab` is optional. A model installed before the file existed stays installed. When hotwords are saved, the app fetches and verifies only this file before the next load. Offline, or if that fails, it decodes without hotwords. A folder import without the file also succeeds.
+`bpe.vocab` is optional. A model installed before the file existed stays installed. A missing or damaged copy turns off only the hotwords. When hotwords are saved and the file is missing, recognition starts at once with greedy search, and the app fetches and verifies the file in the background (30-second deadline in the browser; the native HTTP timeouts on Android). The next recognition after it arrives rebuilds the recognizer with hotwords. A failed write leaves no file behind, so the next attempt can repair it. A folder import without the file also succeeds. On Android the hotwords file exists only while the recognizer is built.
 
 In the browser, FLEURS sentence 1735 (32.4 s, one WebAssembly thread) gave these results:
 

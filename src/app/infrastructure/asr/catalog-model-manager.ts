@@ -80,6 +80,9 @@ export abstract class CatalogModelManager implements SpeechModelManager {
    */
   abstract completeOptionalFiles(id: string): Promise<void>;
 
+  /** Every optional file of the model is on the device and complete (a fast, local check). */
+  abstract hasOptionalFiles(id: string): Promise<boolean>;
+
   async setActiveModel(id: string): Promise<void> {
     catalogEntry(id); // throws for unknown ids
     this.activeId = id;

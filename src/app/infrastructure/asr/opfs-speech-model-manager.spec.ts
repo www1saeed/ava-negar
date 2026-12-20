@@ -228,6 +228,54 @@ describe('OpfsSpeechModelManager optional files', () => {
     expect(modelFolder()!.entries.has('bpe.vocab')).toBe(false);
   });
 
+  it('a damaged vocabulary turns only hotwords off and is repaired', async () => {
+    const root = new FakeDir();
+    await setup({}, root).manager.download(ID);
+    const { manager, modelFolder } = setup(withVocab, root);
+    const folder = modelFolder()!;
+    const damaged = await folder.getFileHandle('bpe.vocab', { create: true }); // empty file
+    expect((await manager.state(ID)).installed).toBe(true);
+    expect(await manager.hasOptionalFiles(ID)).toBe(false);
+
+    await manager.completeOptionalFiles(ID);
+    expect([...damaged.data]).toEqual([...VOCAB_BYTES]);
+    expect(await manager.hasOptionalFiles(ID)).toBe(true);
+  });
+
+  it('a failed write leaves no vocabulary file behind and can be repeated', async () => {
+    const root = new FakeDir();
+    await setup({}, root).manager.download(ID);
+    const { manager, modelFolder } = setup(withVocab, root);
+    FakeFileHandle.writeError = new DOMException('full', 'QuotaExceededError');
+    await expect(manager.completeOptionalFiles(ID)).rejects.toThrow('full');
+    expect(modelFolder()!.entries.has('bpe.vocab')).toBe(false);
+    expect((await manager.state(ID)).installed).toBe(true);
+
+    FakeFileHandle.writeError = null;
+    await manager.completeOptionalFiles(ID);
+    expect(await manager.hasOptionalFiles(ID)).toBe(true);
+  });
+
+  it('gives up a stalled vocabulary request at its deadline', async () => {
+    const root = new FakeDir();
+    await setup({}, root).manager.download(ID);
+    const stalled = vi.fn(
+      (_url: string | URL | Request, init?: RequestInit) =>
+        new Promise<Response>((_, reject) =>
+          init?.signal?.addEventListener('abort', () => reject(init.signal!.reason)),
+        ),
+    );
+    const { manager } = setup(
+      { ...withVocab, fetch: stalled as unknown as typeof fetch, optionalFileTimeoutMs: 20 },
+      root,
+    );
+    await expect(manager.completeOptionalFiles(ID)).rejects.toThrow();
+    expect(stalled).toHaveBeenCalledTimes(1);
+    // The lock is free again: the model can still be removed.
+    await manager.remove(ID);
+    expect((await manager.state(ID)).installed).toBe(false);
+  });
+
   it('does nothing for a model that is not installed', async () => {
     const { manager, fetchFn } = setup(withVocab);
     await manager.completeOptionalFiles(ID);

@@ -46,3 +46,44 @@ export function normalizeHotwords(text: string): string[] {
   }
   return [...seen];
 }
+
+/** Where a model's optional files live: checking is local and fast, completing goes online. */
+export interface OptionalModelFiles {
+  /** Every optional file of the model is on the device, complete. */
+  hasOptionalFiles(modelId: string): Promise<boolean>;
+  /** Fetches and verifies the optional files an installed model lacks. */
+  completeOptionalFiles(modelId: string): Promise<void>;
+}
+
+/**
+ * Turns the active spec into the one the engine loads. Hotwords and the vocabulary stay only when
+ * the vocabulary is on the device; otherwise the engine decodes with greedy search at once and the
+ * vocabulary is fetched in the background. Because the result differs once it has arrived, the
+ * next load rebuilds the recognizer with hotwords.
+ */
+export class HotwordSpecs {
+  private readonly fetching = new Set<string>();
+
+  constructor(private readonly files: OptionalModelFiles) {}
+
+  async resolve(spec: AsrModelSpec): Promise<AsrModelSpec> {
+    if (spec.hotwords?.length) {
+      const present = await this.files.hasOptionalFiles(spec.id).catch(() => false);
+      if (present) return spec;
+      this.fetchInBackground(spec.id);
+    }
+    const plain: AsrModelSpec = { ...spec, files: spec.files.filter((f) => !isOptionalFile(f)) };
+    delete plain.hotwords;
+    delete plain.hotwordsScore;
+    return plain;
+  }
+
+  private fetchInBackground(modelId: string): void {
+    if (this.fetching.has(modelId)) return;
+    this.fetching.add(modelId);
+    this.files
+      .completeOptionalFiles(modelId)
+      .catch(() => undefined) // Offline or failed: the next transcription tries again.
+      .finally(() => this.fetching.delete(modelId));
+  }
+}

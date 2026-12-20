@@ -13,6 +13,7 @@ import {
   startMicrophoneCapture,
 } from './wasm/pcm-audio';
 import { SherpaWorkerClient } from './wasm/sherpa-worker-client';
+import { HotwordSpecs } from './hotwords';
 
 /** Browser audio input; replaced in tests. */
 export interface WasmAudio {
@@ -35,12 +36,15 @@ export const browserAudio: WasmAudio = {
  */
 export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   private capture: AudioCapture | null = null;
+  private readonly hotwordSpecs: HotwordSpecs;
 
   constructor(
     private readonly models: CatalogModelManager,
     private readonly worker = new SherpaWorkerClient(),
     private readonly audio: WasmAudio = browserAudio,
-  ) {}
+  ) {
+    this.hotwordSpecs = new HotwordSpecs(models);
+  }
 
   async isModelDownloaded(): Promise<boolean> {
     const installed = (await this.models.state(this.models.activeModelId())).installed;
@@ -81,16 +85,9 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
     return texts.filter((t) => t.length > 0).join(' ');
   }
 
-  /**
-   * The active spec, after fetching the hotwords vocabulary if the model lacks it. Offline or on
-   * failure the worker simply decodes without hotwords.
-   */
-  private async loadableSpec(): Promise<AsrModelSpec> {
-    const spec = this.models.activeSpec();
-    if (spec.hotwords?.length) {
-      await this.models.completeOptionalFiles(spec.id).catch(() => undefined);
-    }
-    return spec;
+  /** The active spec with hotwords only while their vocabulary is on the device. */
+  private loadableSpec(): Promise<AsrModelSpec> {
+    return this.hotwordSpecs.resolve(this.models.activeSpec());
   }
 
   private async assertModel(): Promise<void> {

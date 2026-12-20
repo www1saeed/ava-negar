@@ -35,6 +35,8 @@ export interface OpfsSpeechModelOptions {
    * `signal` while the lock is still awaited rejects with an `AbortError`, as Web Locks does.
    */
   readonly lock?: <T>(name: string, task: () => Promise<T>, signal?: AbortSignal) => Promise<T>;
+  /** How long fetching an optional file may take before it is given up. Default 30 s. */
+  readonly optionalFileTimeoutMs?: number;
 }
 
 /**
@@ -52,6 +54,7 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
   private readonly freeBytes: () => Promise<number | null>;
   private readonly persist: () => Promise<unknown>;
   private readonly entry: (id: string) => CatalogEntry;
+  private readonly optionalFileTimeoutMs: number;
   private readonly lock: <T>(
     name: string,
     task: () => Promise<T>,
@@ -67,6 +70,7 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     this.persist = options.persist ?? (() => navigator.storage.persist?.() ?? Promise.resolve());
     this.entry = options.entry ?? catalogEntry;
     this.lock = options.lock ?? webLock;
+    this.optionalFileTimeoutMs = options.optionalFileTimeoutMs ?? 30_000;
   }
 
   /** True when this browser offers OPFS. */
@@ -85,12 +89,24 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     for (const file of spec.files) {
       const size = await fileSize(dir, file.fileName);
       bytesOnDevice += size ?? 0;
-      if (isOptionalFile(file) && size === null) continue;
+      // A missing or damaged optional file only turns hotwords off; it is repaired on demand.
+      if (isOptionalFile(file)) continue;
       if (size === null || (file.sizeBytes !== undefined && size !== file.sizeBytes)) {
         complete = false;
       }
     }
     return { installed: complete, bytesOnDevice };
+  }
+
+  async hasOptionalFiles(id: string): Promise<boolean> {
+    const { spec } = this.entry(id);
+    const dir = await this.modelDir(id);
+    if (!dir) return false;
+    for (const file of spec.files.filter(isOptionalFile)) {
+      const size = await fileSize(dir, file.fileName);
+      if (size === null || (file.sizeBytes !== undefined && size !== file.sizeBytes)) return false;
+    }
+    return true;
   }
 
   async completeOptionalFiles(id: string): Promise<void> {
@@ -102,8 +118,11 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
       const dir = (await this.modelDir(id))!;
       for (const file of optional) {
         if ((await fileSize(dir, file.fileName)) === file.sizeBytes) continue;
-        // Small files: read whole, check, then write, so a failure leaves no partial file.
-        const response = await this.fetchFn(file.url);
+        // Small files: read whole and check before writing. A stalled request ends at the
+        // deadline, so it never holds the model's lock for long.
+        const response = await this.fetchFn(file.url, {
+          signal: AbortSignal.timeout(this.optionalFileTimeoutMs),
+        });
         if (!response.ok) {
           throw new Error(`DOWNLOAD_FAILED: ${file.fileName} (HTTP ${response.status})`);
         }
@@ -112,11 +131,22 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
         if (wrongSize || (file.sha256 && bytesToHex(sha256(bytes)) !== file.sha256)) {
           throw new Error(`CHECKSUM_MISMATCH: ${file.fileName}`);
         }
-        const writable = await (
-          await dir.getFileHandle(file.fileName, { create: true })
-        ).createWritable();
-        await writable.write(bytes);
-        await writable.close();
+        try {
+          const writable = await (
+            await dir.getFileHandle(file.fileName, { create: true })
+          ).createWritable();
+          try {
+            await writable.write(bytes);
+            await writable.close();
+          } catch (e) {
+            await writable.abort().catch(() => undefined);
+            throw e;
+          }
+        } catch (e) {
+          // No empty or partial file stays behind; the next attempt starts over.
+          await dir.removeEntry(file.fileName).catch(() => undefined);
+          throw e;
+        }
       }
     });
   }

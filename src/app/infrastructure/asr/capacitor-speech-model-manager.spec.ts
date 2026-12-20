@@ -114,6 +114,18 @@ describe('CapacitorSpeechModelManager', () => {
     expect(plugin.downloadModel).not.toHaveBeenCalled();
   });
 
+  it('reports the vocabulary as present only when the folder holds every file', async () => {
+    const { plugin } = fakePlugin();
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    const transducer = ASR_MODEL_CATALOG.find((e) => e.model.hotwords)!;
+    const total = transducer.spec.files.reduce((n, f) => n + (f.sizeBytes ?? 0), 0);
+    const info = vi.mocked(plugin.getModelInfo);
+    info.mockResolvedValueOnce({ available: true, path: '/m', sizeBytes: total - 14_919 });
+    expect(await manager.hasOptionalFiles(transducer.model.id)).toBe(false);
+    info.mockResolvedValueOnce({ available: true, path: '/m', sizeBytes: total });
+    expect(await manager.hasOptionalFiles(transducer.model.id)).toBe(true);
+  });
+
   it('deletes by id and rejects unknown ids', async () => {
     const { plugin } = fakePlugin();
     const manager = new CapacitorSpeechModelManager(plugin, memoryStore());

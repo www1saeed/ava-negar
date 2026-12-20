@@ -28,15 +28,27 @@ class SherpaEngine(private val modelsRoot: File) {
         release()
         require(spec.isComplete(modelsRoot)) { "Model ${spec.id} is not on the device" }
 
-        // sherpa-onnx reads hotwords from a file when the recognizer is built.
+        // sherpa-onnx reads hotwords from a file while the recognizer is built. The file lives only
+        // that long: the user's terms must not stay on disk after the list is cleared or the model
+        // deleted. A file left by a killed process is removed here too.
+        modelsRoot.listFiles { f -> f.name.startsWith(HOTWORDS_PREFIX) }?.forEach { it.delete() }
         val hotwordsFile = if (usesHotwords) {
             // Next to the model folders, not inside: the folder's size tells which files are there.
-            File(modelsRoot, ".hotwords-${spec.id}.txt").apply {
+            File.createTempFile(HOTWORDS_PREFIX, ".txt", modelsRoot).apply {
                 writeText(spec.hotwords.joinToString("\n", postfix = "\n"), Charsets.UTF_8)
             }
         } else {
             null
         }
+        try {
+            build(spec, threads, hotwordsFile)
+        } finally {
+            hotwordsFile?.delete()
+        }
+        loadedKey = key
+    }
+
+    private fun build(spec: ModelSpec, threads: Int, hotwordsFile: File?) {
 
         val tokens = spec.file(modelsRoot, "tokens").absolutePath
         val modelConfig = when (spec.type) {
@@ -83,7 +95,6 @@ class SherpaEngine(private val modelsRoot: File) {
         }
         // assetManager = null → all paths are plain file system paths.
         recognizer = OfflineRecognizer(null, config)
-        loadedKey = key
     }
 
     data class Result(val text: String, val audioSamples: Long)
@@ -144,5 +155,6 @@ class SherpaEngine(private val modelsRoot: File) {
 
     companion object {
         const val CHUNK_SECONDS = 28
+        private const val HOTWORDS_PREFIX = ".hotwords-"
     }
 }
