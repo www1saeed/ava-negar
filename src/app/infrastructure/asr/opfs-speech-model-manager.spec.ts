@@ -344,7 +344,11 @@ describe('OpfsSpeechModelManager', () => {
     expect(await manager.state(ID)).toEqual({ installed: false, bytesOnDevice: 0 });
   });
 
-  async function withReplacedModel(successorInstalled: boolean, chosen?: string) {
+  async function withReplacedModel(
+    successorInstalled: boolean,
+    chosen?: string,
+    chosenInstalled = false,
+  ) {
     const root = new FakeDir();
     const models = await root.getDirectoryHandle(MODELS_DIR, { create: true });
     const [{ model, successor }] = RETIRED_ASR_MODELS;
@@ -356,7 +360,10 @@ describe('OpfsSpeechModelManager', () => {
     if (chosen) await prefs.set(ACTIVE_MODEL_KEY, chosen);
     const { manager } = setup({ prefs }, root);
     vi.spyOn(manager, 'state').mockImplementation(async (id) => {
-      const installed = id === replaced || (id === successor && successorInstalled);
+      const installed =
+        id === replaced ||
+        (id === successor && successorInstalled) ||
+        (id === chosen && chosenInstalled);
       return { installed, bytesOnDevice: installed ? 1 : 0 };
     });
     await manager.restore();
@@ -376,11 +383,18 @@ describe('OpfsSpeechModelManager', () => {
     expect(models.entries.has(replaced)).toBe(true);
   });
 
-  it('deletes the folder of a replaced model when another model is chosen', async () => {
+  it('deletes the folder of a replaced model when another installed model is chosen', async () => {
     const other = ASR_MODEL_CATALOG[1].model.id;
-    const { manager, models, replaced } = await withReplacedModel(false, other);
+    const { manager, models, replaced } = await withReplacedModel(false, other, true);
     expect(manager.engineModelId()).toBe(other);
     await vi.waitFor(() => expect(models.entries.has(replaced)).toBe(false));
+  });
+
+  it('keeps the folder of a replaced model while the chosen model is not installed either', async () => {
+    const other = ASR_MODEL_CATALOG[1].model.id;
+    const { models, replaced } = await withReplacedModel(false, other);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(models.entries.has(replaced)).toBe(true);
   });
 
   it('downloads, verifies and marks the model as installed', async () => {

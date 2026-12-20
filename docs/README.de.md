@@ -191,7 +191,7 @@ als Wortgrenze; siehe [die Transducer-Validierung](shenava-transducer-validation
 damit es Zahlen wie Jahreszahlen in Worten schreibt; siehe
 [das Zahlen-Nachtraining](shenava-numbers-finetune.md). Nach einem Update geht eine gespeicherte Wahl des früheren
 Shenava-115M-Exports auf das neue Modell über. Bis es installiert ist, erkennt der frühere Export
-weiter; danach, oder wenn ein anderes Modell gewählt ist, werden seine Dateien gelöscht. Die Modellkarten
+weiter; seine Dateien werden gelöscht, sobald das neue oder ein anderes gewähltes Modell installiert ist. Die Modellkarten
 nennen mit ihrem eigenen Normalisierer niedrigere Werte. Ohne gespeicherte Wahl behält die App ein
 bereits installiertes Modell, damit ein Update keinen neuen Download verlangt.
 

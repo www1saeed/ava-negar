@@ -77,17 +77,20 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   }
 
   /**
-   * Deletes every retired model that is not standing in: its successor is installed, or another
-   * model is chosen. The settings do not list it, so nobody else can.
+   * Deletes a retired model once the device has another way to recognize: its successor or the
+   * chosen model is installed. Until then it stays, even when it is not standing in, so a switch
+   * back to its successor still works offline. The settings do not list it, so nobody else can.
    */
   private async removeReplacedModels(): Promise<void> {
     for (const retired of RETIRED_ASR_MODELS) {
       if (retired.model.id === this.standIn) continue;
       try {
         // Only when something is there: on Android a delete also unloads the engine.
-        if ((await this.state(retired.model.id)).bytesOnDevice > 0) {
-          await this.removeRetired(retired.model.id);
-        }
+        if ((await this.state(retired.model.id)).bytesOnDevice === 0) continue;
+        const replaced =
+          (await this.state(retired.successor)).installed ||
+          (await this.state(this.activeId)).installed;
+        if (replaced) await this.removeRetired(retired.model.id);
       } catch {
         // Storage not readable: try again on the next start.
       }
