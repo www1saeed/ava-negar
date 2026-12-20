@@ -35,7 +35,9 @@ def load_vocabulary(tokens: Path) -> None:
 
 ALLOWED: set[str] = set()
 
-NUMBER = re.compile(r"(?<![\w.,،/:–-])(\d{1,3}(?:[,،]\d{3})+|\d+)(\u200c?ام|م)?(%|٪)?(?![\w/:–-]|[.,،]\d)")
+# Separators: ASCII and Arabic comma, and the Arabic thousands (U+066C) and decimal (U+066B) signs.
+# A decimal point after the digits keeps the number unconverted, so its utterance is left out.
+NUMBER = re.compile(r"(?<![\w.,،٫٬/:–-])(\d{1,3}(?:[,،٬]\d{3})+|\d+)(\u200c?ام|م)?(%|٪)?(?![\w/:–-]|[.,،٫٬]\d)")
 DIGIT = re.compile(r"\d")
 
 
@@ -60,7 +62,7 @@ def spoken(raw: str) -> str | None:
         return None
 
     def say(m: re.Match) -> str:
-        value = int(re.sub(r"[,،]", "", m.group(1)))
+        value = int(re.sub(r"[,،٬]", "", m.group(1)))
         words = num2words(value, lang="fa")
         if m.group(2):
             words = ordinal(words)
