@@ -103,7 +103,8 @@ export class TranscriberPage implements OnInit {
   /** Where the word at the cursor stands among the words in doubt (1-based), or null. */
   protected readonly uncertainPosition = computed(() => {
     const word = this.activeWord();
-    if (!word || (word.kind !== 'uncertain' && word.kind !== 'unknown')) return null;
+    if (!word || (word.kind !== 'uncertain' && word.kind !== 'unknown' && word.kind !== 'gap'))
+      return null;
     const i = this.reviewWords().findIndex((w) => w.start === word.start);
     return i < 0 ? null : i + 1;
   });

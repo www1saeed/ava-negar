@@ -6,8 +6,11 @@
 export interface Span {
   readonly start: number;
   readonly end: number;
-  /** corrected: changed by the app; quiet: written, picked or kept by the user. */
-  readonly kind: 'corrected' | 'quiet';
+  /**
+   * corrected: changed by the app; quiet: written, picked or kept by the user; gap: the recognizer
+   * could not write a word here (see `fillGaps`).
+   */
+  readonly kind: 'corrected' | 'quiet' | 'gap';
   /** For corrected spans: what the recognizer wrote and the other candidates of that moment. */
   readonly originals?: readonly string[];
   readonly uncertain?: boolean;
@@ -92,8 +95,8 @@ export function addQuiet(spans: readonly Span[], range: { start: number; end: nu
     if (s.kind === 'quiet' && s.start <= end && s.end >= start) {
       start = Math.min(start, s.start);
       end = Math.max(end, s.end);
-    } else if (s.kind === 'corrected' && s.start < end && s.end > start) {
-      // The user's word replaces what the app wrote there.
+    } else if (s.kind !== 'quiet' && s.start < end && s.end > start) {
+      // The user's word replaces what the app wrote there, or fills the gap.
       continue;
     } else {
       out.push(s);

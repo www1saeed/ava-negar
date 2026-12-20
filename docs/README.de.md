@@ -232,6 +232,9 @@ der Editor die wahrscheinlichste Schreibung und bietet die anderen an:
   Erkenner geschrieben hat.
 - **Zweifelhafte Wörter werden gepunktet unterstrichen**, etwa سد, wenn صد ebenso wahrscheinlich
   ist. Ein Screenreader hört, wie viele es sind.
+- **Lücken werden rot markiert.** Wo der Erkenner kein Wort schreiben konnte, zeigt der Editor …
+  statt seines `<unk>`. Shenava 115M hat keine Ziffern im Vokabular und schreibt bei manchen Zahlen
+  `<unk>`. Eine Lücke zählt zu den zweifelhaften Wörtern; was man dort eintippt, wird nicht gelernt.
 - **Ein Tipp auf ein Wort** öffnet die Vorschlagsleiste: seine Varianten, nummeriert, und
   _Behalten_. Eine Variante ersetzt das Wort wie Tippen, Strg+Z macht es rückgängig. Die Leiste
   lässt den Fokus im Editor und die Handytastatur offen.

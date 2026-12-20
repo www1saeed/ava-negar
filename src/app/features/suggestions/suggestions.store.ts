@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { WORD_SUGGESTER } from '../../core/di/tokens';
 import {
   type MarkingLevel,
+  RECOGNIZER_GAP,
   SupersededError,
   type SuggestionReason,
   type SuggestRequest,
@@ -20,9 +21,9 @@ import {
 
 /**
  * How a word is marked in the editor: in doubt, not in the dictionary and nothing to offer
- * (marking "unknown" only), or changed by the app.
+ * (marking "unknown" only), changed by the app, or a place the recognizer could not write (a gap).
  */
-export type MarkKind = 'uncertain' | 'unknown' | 'corrected';
+export type MarkKind = 'uncertain' | 'unknown' | 'corrected' | 'gap';
 
 export interface EditorWord extends WordSuggestion {
   readonly kind: MarkKind | null;
@@ -133,7 +134,32 @@ export class SuggestionsStore {
                 : null;
         return { ...w, reasons, kind, corrected: !!correction, options };
       });
-    return [...single, ...phraseWords].sort((a, b) => a.start - b.start);
+    // Places the recognizer could not write (often a number): marked until filled in or kept.
+    const gapWords: EditorWord[] = spans
+      .filter(
+        (s) =>
+          s.kind === 'gap' &&
+          text.slice(s.start, s.end) === RECOGNIZER_GAP &&
+          !spans.some((q) => q.kind === 'quiet' && q.start < s.end && q.end > s.start),
+      )
+      .map((s) => ({
+        start: s.start,
+        end: s.end,
+        text: RECOGNIZER_GAP,
+        best: RECOGNIZER_GAP,
+        candidates: [],
+        confidence: 0,
+        reasons: [],
+        uncertain: true,
+        kind: 'gap',
+        corrected: false,
+        options: [],
+      }));
+    const gapAt = (w: Pick<WordSuggestion, 'start' | 'end'>) =>
+      gapWords.some((g) => g.start === w.start && g.end === w.end);
+    return [...single.filter((w) => !gapAt(w)), ...phraseWords, ...gapWords].sort(
+      (a, b) => a.start - b.start,
+    );
   });
   /**
    * Colloquial words in the text that have a written form, counted without the learned
@@ -147,10 +173,8 @@ export class SuggestionsStore {
     this.settings.learn() ? this.learned.table() : undefined,
   );
   readonly colloquialCount = computed(() => this.colloquial().filter(isColloquial).length);
-  /** The marked words in doubt (unknown ones included), in text order. */
-  readonly uncertainWords = computed(() =>
-    this.words().filter((w) => w.kind === 'uncertain' || w.kind === 'unknown'),
-  );
+  /** The marked words in doubt (unknown ones and gaps included), in text order. */
+  readonly uncertainWords = computed(() => this.words().filter(isDoubt));
   readonly uncertainCount = computed(() => this.uncertainWords().length);
 
   /**
@@ -209,11 +233,29 @@ export class SuggestionsStore {
   /** Records the corrections of a piece that now starts at `offset` in the editor text. */
   place(correction: Correction, offset: number): void {
     if (!correction.spans.length) return;
+    this.addSpans(correction.spans, offset);
+  }
+
+  /**
+   * Marks the gaps (see `fillGaps`) in a piece that now starts at `offset` in the editor text.
+   * Only for a piece whose recognizer text had gaps: a "…" the user typed is no gap.
+   */
+  placeGaps(piece: string, offset: number): void {
+    const gaps: Span[] = [];
+    for (
+      let at = piece.indexOf(RECOGNIZER_GAP);
+      at >= 0;
+      at = piece.indexOf(RECOGNIZER_GAP, at + 1)
+    )
+      gaps.push({ start: at, end: at + RECOGNIZER_GAP.length, kind: 'gap' });
+    if (gaps.length) this.addSpans(gaps, offset);
+  }
+
+  private addSpans(spans: readonly Span[], offset: number): void {
     this.spans.update((s) =>
-      [
-        ...s,
-        ...correction.spans.map((c) => ({ ...c, start: c.start + offset, end: c.end + offset })),
-      ].sort((a, b) => a.start - b.start),
+      [...s, ...spans.map((c) => ({ ...c, start: c.start + offset, end: c.end + offset }))].sort(
+        (a, b) => a.start - b.start,
+      ),
     );
   }
 
@@ -307,6 +349,7 @@ export class SuggestionsStore {
    * the search is slower than marking and most words are never opened.
    */
   async expand(text: string, word: Pick<EditorWord, 'start' | 'end' | 'text'>): Promise<void> {
+    if (word.text === RECOGNIZER_GAP) return;
     const key = this.keyOf(text, word);
     if (this.more().has(key) || this.searching().has(key)) return;
     this.searching.update((s) => new Set(s).add(key));
@@ -343,6 +386,12 @@ export class SuggestionsStore {
   choose(text: string, word: Pick<EditorWord, 'start' | 'end' | 'text'>): void {
     if (!this.settings.learn()) return;
     const p = this.pending;
+    // A filled gap is no correction of a word: nothing to learn (a gap would map to every number).
+    if (word.text === RECOGNIZER_GAP) {
+      if (p) this.learnPending(text.slice(p.start, p.end));
+      this.pending = null;
+      return;
+    }
     if (p && !(p.start === word.start && p.end === word.end))
       this.learnPending(text.slice(p.start, p.end));
     const correction = this.spans().find(
@@ -484,7 +533,7 @@ export class SuggestionsStore {
       (w) => inside(w) && old.slice(w.start, w.end) === w.text && (w.kind || w.corrected),
     );
     const at = correction ?? word;
-    if (!at) return;
+    if (!at || (!correction && word!.kind === 'gap')) return;
     const key = correction?.originals?.[0] ?? word!.text;
     this.pending = {
       key,
@@ -543,6 +592,9 @@ export function neighbours(text: string, start: number, end: number): Context {
 
 /** Whether a candidate key (see `keyOf`) is for written forms offered. */
 const offersWritten = (key: string) => key.startsWith('+');
+
+const isDoubt = (w: EditorWord) =>
+  w.kind === 'uncertain' || w.kind === 'unknown' || w.kind === 'gap';
 
 const isColloquial = (w: WordSuggestion) =>
   w.reasons.includes('colloquial') && (w.best !== w.text || w.candidates.length > 0);

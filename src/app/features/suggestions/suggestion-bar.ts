@@ -164,6 +164,7 @@ export class SuggestionBar {
   protected readonly reason = computed(() => {
     const w = this.word();
     const reasons = this.t().suggestions.reasons;
+    if (w.kind === 'gap') return reasons.gap;
     if (w.corrected) return w.reasons.includes('learned') ? reasons.learned : reasons.corrected;
     if (!w.kind) return reasons.word;
     return reasons[w.reasons[w.reasons.length - 1] ?? 'homophone'];

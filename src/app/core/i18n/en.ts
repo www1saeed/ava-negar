@@ -152,6 +152,7 @@ export const EN: Messages = {
       learned: 'Learned',
       corrected: 'Changed by the app',
       word: 'Correct this word',
+      gap: 'Not recognized, often a number',
     },
   },
   update: {

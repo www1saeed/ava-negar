@@ -309,6 +309,27 @@ describe('TranscriberStore with word suggestions', () => {
     expect(store.text()).toBe('این موزوع');
   });
 
+  it('shows <unk> as a marked gap and keeps the raw text', async () => {
+    const store = setupWithSuggestions('تا سال<unk> درصد');
+    await store.init();
+    await record(store);
+    expect(store.text()).toBe('تا سال … درصد');
+    expect(store.rawText()).toBe('تا سال<unk> درصد');
+    const suggestions = TestBed.inject(SuggestionsStore);
+    suggestions.update(store.text(), 0);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(suggestions.uncertainWords().map((w) => [w.start, w.kind])).toEqual([[7, 'gap']]);
+  });
+
+  it('shows <unk> as a gap, unmarked, with Negar off', async () => {
+    const store = setupWithSuggestions('تا سال<unk> درصد');
+    await store.init();
+    store.setNegarEnabled(false);
+    await record(store);
+    expect(store.text()).toBe('تا سال … درصد');
+    expect(TestBed.inject(SuggestionsStore).snapshot()).toEqual([]);
+  });
+
   it('leaves the recognizer output alone with Negar off', async () => {
     const store = setupWithSuggestions('این موزوع');
     await store.init();
