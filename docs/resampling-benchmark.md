@@ -32,6 +32,19 @@ Every paired 95% interval includes zero for both WER and CER. The pilot also che
 
 The HamBam channels were averaged at each file's source rate, with no sample-rate conversion before preparing the matched variants. The references were transcribed into Persian script from the spoken-form ELAN annotations, keeping colloquial forms. They received no independent second transcription. The archive verifies the distributed WAV rates; original recorder settings are unavailable.
 
+The ManaTTS file IDs in test order were `302-27`, `125-41`, `131-48`, `280-7`, `241-53`, `241-58`, `241-70`, `461-81`, `182-7`, `182-94`, `182-120`, and `105-15`. For HamBam, cut from the start time of the first alignable ELAN annotation to the end time of the last one. IDs are local to the corresponding EAF file.
+
+| HamBam excerpt in test order | First annotation | Last annotation |
+| ---------------------------- | ---------------- | --------------- |
+| `oh_m_corona3`               | `a1`             | `a7`            |
+| `oh_f_father`                | `a1`             | `a7`            |
+| `oh_f_mask`                  | `a1`             | `a40`           |
+| `oh_f_pool`                  | `a2`             | `a8`            |
+| `oh_f_amirali`               | `a2`             | `a3`            |
+| `oh_f_grandpa`               | `a1`             | `a74`           |
+| `oh_m_football`              | `a1`             | `a4`            |
+| `oh_m_television`            | `a55`            | `a7`            |
+
 The Android 15 x86_64 emulator ran Ava's native `OfflineAsr.transcribe` method in the debug APK from `ea03b84`. This calls the production file decoder and recognition engine; the harness provided a local file path directly to the plugin, bypassing the document chooser. The browser test drove **Convert audio file** in the production Chromium build and supplied IMA ADPCM WAV through the browser file chooser. It used the real ADPCM decoder, linear resampler, and WASM recognizer, with Negar cleanup and suggestions disabled. Each platform used the same Shenava 115M Numbers bundle for both variants with greedy search and no hotwords.
 
 For comparison, SoXR HQ processed the same source-rate samples offline. For the browser, its input came from Ava's own ADPCM decoder applied to the same compressed WAV. The 16 kHz result was written to PCM16 WAV and imported through the same app entry point. Thus the reference bypasses high-rate linear downsampling while keeping the downstream recognizer. Variants alternated order across clips. Timings are summed per-clip import and recognition times for one measured run per variant. Android used the native elapsed time from the plugin. Chromium measured from submitting the selected file to visible text. The reference timing excludes offline SoXR, and its browser route decodes PCM rather than ADPCM, so neither timing difference predicts a production speedup.
