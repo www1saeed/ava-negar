@@ -416,6 +416,118 @@ describe('SuggestionsStore for any word', () => {
     expect(learned.lookup('خانه', 'به', 'رفتم')).toBeUndefined();
   });
 
+  describe('a learned correction elsewhere', () => {
+    const text = 'من به خانه رفتم و او به خانه آمد و در خانه ماند';
+    const next = 'من به خامه رفتم و او به خانه آمد و در خانه ماند';
+
+    async function learnFirst(store: SuggestionsStore) {
+      await analyze(store, text);
+      store.choose(text, store.at(text, 7)!);
+      store.edited(text, next, true);
+      await analyze(store, next);
+    }
+
+    it('offers the places where the learned correction applies, not the others', async () => {
+      const store = setup();
+      await learnFirst(store);
+      const offer = store.learnedOffer()!;
+      expect(offer).toEqual({ key: 'خانه', value: 'خامه' });
+      // Same previous word (به): applies. Other neighbours (در … ماند): the rule does not apply.
+      const places = store.learnedPlaces(next, offer);
+      expect(places.map((p) => next.slice(p.start, p.end))).toEqual(['خانه']);
+      expect(places[0].start).toBe(next.indexOf('به خانه آمد') + 3);
+    });
+
+    it('changes nothing until the offer is accepted', async () => {
+      const store = setup();
+      await learnFirst(store);
+      // Declined (the offer is not applied): the other places stay as they are.
+      expect(store.at(next, next.indexOf('خانه آمد') + 1)?.text).toBe('خانه');
+    });
+
+    it('applies it only at those places and keeps the rest of the text', async () => {
+      const store = setup();
+      await learnFirst(store);
+      const change = store.applyLearned(next, store.learnedOffer()!)!;
+      expect(change.text).toBe('من به خامه رفتم و او به خامه آمد و در خانه ماند');
+      const at = change.text.indexOf('خامه آمد');
+      expect(change.spans).toContainEqual(
+        expect.objectContaining({ start: at, end: at + 4, kind: 'corrected', originals: ['خانه'] }),
+      );
+    });
+
+    it('leaves a word the user kept', async () => {
+      const store = setup();
+      await learnFirst(store);
+      const start = next.indexOf('خانه آمد');
+      store.keep({ start, end: start + 4 });
+      expect(store.learnedPlaces(next, store.learnedOffer()!)).toEqual([]);
+      expect(store.applyLearned(next, store.learnedOffer()!)).toBeNull();
+    });
+
+    it('does not offer a split again at its own place', async () => {
+      const store = setup();
+      const two = 'من به خانه رفتم و او به خانه آمد';
+      await analyze(store, two);
+      store.choose(two, store.at(two, 7)!);
+      // The new value holds the word itself; that place is the user's, not offered again.
+      const split = 'من به در خانه رفتم و او به خانه آمد';
+      store.edited(two, split, true);
+      await analyze(store, split);
+      const offer = store.learnedOffer()!;
+      expect(offer).toEqual({ key: 'خانه', value: 'در خانه' });
+      expect(store.applyLearned(split, offer)?.text).toBe('من به در خانه رفتم و او به در خانه آمد');
+    });
+
+    it('offers a retyped word only once it is done, not half typed', async () => {
+      const store = setup();
+      const typed = 'خاست برود و خاست برود';
+      await analyze(store, typed);
+      const half = 'خواس برود و خاست برود';
+      store.edited(typed, half, true);
+      await analyze(store, half);
+      expect(store.learnedOffer()).toBeNull();
+      const whole = 'خواست برود و خاست برود';
+      store.edited(half, whole, true);
+      await analyze(store, whole);
+      expect(store.learnedOffer()).toBeNull();
+      // A space after the word finishes it.
+      const spaced = 'خواست  برود و خاست برود';
+      store.edited(whole, spaced, true);
+      expect(store.learnedOffer()).toEqual({ key: 'خاست', value: 'خواست' });
+      expect(store.applyLearned(spaced, store.learnedOffer()!)?.text).toBe(
+        'خواست  برود و خواست برود',
+      );
+    });
+
+    it('leaves a word inside an earlier correction of several words', async () => {
+      const store = setup();
+      const learned = TestBed.inject(LearnedCorrections);
+      const text = 'هیچ وقت آمد و وقت رفت';
+      store.edited('', text, false);
+      store.place(
+        { text, spans: [{ start: 0, end: 7, kind: 'corrected', originals: ['هیچوقت'] }] },
+        0,
+      );
+      learned.learn('وقت', 'زمان');
+      const offer = { key: 'وقت', value: 'زمان' };
+      expect(store.learnedPlaces(text, offer)).toEqual([{ start: 14, end: 17 }]);
+      const change = store.applyLearned(text, offer)!;
+      expect(change.text).toBe('هیچ وقت آمد و زمان رفت');
+      expect(change.spans).toContainEqual(
+        expect.objectContaining({ start: 0, end: 7, originals: ['هیچوقت'] }),
+      );
+    });
+
+    it('offers nothing when the word is learned back as it was', async () => {
+      const store = setup();
+      await learnFirst(store);
+      store.edited(next, text, true);
+      await analyze(store, text);
+      expect(store.learnedOffer()).toBeNull();
+    });
+  });
+
   describe('gaps', () => {
     /** A transcript with a gap, inserted as the transcriber does. */
     async function withGap(store: SuggestionsStore, text: string) {

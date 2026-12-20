@@ -75,6 +75,8 @@ export class SuggestionsStore {
      * so a correction deleted in the settings (which checks the text again) stays deleted.
      */
     learnedAs?: string;
+    /** What it was last offered for the other places as (see `learnedOffer`). */
+    offeredAs?: string;
   } | null = null;
   /** The text the current suggestions belong to. */
   private readonly rawText = signal('');
@@ -492,6 +494,82 @@ export class SuggestionsStore {
       .sort((a, b) => a.start - b.start)
       .filter((w, i, all) => i === 0 || all[i - 1].end <= w.start);
     if (!changes.length) return null;
+    return this.replaced(text, changes);
+  }
+
+  /**
+   * A correction just learned (the word as the recognizer wrote it and what it became), offered for
+   * the other places in the text where it applies; see `learnedPlaces` and `applyLearned`.
+   */
+  readonly learnedOffer = signal<{ readonly key: string; readonly value: string } | null>(null);
+
+  /**
+   * Where the learned correction applies elsewhere in this text: the word as the recognizer wrote it,
+   * whose neighbours make the learned corrections give this value. Words the user typed or kept stay,
+   * and so does a word inside an earlier correction of several words (its original would be lost).
+   */
+  learnedPlaces(text: string, offer: { key: string; value: string }): readonly WordPlace[] {
+    if (!this.settings.learn() || !new RegExp(`^${WORD}$`, 'u').test(offer.key)) return [];
+    const spans = this.spans();
+    const places: WordPlace[] = [];
+    for (const m of text.matchAll(new RegExp(WORD, 'gu'))) {
+      if (m[0] !== offer.key) continue;
+      const start = m.index;
+      const end = start + m[0].length;
+      const overlaps = (s: Span) => s.start < end && s.end > start;
+      if (spans.some((s) => s.kind === 'quiet' && overlaps(s))) continue;
+      // A correction of exactly this word keeps its originals when replaced; a larger one would go.
+      if (
+        spans.some(
+          (s) => s.kind === 'corrected' && overlaps(s) && !(s.start === start && s.end === end),
+        )
+      )
+        continue;
+      const { prev, next } = neighbours(text, start, end);
+      if (this.learned.lookup(offer.key, prev, next) === offer.value) places.push({ start, end });
+    }
+    return places;
+  }
+
+  /**
+   * The text with the learned correction at every place it applies (`learnedPlaces`), each marked as
+   * corrected so the word as written stays one tap away. If an offer showed specific places,
+   * they must still match before any replacement is made.
+   */
+  applyLearned(
+    text: string,
+    offer: { key: string; value: string },
+    offeredPlaces?: readonly WordPlace[],
+  ): Correction | null {
+    const places = this.learnedPlaces(text, offer);
+    if (!places.length) return null;
+    if (
+      offeredPlaces &&
+      (places.length !== offeredPlaces.length ||
+        places.some((p, i) => p.start !== offeredPlaces[i].start || p.end !== offeredPlaces[i].end))
+    )
+      return null;
+    return this.replaced(
+      text,
+      places.map((p) => ({ ...p, text: offer.key, best: offer.value, learned: true })),
+    );
+  }
+
+  /**
+   * Replaces words (sorted, not overlapping) and marks each as corrected; the other remembered
+   * places move by the length changes before them, places on a replaced word go.
+   */
+  private replaced(
+    text: string,
+    changes: readonly {
+      start: number;
+      end: number;
+      text: string;
+      best: string;
+      candidates?: readonly string[];
+      learned?: boolean;
+    }[],
+  ): Correction {
     const old = this.spans();
     let out = '';
     let at = 0;
@@ -505,13 +583,13 @@ export class SuggestionsStore {
         start: out.length,
         end: out.length + w.best.length,
         kind: 'corrected',
-        originals: unique([w.text, ...(before?.originals ?? []), ...w.candidates], w.best),
+        originals: unique([w.text, ...(before?.originals ?? []), ...(w.candidates ?? [])], w.best),
+        ...(w.learned ? { learned: true } : {}),
       });
       out += w.best;
       at = w.end;
     }
     out += text.slice(at);
-    // Other places move by the length changes before them; places on a changed word go.
     const moved = old.flatMap((s) => {
       if (changes.some((w) => w.start < s.end && s.start < w.end)) return [];
       const delta = changes
@@ -607,7 +685,11 @@ export class SuggestionsStore {
     }
   }
 
-  /** Learns the word being changed, if it is now one other word. Stays for further typing. */
+  /**
+   * Learns the word being changed, if it is now one other word. Stays for further typing. With
+   * `word` the word is done (left, or a space typed after it): only then, or once picked in the bar,
+   * is it offered for the other places, not half typed.
+   */
   private learnPending(word?: string): void {
     const p = this.pending;
     if (!p || !this.settings.learn()) return;
@@ -616,10 +698,25 @@ export class SuggestionsStore {
     if (!value.trim() || (!p.chosen && /\s/.test(value))) return;
     // Compared as stored: a space typed right before the word joins its place but changes nothing.
     const learnedAs = value.trim();
-    if (learnedAs === p.learnedAs) return;
-    this.learned.learn(p.key, value, p.context);
-    if (this.pending === p) this.pending = { ...p, learnedAs };
+    let q = p;
+    if (learnedAs !== p.learnedAs) {
+      this.learned.learn(p.key, value, p.context);
+      q = { ...q, learnedAs };
+    }
+    // Learned back to the word itself (a correction forgotten): nothing to offer elsewhere.
+    if (learnedAs === p.key) this.learnedOffer.set(null);
+    else if ((word !== undefined || p.chosen) && learnedAs !== p.offeredAs) {
+      this.learnedOffer.set({ key: p.key, value: learnedAs });
+      q = { ...q, offeredAs: learnedAs };
+    }
+    if (this.pending === p && q !== p) this.pending = q;
   }
+}
+
+/** Where a word stands in the text. */
+export interface WordPlace {
+  readonly start: number;
+  readonly end: number;
 }
 
 /** Words whose spellings searched on demand are kept. */

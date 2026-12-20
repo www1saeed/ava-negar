@@ -6,6 +6,7 @@ import { memoryStore } from '../../infrastructure/platform/key-value-store';
 import { TranscriberPage } from '../transcriber/transcriber.page';
 import { TranscriberStore } from '../transcriber/transcriber.store';
 import { KEYBOARD_PREFS } from '../keyboard/keyboard-settings';
+import { LearnedCorrections } from '../learning/learned-corrections';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -170,6 +171,81 @@ describe('word suggestions in the editor', () => {
     expect(document.activeElement).toBe(buttons[0]);
     await fixture.whenStable();
     expect(buttons[0].tabIndex).toBe(0);
+  });
+
+  describe('a learned correction elsewhere', () => {
+    const button = (root: HTMLElement, label: string) =>
+      Array.from(root.querySelectorAll('button')).find(
+        (b) => b.textContent?.includes(label) || b.getAttribute('aria-label') === label,
+      );
+
+    async function pickFirst(text = 'خاست برود و خاست برود') {
+      const s = await setup(text);
+      s.editor.focus();
+      s.editor.setSelectionRange(1, 1);
+      s.editor.dispatchEvent(new Event('click'));
+      await s.fixture.whenStable();
+      const bar = s.root.querySelector('app-suggestion-bar [role="toolbar"]') as HTMLElement;
+      Array.from(bar.querySelectorAll('button'))
+        .find((b) => b.textContent?.includes('خواست'))!
+        .click();
+      await wait(400);
+      await s.fixture.whenStable();
+      return s;
+    }
+
+    it('offers it for the other places and applies it only when accepted, with an undo', async () => {
+      const { fixture, root, editor } = await pickFirst();
+      expect(editor.value).toBe('خواست برود و خاست برود');
+      expect(root.querySelector('[role="status"].fixed')?.textContent).toContain('یک جای دیگر');
+      button(root, 'همه را تغییر بده')!.click();
+      await fixture.whenStable();
+      expect(editor.value).toBe('خواست برود و خواست برود');
+      button(root, 'برگرداندن')!.click();
+      await fixture.whenStable();
+      expect(editor.value).toBe('خواست برود و خاست برود');
+    });
+
+    it('withdraws the offer once the text changes, so it cannot change other places', async () => {
+      const { fixture, root, editor } = await pickFirst();
+      const changed = editor.value + ' و خاست برود';
+      editor.value = changed;
+      editor.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(button(root, 'همه را تغییر بده')).toBeUndefined();
+      const store = fixture.componentRef.injector.get(TranscriberStore);
+      // Accepted for the text it was offered for: nothing changes in another text.
+      expect(
+        store.applyLearned({ key: 'خاست', value: 'خواست' }, 'خواست برود و خاست برود', [
+          { start: 13, end: 17 },
+        ]),
+      ).toBeNull();
+      expect(editor.value).toBe(changed);
+    });
+
+    it('does not apply an offer if a rule edit moves its match without changing the text', async () => {
+      const { fixture, root, editor } = await pickFirst('خاست برود و خاست برود و خاست آمد');
+      const before = editor.value;
+      const learned = TestBed.inject(LearnedCorrections);
+      expect(learned.lookup('خاست', 'و', 'برود')).toBe('خواست');
+      expect(learned.lookup('خاست', 'و', 'آمد')).toBeUndefined();
+      learned.clear();
+      learned.learn('خاست', 'خواست', { next: 'آمد' });
+      expect(learned.lookup('خاست', 'و', 'برود')).toBeUndefined();
+      expect(learned.lookup('خاست', 'و', 'آمد')).toBe('خواست');
+
+      button(root, 'همه را تغییر بده')!.click();
+      await fixture.whenStable();
+      expect(editor.value).toBe(before);
+    });
+
+    it('leaves the other places as they are when declined', async () => {
+      const { fixture, root, editor } = await pickFirst();
+      button(root, 'نه، همین‌جا بماند')!.click();
+      await fixture.whenStable();
+      expect(button(root, 'همه را تغییر بده')).toBeUndefined();
+      expect(editor.value).toBe('خواست برود و خاست برود');
+    });
   });
 
   it('names every icon button and offers an undo after clearing', async () => {

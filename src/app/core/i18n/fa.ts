@@ -27,6 +27,13 @@ export const FA = {
     openKeyboard: 'صفحه‌کلید فارسی',
     written: 'زبان نوشتاری',
     writtenDone: (shown: string) => `${shown} واژهٔ گفتاری به نوشتاری برگشت`,
+    /** After a correction was learned: the same change for the other places it applies to. */
+    learnedElsewhere: (key: string, value: string, n: number, shown: string) =>
+      `«\u2068${key}\u2069» در ${n === 1 ? 'یک' : shown} جای دیگر هم «\u2068${value}\u2069» شود؟`,
+    learnedApply: 'همه را تغییر بده',
+    learnedDismiss: 'نه، همین‌جا بماند',
+    learnedApplied: (n: number, shown: string) =>
+      n === 1 ? 'یک جای دیگر تغییر کرد' : `${shown} جای دیگر تغییر کرد`,
     characterBar: 'نوار نیم‌فاصله و نشانه‌ها',
     compare: 'مقایسهٔ متن خام و ویرایش‌شده',
     comparison: 'مقایسه',

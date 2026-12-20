@@ -456,6 +456,23 @@
           {{ t().actions.undo }}
         </button>
       }
+      @if (toast.action; as action) {
+        <button
+          type="button"
+          class="-my-1 flex min-h-11 items-center rounded-full px-3 font-bold text-brand-200 underline underline-offset-4"
+          (click)="runAction()"
+        >
+          {{ action.label }}
+        </button>
+        <button
+          type="button"
+          class="-my-1 -ms-2 flex min-h-11 min-w-11 items-center justify-center rounded-full text-slate-300"
+          [attr.aria-label]="t().editor.learnedDismiss"
+          (click)="dismissToast()"
+        >
+          <app-icon name="close" [size]="16" />
+        </button>
+      }
     </div>
   }
 
