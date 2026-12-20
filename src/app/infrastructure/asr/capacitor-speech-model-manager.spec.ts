@@ -108,6 +108,31 @@ describe('CapacitorSpeechModelManager', () => {
     await expect(manager.setActiveModel(REPLACED)).rejects.toThrow('Unknown speech model');
   });
 
+  it('choosing the successor waits for the start to delete the replaced model', async () => {
+    const { plugin } = fakePlugin();
+    const other = ASR_MODEL_CATALOG[1].model.id;
+    let deleted = false;
+    let finishDelete = () => undefined as void;
+    vi.mocked(plugin.deleteModel).mockImplementation(
+      () => new Promise<void>((resolve) => (finishDelete = () => ((deleted = true), resolve()))),
+    );
+    vi.mocked(plugin.getModelInfo).mockImplementation(async ({ model }) => {
+      const available = model.id === other || (model.id === REPLACED && !deleted);
+      return { available, path: '', sizeBytes: available ? 1 : 0 };
+    });
+    const prefs = memoryStore();
+    await prefs.set(ACTIVE_MODEL_KEY, other);
+    const manager = new CapacitorSpeechModelManager(plugin, prefs);
+    await manager.restore();
+    await vi.waitFor(() => expect(plugin.deleteModel).toHaveBeenCalledWith({ modelId: REPLACED }));
+
+    const choice = manager.setActiveModel(SUCCESSOR);
+    await new Promise((resolve) => setTimeout(resolve)); // the deletion is still running
+    finishDelete();
+    await choice;
+    expect(manager.engineModelId()).toBe(SUCCESSOR); // not the deleted export
+  });
+
   it('maps plugin info to the model state', async () => {
     const { plugin } = fakePlugin();
     const manager = new CapacitorSpeechModelManager(plugin, memoryStore());

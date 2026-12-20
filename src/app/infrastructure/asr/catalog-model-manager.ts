@@ -19,6 +19,8 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   private activeId = ASR_MODEL_CATALOG[0].model.id;
   /** A retired model that recognizes while its successor, the active model, is not installed. */
   private standIn: string | null = null;
+  /** The start's deletion of retired models, still running or done. */
+  private cleanup: Promise<void> = Promise.resolve();
   private terms: readonly string[] = [];
   private learnedTerms: readonly string[] = [];
   private useLearned = false;
@@ -30,7 +32,7 @@ export abstract class CatalogModelManager implements SpeechModelManager {
     await this.restoreActiveModel();
     await this.findStandIn();
     // In the background: freeing the space must not delay the start, and a failure only leaves it.
-    void this.removeReplacedModels();
+    this.cleanup = this.removeReplacedModels();
   }
 
   private async restoreActiveModel(): Promise<void> {
@@ -174,7 +176,9 @@ export abstract class CatalogModelManager implements SpeechModelManager {
     if (!this.models.some((m) => m.id === id)) throw new Error(`Unknown speech model: ${id}`);
     this.activeId = id;
     await this.prefs.set(ACTIVE_MODEL_KEY, id);
-    // Choosing the successor again brings its stand-in back while it is still on the device.
+    // Choosing the successor again brings its stand-in back while it is still on the device. Wait
+    // for the start's deletion first: it may be removing that model right now.
+    if (RETIRED_ASR_MODELS.some((r) => r.successor === id)) await this.cleanup;
     await this.findStandIn();
   }
 
