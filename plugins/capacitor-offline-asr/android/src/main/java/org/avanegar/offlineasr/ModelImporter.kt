@@ -23,21 +23,24 @@ class ModelImporter(private val context: Context, private val modelsRoot: File) 
 
     fun import(spec: ModelSpec, source: Source, progress: ModelDownloader.Progress) {
         // Check all files exist first, so a wrong folder fails fast without copying anything.
-        val missing = spec.files.filter { f -> source.open(f.fileName)?.use { true } != true }.map { it.fileName }
+        val present = spec.files.filter { f -> source.open(f.fileName)?.use { true } == true }
+        val missing = spec.files.filter { it !in present && !it.optional }.map { it.fileName }
         if (missing.isNotEmpty()) throw FileNotFoundException("MISSING_FILES: ${missing.joinToString()}")
+        // An optional file (the hotwords vocabulary) not in the folder is simply not imported.
+        val files = present
 
         // Copy everything into a staging folder next to the models; the model folder is only
         // touched once every file passed size and SHA-256. A failure leaves no partial model and
         // keeps an already installed one intact.
         val staging = File(modelsRoot, ".import-${spec.id}").apply { deleteRecursively(); mkdirs() }
         try {
-            val total = spec.files.sumOf { it.sizeBytes ?: 0L }
+            val total = files.sumOf { it.sizeBytes ?: 0L }
             var done = 0L
-            for (f in spec.files) {
+            for (f in files) {
                 done += copyVerified(f, source, File(staging, f.fileName), done, total, progress)
             }
             val dir = spec.dir(modelsRoot).apply { mkdirs() }
-            for (f in spec.files) {
+            for (f in files) {
                 val target = File(dir, f.fileName).apply { delete() }
                 if (!File(staging, f.fileName).renameTo(target)) {
                     throw IOException("Could not move ${f.fileName} into place")

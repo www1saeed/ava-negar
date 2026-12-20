@@ -132,6 +132,37 @@ describe('ModelSettingsStore', () => {
   });
 });
 
+describe('ModelSettingsStore hotwords', () => {
+  it('saves normalized terms that the transducer gets and the CTC model does not', async () => {
+    const prefs = memoryStore();
+    const { manager, store } = setup({ prefs });
+    expect(store.hotwordsOffered).toBe(true);
+    expect(store.hotwordsSupported()).toBe(true);
+
+    await store.saveHotwords('طواف\nذی‌حجه\nطواف\n');
+    expect(store.hotwords()).toBe('طواف\nذی حجه');
+    expect(store.hotwordsSaved()).toBe(2);
+    expect(store.revision()).toBe(1);
+    expect(manager.activeSpec()).toMatchObject({ hotwords: ['طواف', 'ذی حجه'], hotwordsScore: 4 });
+
+    await store.select(KOOCHIK);
+    expect(store.hotwordsSupported()).toBe(false);
+    expect(manager.activeSpec().hotwords).toBeUndefined();
+
+    const restored = new MockSpeechModelManager({ prefs });
+    await restored.restore();
+    expect(restored.hotwords()).toEqual(['طواف', 'ذی حجه']);
+  });
+
+  it('an empty list restores plain greedy decoding', async () => {
+    const { manager, store } = setup();
+    await store.saveHotwords('غربت');
+    await store.saveHotwords('  \n');
+    expect(store.hotwordsSaved()).toBe(0);
+    expect(manager.activeSpec().hotwords).toBeUndefined();
+  });
+});
+
 describe('ModelSettingsStore revision', () => {
   it('counts every finished change, also failed jobs', async () => {
     const { manager, store } = setup({ importOutcome: 'missing-files' });

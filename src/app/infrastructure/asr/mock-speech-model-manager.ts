@@ -62,6 +62,10 @@ export class MockSpeechModelManager extends CatalogModelManager {
     return true;
   }
 
+  async completeOptionalFiles(id: string): Promise<void> {
+    catalogEntry(id);
+  }
+
   async remove(id: string): Promise<void> {
     catalogEntry(id);
     this.installed.delete(id);

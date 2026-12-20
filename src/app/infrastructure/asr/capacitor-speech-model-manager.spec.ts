@@ -95,6 +95,25 @@ describe('CapacitorSpeechModelManager', () => {
     expect(await manager.importFromFolder(KOOCHIK.model.id)).toBe(false);
   });
 
+  it('fetches the missing hotwords vocabulary of an installed model only', async () => {
+    const { plugin } = fakePlugin();
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    const transducer = ASR_MODEL_CATALOG.find((e) => e.model.hotwords)!;
+    const total = transducer.spec.files.reduce((n, f) => n + (f.sizeBytes ?? 0), 0);
+    const info = vi.mocked(plugin.getModelInfo);
+
+    info.mockResolvedValueOnce({ available: true, path: '/m', sizeBytes: total - 14_919 });
+    await manager.completeOptionalFiles(transducer.model.id);
+    expect(plugin.downloadModel).toHaveBeenCalledWith({ model: transducer.spec });
+
+    vi.mocked(plugin.downloadModel).mockClear();
+    info.mockResolvedValueOnce({ available: true, path: '/m', sizeBytes: total });
+    await manager.completeOptionalFiles(transducer.model.id);
+    info.mockResolvedValueOnce({ available: false, path: '/m', sizeBytes: 0 });
+    await manager.completeOptionalFiles(transducer.model.id);
+    expect(plugin.downloadModel).not.toHaveBeenCalled();
+  });
+
   it('deletes by id and rejects unknown ids', async () => {
     const { plugin } = fakePlugin();
     const manager = new CapacitorSpeechModelManager(plugin, memoryStore());

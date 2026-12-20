@@ -27,6 +27,8 @@ export interface SpeechModel {
   readonly license: string;
   /** False when the license forbids commercial use. */
   readonly commercialUse: boolean;
+  /** The model can favour terms from the user's hotword list. */
+  readonly hotwords?: boolean;
 }
 
 export interface SpeechModelState {
@@ -57,4 +59,8 @@ export interface SpeechModelManager {
   /** Lets the user pick a folder that contains the model files. `false` when cancelled. */
   importFromFolder(id: string, onProgress?: ModelProgressCallback): Promise<boolean>;
   remove(id: string): Promise<void>;
+  /** The user's terms to favour, normalized; used by models that support hotwords. */
+  hotwords(): readonly string[];
+  /** Normalizes and saves the terms (one per line); returns what was kept. */
+  setHotwords(text: string): Promise<readonly string[]>;
 }

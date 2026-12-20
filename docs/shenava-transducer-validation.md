@@ -24,7 +24,24 @@ The export is published at [1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8](
 
 In the browser, the app downloaded and verified the model through the model settings. Its worker, with one WebAssembly thread, then decoded the 32.4-second recording of FLEURS sentence 1735 in 5.0 seconds after a 1.9-second model load.
 
-The private recording reported in the issue showed the same direction with a larger gap: 26.8% WER for Koochik CTC and 23.7% for the transducer. The transducer is the default model. Hotwords and a measurement on a physical ARM64 phone remain open.
+The private recording reported in the issue showed the same direction with a larger gap: 26.8% WER for Koochik CTC and 23.7% for the transducer. The transducer is the default model. A measurement on a physical ARM64 phone remains open.
+
+## Hotwords
+
+The model settings take a list of special terms, one per line. Only the transducer uses it, because hotwords need the model's own SentencePiece vocabulary (`bpe.vocab`, 14,919 bytes, pinned like the other files). The app keeps only Persian letters, writes ي/ك as ی/ک, removes vowel marks and turns ZWNJ into a space, since the model never writes ZWNJ. With a non-empty list, the worker and the Android engine build the recognizer with `modified_beam_search`, 4 active paths, `modelingUnit: 'bpe'` and a score of 4 per token. An empty list keeps greedy search. A changed list rebuilds the recognizer on the next use.
+
+`bpe.vocab` is optional. A model installed before the file existed stays installed. When hotwords are saved, the app fetches and verifies only this file before the next load. Offline, or if that fails, it decodes without hotwords. A folder import without the file also succeeds.
+
+In the browser, FLEURS sentence 1735 (32.4 s, one WebAssembly thread) gave these results:
+
+| List                                           | Decode time | Listed terms recognized |
+| ---------------------------------------------- | ----------: | ----------------------: |
+| Empty (greedy search)                          |       4.8 s |                     1/5 |
+| پرینستون، اوپسالا، کاکتوسی، سهره، زاد و ولد    |      28.4 s |                     4/5 |
+| Same list through the app (split at pauses)    |      27.5 s |                     5/5 |
+| Three terms that do not occur in the recording |      30.0 s |                       — |
+
+Without hotwords the model wrote پیرینستون، ابسالا، کاک توسی، چهره and لذت و بلد. With unrelated terms it wrote the same text as greedy search and inserted none of them. Beam search was about six times slower here, and the pane ran in the background, which may slow it further. With 1 or 2 active paths decoding took about 9 s, but whole words were dropped, so the app keeps 4. The settings text warns that recognition gets several times slower.
 
 ## Android emulator
 

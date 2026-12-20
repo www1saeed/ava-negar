@@ -29,21 +29,25 @@ export class SherpaWorkerClient {
   private nextId = 0;
   private readonly pending = new Map<number, (reply: WorkerReply) => void>();
   private queue: Promise<unknown> = Promise.resolve();
-  private loaded: { readonly modelId: string; readonly done: Promise<void> } | null = null;
+  private loaded: { readonly key: string; readonly done: Promise<void> } | null = null;
 
   constructor(private readonly createWorker: () => AsrWorker = createSherpaWorker) {}
 
-  /** Loads the model into the worker (once per model). */
+  /** Loads the model into the worker (once per model and hotword list). */
   load(spec: AsrModelSpec): Promise<void> {
-    if (this.loaded?.modelId !== spec.id) {
+    const hotwords = spec.hotwords ?? [];
+    const key = [spec.id, spec.hotwordsScore ?? '', ...hotwords].join('\n');
+    if (this.loaded?.key !== key) {
       const done = this.request({
         type: 'load',
         modelId: spec.id,
         modelType: spec.type,
         language: spec.language,
         files: spec.files.map((f) => ({ role: f.role, fileName: f.fileName })),
+        hotwords,
+        hotwordsScore: spec.hotwordsScore,
       }).then(() => undefined);
-      const loaded = { modelId: spec.id, done };
+      const loaded = { key, done };
       this.loaded = loaded;
       // A failed load is retried next time instead of being remembered.
       done.catch(() => {

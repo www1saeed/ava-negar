@@ -20,10 +20,23 @@ class SherpaEngine(private val modelsRoot: File) {
     private var loadedKey: String? = null
 
     fun load(spec: ModelSpec, threads: Int) {
-        val key = "${spec.id}@$threads"
+        // The same model with other hotwords needs a new recognizer.
+        val usesHotwords = spec.usesHotwords(modelsRoot)
+        val hotwordsKey = if (usesHotwords) "${spec.hotwordsScore}|${spec.hotwords.joinToString("\n")}" else ""
+        val key = "${spec.id}@$threads#$hotwordsKey"
         if (key == loadedKey && recognizer != null) return
         release()
         require(spec.isComplete(modelsRoot)) { "Model ${spec.id} is not on the device" }
+
+        // sherpa-onnx reads hotwords from a file when the recognizer is built.
+        val hotwordsFile = if (usesHotwords) {
+            // Next to the model folders, not inside: the folder's size tells which files are there.
+            File(modelsRoot, ".hotwords-${spec.id}.txt").apply {
+                writeText(spec.hotwords.joinToString("\n", postfix = "\n"), Charsets.UTF_8)
+            }
+        } else {
+            null
+        }
 
         val tokens = spec.file(modelsRoot, "tokens").absolutePath
         val modelConfig = when (spec.type) {
@@ -41,6 +54,8 @@ class SherpaEngine(private val modelsRoot: File) {
                 tokens = tokens,
                 numThreads = threads,
                 modelType = "nemo_transducer",
+                modelingUnit = if (hotwordsFile != null) "bpe" else "",
+                bpeVocab = if (hotwordsFile != null) spec.file(modelsRoot, "bpeVocab").absolutePath else "",
             )
             ModelSpec.Type.WHISPER -> OfflineModelConfig(
                 whisper = OfflineWhisperModelConfig(
@@ -57,7 +72,15 @@ class SherpaEngine(private val modelsRoot: File) {
         val config = OfflineRecognizerConfig(
             featConfig = FeatureConfig(sampleRate = AudioDecoder.TARGET_RATE, featureDim = 80),
             modelConfig = modelConfig,
-        )
+        ).apply {
+            if (hotwordsFile != null) {
+                // Hotwords need beam search; greedy search ignores them.
+                decodingMethod = "modified_beam_search"
+                maxActivePaths = 4
+                this.hotwordsFile = hotwordsFile.absolutePath
+                hotwordsScore = spec.hotwordsScore
+            }
+        }
         // assetManager = null → all paths are plain file system paths.
         recognizer = OfflineRecognizer(null, config)
         loadedKey = key

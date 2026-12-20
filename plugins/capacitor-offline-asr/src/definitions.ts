@@ -10,10 +10,11 @@ export type AsrModelType = 'nemo_ctc' | 'nemo_transducer' | 'whisper';
 /**
  * What a file is for:
  * - nemo_ctc: `model` + `tokens`
- * - nemo_transducer: `encoder` + `decoder` + `joiner` + `tokens`
+ * - nemo_transducer: `encoder` + `decoder` + `joiner` + `tokens`, optionally `bpeVocab` (the
+ *   model's SentencePiece vocabulary, needed for hotwords)
  * - whisper: `encoder` + `decoder` + `tokens`
  */
-export type AsrModelFileRole = 'model' | 'encoder' | 'decoder' | 'joiner' | 'tokens';
+export type AsrModelFileRole = 'model' | 'encoder' | 'decoder' | 'joiner' | 'tokens' | 'bpeVocab';
 
 export interface AsrModelFile {
   role: AsrModelFileRole;
@@ -35,6 +36,14 @@ export interface AsrModelSpec {
   /** Whisper language code (`fa`); ignored by monolingual models. */
   language?: string;
   files: AsrModelFile[];
+  /**
+   * Terms and phrases to favour, one per entry, already normalized. Only for `nemo_transducer`
+   * models with a `bpeVocab` file. Non-empty switches decoding to modified beam search, which is
+   * several times slower; the recognizer is rebuilt when the list changes.
+   */
+  hotwords?: string[];
+  /** Boost per hotword token. Default 4. */
+  hotwordsScore?: number;
 }
 
 export interface ModelOptions {

@@ -10,6 +10,7 @@ import {
 import type { KeyValueStore } from '../platform/key-value-store';
 import { type CatalogEntry, catalogEntry } from './asr-models';
 import { CatalogModelManager } from './catalog-model-manager';
+import { isOptionalFile } from './hotwords';
 
 /** Folder in the origin private file system (OPFS) that holds one sub-folder per model. */
 export const MODELS_DIR = 'models';
@@ -84,11 +85,40 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     for (const file of spec.files) {
       const size = await fileSize(dir, file.fileName);
       bytesOnDevice += size ?? 0;
+      if (isOptionalFile(file) && size === null) continue;
       if (size === null || (file.sizeBytes !== undefined && size !== file.sizeBytes)) {
         complete = false;
       }
     }
     return { installed: complete, bytesOnDevice };
+  }
+
+  async completeOptionalFiles(id: string): Promise<void> {
+    const { spec } = this.entry(id);
+    const optional = spec.files.filter(isOptionalFile);
+    if (!optional.length) return;
+    await this.withModelLock(id, async () => {
+      if (!(await this.state(id)).installed) return;
+      const dir = (await this.modelDir(id))!;
+      for (const file of optional) {
+        if ((await fileSize(dir, file.fileName)) === file.sizeBytes) continue;
+        // Small files: read whole, check, then write, so a failure leaves no partial file.
+        const response = await this.fetchFn(file.url);
+        if (!response.ok) {
+          throw new Error(`DOWNLOAD_FAILED: ${file.fileName} (HTTP ${response.status})`);
+        }
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const wrongSize = file.sizeBytes !== undefined && bytes.byteLength !== file.sizeBytes;
+        if (wrongSize || (file.sha256 && bytesToHex(sha256(bytes)) !== file.sha256)) {
+          throw new Error(`CHECKSUM_MISMATCH: ${file.fileName}`);
+        }
+        const writable = await (
+          await dir.getFileHandle(file.fileName, { create: true })
+        ).createWritable();
+        await writable.write(bytes);
+        await writable.close();
+      }
+    });
   }
 
   async download(
@@ -126,15 +156,18 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     // Folder uploads also carry sub-folders: match by file name, the first hit wins.
     const byName = new Map<string, File>();
     for (const file of picked) if (!byName.has(file.name)) byName.set(file.name, file);
-    const missing = spec.files.filter((f) => !byName.has(f.fileName)).map((f) => f.fileName);
+    const missing = spec.files
+      .filter((f) => !byName.has(f.fileName) && !isOptionalFile(f))
+      .map((f) => f.fileName);
     if (missing.length > 0) throw new Error(`MISSING_FILES: ${missing.join(', ')}`);
     // A file of the wrong size is the wrong file: refuse it before anything is written.
-    const wrongSize = spec.files.find(
-      (f) => f.sizeBytes !== undefined && byName.get(f.fileName)!.size !== f.sizeBytes,
-    );
+    const wrongSize = spec.files.find((f) => {
+      const picked = byName.get(f.fileName);
+      return picked && f.sizeBytes !== undefined && picked.size !== f.sizeBytes;
+    });
     if (wrongSize) throw new Error(`CHECKSUM_MISMATCH: ${wrongSize.fileName}`);
     await this.withModelLock(id, () =>
-      this.install(id, onProgress, undefined, async (file) => byName.get(file.fileName)!.stream()),
+      this.install(id, onProgress, undefined, async (file) => byName.get(file.fileName)?.stream()),
     );
     return true;
   }
@@ -162,7 +195,8 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     id: string,
     onProgress: ModelProgressCallback | undefined,
     signal: AbortSignal | undefined,
-    open: (file: AsrModelFile) => Promise<ReadableStream<Uint8Array>>,
+    /** The file's content; `undefined` for an optional file that is not at hand (import). */
+    open: (file: AsrModelFile) => Promise<ReadableStream<Uint8Array> | undefined>,
   ): Promise<void> {
     const { spec, model } = this.entry(id);
     const free = await this.freeBytes();
@@ -180,6 +214,8 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     onProgress?.(0);
     try {
       for (const file of spec.files) {
+        const stream = await open(file);
+        if (!stream) continue;
         const hash = sha256.create();
         const target = await dir.getFileHandle(file.fileName, { create: true });
         if (typeof target.createWritable !== 'function') throw new Error('OPFS_UNSUPPORTED');
@@ -190,7 +226,7 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
         const stop = () => void reader?.cancel().catch(() => undefined);
         signal?.addEventListener('abort', stop, { once: true });
         try {
-          reader = (await open(file)).getReader();
+          reader = stream.getReader();
           if (signal?.aborted) throw new DownloadCancelledError();
           for (;;) {
             const { done, value } = await reader.read();

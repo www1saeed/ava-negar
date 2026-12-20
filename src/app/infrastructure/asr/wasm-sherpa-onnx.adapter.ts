@@ -1,3 +1,4 @@
+import type { AsrModelSpec } from 'capacitor-offline-asr';
 import type {
   DownloadProgressCallback,
   FileTranscriptionResult,
@@ -74,10 +75,22 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
 
   private async transcribeBytes(bytes: ArrayBuffer): Promise<string> {
     const samples = await this.audio.decode(bytes);
-    await this.worker.load(this.models.activeSpec());
+    await this.worker.load(await this.loadableSpec());
     const texts: string[] = [];
     for (const piece of splitAtPauses(samples)) texts.push(await this.worker.transcribe(piece));
     return texts.filter((t) => t.length > 0).join(' ');
+  }
+
+  /**
+   * The active spec, after fetching the hotwords vocabulary if the model lacks it. Offline or on
+   * failure the worker simply decodes without hotwords.
+   */
+  private async loadableSpec(): Promise<AsrModelSpec> {
+    const spec = this.models.activeSpec();
+    if (spec.hotwords?.length) {
+      await this.models.completeOptionalFiles(spec.id).catch(() => undefined);
+    }
+    return spec;
   }
 
   private async assertModel(): Promise<void> {
@@ -88,8 +101,10 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
 
   /** Loads the model in the background so the first transcription does not wait for it. */
   private warmUp(): void {
-    this.worker.load(this.models.activeSpec()).catch(() => {
-      // A failed warm-up shows up again (with its error) on the first transcription.
-    });
+    this.loadableSpec()
+      .then((spec) => this.worker.load(spec))
+      .catch(() => {
+        // A failed warm-up shows up again (with its error) on the first transcription.
+      });
   }
 }

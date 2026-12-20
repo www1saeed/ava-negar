@@ -20,6 +20,8 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     private readonly plugin: OfflineAsrPlugin,
     model: AsrModelSpec | (() => AsrModelSpec) = DEFAULT_ASR_MODEL,
     private readonly threads = 2,
+    /** Fetches optional model files (the hotwords vocabulary) an installed model lacks. */
+    private readonly completeOptionalFiles: (modelId: string) => Promise<void> = async () => {},
   ) {
     this.spec = typeof model === 'function' ? model : () => model;
   }
@@ -66,17 +68,29 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
 
   async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {
     const { text } = await this.plugin.transcribe({
-      model: this.model,
+      model: await this.loadableModel(),
       filePath,
       threads: this.threads,
     });
     return { rawText: text.trim() };
   }
 
+  /**
+   * The active spec, after fetching the hotwords vocabulary if the model lacks it. Offline or on
+   * failure the plugin simply decodes without hotwords.
+   */
+  private async loadableModel(): Promise<AsrModelSpec> {
+    const model = this.model;
+    if (model.hotwords?.length) await this.completeOptionalFiles(model.id).catch(() => undefined);
+    return model;
+  }
+
   /** Loads the model in the background so the first transcription does not wait for it. */
   private warmUp(): void {
-    this.plugin.loadModel({ model: this.model, threads: this.threads }).catch(() => {
-      // A failed warm-up shows up again (with its error) on the first transcription.
-    });
+    this.loadableModel()
+      .then((model) => this.plugin.loadModel({ model, threads: this.threads }))
+      .catch(() => {
+        // A failed warm-up shows up again (with its error) on the first transcription.
+      });
   }
 }

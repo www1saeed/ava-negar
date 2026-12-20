@@ -38,6 +38,17 @@ export class ModelSettingsStore {
    */
   readonly revision = signal(0);
 
+  /** The saved hotword list, one term per line, as normalized by the manager. */
+  readonly hotwords = signal(this.manager.hotwords().join('\n'));
+  /** Number of saved terms after the last save in this panel; null before any save. */
+  readonly hotwordsSaved = signal<number | null>(null);
+  /** The active model can use the hotword list. */
+  readonly hotwordsSupported = computed(
+    () => this.manager.models.find((m) => m.id === this.activeId())?.hotwords === true,
+  );
+  /** Some model in the catalog can use hotwords: the list is worth showing. */
+  readonly hotwordsOffered = this.manager.models.some((m) => m.hotwords === true);
+
   readonly rows = computed<ModelRow[]>(() =>
     this.manager.models.map((model) => ({
       model,
@@ -100,6 +111,19 @@ export class ModelSettingsStore {
     }
     await this.refresh();
     this.revision.update((r) => r + 1);
+  }
+
+  /** Normalizes and saves the terms; the engine rebuilds its recognizer on the next use. */
+  async saveHotwords(text: string): Promise<void> {
+    this.error.set(null);
+    try {
+      const kept = await this.manager.setHotwords(text);
+      this.hotwords.set(kept.join('\n'));
+      this.hotwordsSaved.set(kept.length);
+      this.revision.update((r) => r + 1);
+    } catch (e) {
+      this.fail(e);
+    }
   }
 
   private async runJob(

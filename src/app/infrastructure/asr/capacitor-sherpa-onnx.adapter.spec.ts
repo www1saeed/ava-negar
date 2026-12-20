@@ -102,7 +102,7 @@ describe('CapacitorSherpaOnnxAdapter', () => {
 describe('model presets', () => {
   const requiredRoles = {
     nemo_ctc: ['model', 'tokens'],
-    nemo_transducer: ['decoder', 'encoder', 'joiner', 'tokens'],
+    nemo_transducer: ['bpeVocab', 'decoder', 'encoder', 'joiner', 'tokens'],
     whisper: ['decoder', 'encoder', 'tokens'],
   };
 
