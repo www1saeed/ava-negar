@@ -329,6 +329,73 @@ describe('SuggestionsStore for any word', () => {
     await analyze(store, next);
     expect(learned.lookup('خانه', 'به', 'رفتم')).toBe('خامه');
   });
+
+  describe('gaps', () => {
+    /** A transcript with a gap, inserted as the transcriber does. */
+    async function withGap(store: SuggestionsStore, text: string) {
+      store.edited('', text, false);
+      store.placeGaps(gapsIn(text), 0);
+      await analyze(store, text);
+    }
+    const gapsIn = (text: string) => [...text.matchAll(/…/gu)].map((m) => m.index);
+
+    it('marks a gap, counts it among the words in doubt and offers nothing to pick', async () => {
+      const store = setup();
+      const text = 'در سال … درصد';
+      await withGap(store, text);
+      expect(store.at(text, 7)).toMatchObject({ text: '…', kind: 'gap', options: [] });
+      expect(store.uncertainWords().map((w) => w.text)).toEqual(['…']);
+      expect(store.nextUncertain(text, 0)?.start).toBe(7);
+      expect(markPieces(text, store.words())).toContainEqual({ text: '…', kind: 'gap' });
+    });
+
+    it('drops the mark once the gap is filled in, and learns nothing from it', async () => {
+      const store = setup();
+      const learned = TestBed.inject(LearnedCorrections);
+      const text = 'در سال … درصد';
+      await withGap(store, text);
+      store.choose(text, store.at(text, 7)!);
+      const next = 'در سال ۱۹۷۶ درصد';
+      store.edited(text, next, true);
+      await analyze(store, next);
+      expect(store.words().some((w) => w.kind === 'gap')).toBe(false);
+      expect(learned.size()).toBe(0);
+    });
+
+    it('drops the mark when the gap is kept', async () => {
+      const store = setup();
+      const text = 'ساعت … دقیقه';
+      await withGap(store, text);
+      store.keep(store.at(text, 5)!);
+      expect(store.uncertainCount()).toBe(0);
+    });
+
+    it('shows a gap when the scan of the text fails, and hides it while paused', async () => {
+      const store = setup({
+        suggest: async () => {
+          throw new Error('word list missing');
+        },
+        candidates: async () => [],
+      });
+      const text = 'ساعت … دقیقه';
+      await withGap(store, text);
+      expect(store.at(text, 5)).toMatchObject({ kind: 'gap' });
+      store.pause();
+      expect(store.uncertainCount()).toBe(0);
+      await analyze(store, text);
+      expect(store.uncertainCount()).toBe(1);
+    });
+
+    it('follows the text when words are typed before the gap', async () => {
+      const store = setup();
+      const text = 'ساعت … دقیقه';
+      await withGap(store, text);
+      const next = `امروز ${text}`;
+      store.edited(text, next, true);
+      await analyze(store, next);
+      expect(store.at(next, 11)).toMatchObject({ start: 11, kind: 'gap' });
+    });
+  });
 });
 
 describe('markPieces', () => {

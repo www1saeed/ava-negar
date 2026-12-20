@@ -309,6 +309,54 @@ describe('TranscriberStore with word suggestions', () => {
     expect(store.text()).toBe('این موزوع');
   });
 
+  it('shows <unk> as a marked gap and keeps the raw text', async () => {
+    const store = setupWithSuggestions('تا سال<unk> درصد');
+    await store.init();
+    await record(store);
+    expect(store.text()).toBe('تا سال … درصد');
+    expect(store.rawText()).toBe('تا سال<unk> درصد');
+    const suggestions = TestBed.inject(SuggestionsStore);
+    suggestions.update(store.text(), 0);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(suggestions.uncertainWords().map((w) => [w.start, w.kind])).toEqual([[7, 'gap']]);
+  });
+
+  it('reports the open gaps for a reload, without kept ones', async () => {
+    const store = setupWithSuggestions('سال<unk> و<unk> بود');
+    await store.init();
+    await record(store);
+    expect(store.text()).toBe('سال … و … بود');
+    expect(store.openGaps()).toEqual([4, 8]);
+    TestBed.inject(SuggestionsStore).keep({ start: 4, end: 5 });
+    expect(store.openGaps()).toEqual([8]);
+  });
+
+  it('marks only the gaps from <unk>, not an ellipsis the recognizer wrote', async () => {
+    const store = setupWithSuggestions('صبر کن… سال<unk> بود');
+    await store.init();
+    await record(store);
+    expect(store.text()).toBe('صبر کن… سال … بود');
+    const suggestions = TestBed.inject(SuggestionsStore);
+    suggestions.update(store.text(), 0);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(suggestions.uncertainWords().map((w) => [w.start, w.kind])).toEqual([[12, 'gap']]);
+  });
+
+  it('keeps the gaps of a dictation with Negar off, marked once Negar is on again', async () => {
+    const store = setupWithSuggestions('تا سال<unk> درصد');
+    await store.init();
+    store.setNegarEnabled(false);
+    const suggestions = TestBed.inject(SuggestionsStore);
+    suggestions.pause();
+    await record(store);
+    expect(store.text()).toBe('تا سال … درصد');
+    expect(suggestions.uncertainCount()).toBe(0);
+    store.setNegarEnabled(true);
+    suggestions.update(store.text(), 0);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(suggestions.uncertainWords().map((w) => [w.start, w.kind])).toEqual([[7, 'gap']]);
+  });
+
   it('leaves the recognizer output alone with Negar off', async () => {
     const store = setupWithSuggestions('این موزوع');
     await store.init();

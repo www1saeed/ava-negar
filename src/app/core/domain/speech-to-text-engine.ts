@@ -32,3 +32,28 @@ export interface SpeechToTextEngine {
   /** Transcribes an existing audio file (WAV/M4A) locally. */
   transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult>;
 }
+
+/**
+ * What the editor shows where the recognizer could not write a word: a model without digits in its
+ * vocabulary (Shenava 115M) writes `<unk>` for many numbers.
+ */
+export const RECOGNIZER_GAP = '…';
+
+/**
+ * Stands for a gap while a transcript is cleaned up: a private-use character, so it cannot come
+ * from the recognizer or the user, and Negar and the suggestions leave it alone. Same length as
+ * {@link RECOGNIZER_GAP}, so swapping one for the other moves nothing.
+ */
+export const GAP_SLOT = '\uE000';
+
+/**
+ * The recognizer's `<unk>` tokens as `gap` ({@link RECOGNIZER_GAP} by default), set apart by spaces
+ * like a word.
+ */
+export function fillGaps(text: string, gap: string = RECOGNIZER_GAP): string {
+  if (!text.includes('<unk>')) return text;
+  return text
+    .split(/[ \t]*(?:<unk>[ \t]*)+/u)
+    .join(` ${gap} `)
+    .replace(/^ | $/gu, '');
+}

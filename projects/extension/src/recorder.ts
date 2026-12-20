@@ -1,3 +1,4 @@
+import { fillGaps } from '../../../src/app/core/domain/speech-to-text-engine';
 import { NegarNormalizerAdapter } from '../../../src/app/infrastructure/negar/negar-normalizer.adapter';
 import { OpfsSpeechModelManager } from '../../../src/app/infrastructure/asr/opfs-speech-model-manager';
 import { WasmSherpaOnnxAdapter } from '../../../src/app/infrastructure/asr/wasm-sherpa-onnx.adapter';
@@ -42,7 +43,8 @@ async function stop(): Promise<RecorderReply> {
   recording = false;
   try {
     const { rawText } = await engine.stopAndTranscribe();
-    return { ok: true, text: negar ? normalizer.normalize(rawText) : rawText.trim() };
+    const text = fillGaps(rawText);
+    return { ok: true, text: negar ? normalizer.normalize(text) : text.trim() };
   } catch (e) {
     return { ok: false, error: 'failed', message: String(e) };
   }

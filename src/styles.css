@@ -55,6 +55,9 @@
   .mark-unknown {
     @apply underline decoration-amber-500 decoration-dashed decoration-2 underline-offset-[6px];
   }
+  .mark-gap {
+    @apply rounded-sm bg-rose-100 underline decoration-rose-500 decoration-dotted decoration-2 underline-offset-[6px];
+  }
   .mark-corrected {
     @apply underline decoration-brand-300 decoration-1 underline-offset-[6px];
   }

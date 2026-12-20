@@ -103,7 +103,8 @@ export class TranscriberPage implements OnInit {
   /** Where the word at the cursor stands among the words in doubt (1-based), or null. */
   protected readonly uncertainPosition = computed(() => {
     const word = this.activeWord();
-    if (!word || (word.kind !== 'uncertain' && word.kind !== 'unknown')) return null;
+    if (!word || (word.kind !== 'uncertain' && word.kind !== 'unknown' && word.kind !== 'gap'))
+      return null;
     const i = this.reviewWords().findIndex((w) => w.start === word.start);
     return i < 0 ? null : i + 1;
   });
@@ -184,7 +185,11 @@ export class TranscriberPage implements OnInit {
       try {
         sessionStorage.setItem(
           CARRY_OVER,
-          JSON.stringify({ text: this.store.text(), raw: this.store.rawText() }),
+          JSON.stringify({
+            text: this.store.text(),
+            raw: this.store.rawText(),
+            gaps: this.store.openGaps(),
+          }),
         );
       } catch {
         this.carryFailed.set(true);
@@ -199,8 +204,15 @@ export class TranscriberPage implements OnInit {
       const saved = sessionStorage.getItem(CARRY_OVER);
       if (!saved) return;
       sessionStorage.removeItem(CARRY_OVER);
-      const { text, raw } = JSON.parse(saved) as { text?: string; raw?: string };
-      if (text || raw) this.store.load(text ?? '', raw ?? '');
+      const { text, raw, gaps } = JSON.parse(saved) as {
+        text?: string;
+        raw?: string;
+        gaps?: unknown;
+      };
+      const places = Array.isArray(gaps)
+        ? gaps.filter((g): g is number => typeof g === 'number')
+        : [];
+      if (text || raw) this.store.load(text ?? '', raw ?? '', places);
     } catch {
       // Nothing to carry over.
     }

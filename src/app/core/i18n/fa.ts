@@ -155,6 +155,7 @@ export const FA = {
       learned: 'آموخته',
       corrected: 'برنامه آن را تغییر داد',
       word: 'اصلاح این واژه',
+      gap: 'شناخته نشد، اغلب یک عدد',
     },
   },
   update: {

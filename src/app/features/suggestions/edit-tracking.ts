@@ -6,8 +6,11 @@
 export interface Span {
   readonly start: number;
   readonly end: number;
-  /** corrected: changed by the app; quiet: written, picked or kept by the user. */
-  readonly kind: 'corrected' | 'quiet';
+  /**
+   * corrected: changed by the app; quiet: written, picked or kept by the user; gap: the recognizer
+   * could not write a word here (see `fillGaps`).
+   */
+  readonly kind: 'corrected' | 'quiet' | 'gap';
   /** For corrected spans: what the recognizer wrote and the other candidates of that moment. */
   readonly originals?: readonly string[];
   readonly uncertain?: boolean;
@@ -49,13 +52,20 @@ function changesWord(span: Span, edit: TextEdit, inserted: string): boolean {
   return false;
 }
 
-/** The spans after an edit: changed words drop out, later spans move along. */
+/**
+ * The spans after an edit: changed words drop out, later spans move along. A gap is no word: only
+ * an edit inside it removes it, not one at its edge (a space deleted next to it).
+ */
 export function shiftSpans(spans: readonly Span[], edit: TextEdit, next: string): Span[] {
   const inserted = next.slice(edit.start, edit.newEnd);
   const delta = edit.newEnd - edit.oldEnd;
   const out: Span[] = [];
   for (const s of spans) {
-    if (changesWord(s, edit, inserted)) continue;
+    const changed =
+      s.kind === 'gap'
+        ? s.start < edit.oldEnd && s.end > edit.start
+        : changesWord(s, edit, inserted);
+    if (changed) continue;
     out.push(s.start >= edit.oldEnd ? { ...s, start: s.start + delta, end: s.end + delta } : s);
   }
   return out;
@@ -92,8 +102,8 @@ export function addQuiet(spans: readonly Span[], range: { start: number; end: nu
     if (s.kind === 'quiet' && s.start <= end && s.end >= start) {
       start = Math.min(start, s.start);
       end = Math.max(end, s.end);
-    } else if (s.kind === 'corrected' && s.start < end && s.end > start) {
-      // The user's word replaces what the app wrote there.
+    } else if (s.kind !== 'quiet' && s.start < end && s.end > start) {
+      // The user's word replaces what the app wrote there, or fills the gap.
       continue;
     } else {
       out.push(s);

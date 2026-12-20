@@ -227,6 +227,9 @@ likely spelling and offers the others:
   thin underline. Tapping it brings back what the recognizer wrote.
 - **Words in doubt get a dotted underline**, for example سد when صد is just as likely. A screen
   reader hears how many there are.
+- **Gaps are marked in red.** Where the recognizer could not write a word, the editor shows …
+  instead of its `<unk>`. Shenava 115M has no digits in its vocabulary and writes `<unk>` for some
+  numbers. A gap counts among the words in doubt; typing over it teaches nothing.
 - **Tapping a word** opens the suggestion bar: its variants, numbered, and _Keep_. A variant
   replaces the word the way typing would, so Ctrl+Z undoes it. The bar keeps the focus in the editor
   and the phone keyboard open.

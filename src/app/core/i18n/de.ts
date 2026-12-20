@@ -155,6 +155,7 @@ export const DE: Messages = {
       learned: 'Gelernt',
       corrected: 'Von der App geändert',
       word: 'Wort korrigieren',
+      gap: 'Nicht erkannt, oft eine Zahl',
     },
   },
   update: {

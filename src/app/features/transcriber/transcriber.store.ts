@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
-import { isDownloadCancelled } from '../../core/domain';
+import { fillGaps, GAP_SLOT, isDownloadCancelled, RECOGNIZER_GAP } from '../../core/domain';
 import { AppSettings } from '../../core/settings/app-settings';
 import { type Correction, SuggestionsStore } from '../suggestions/suggestions.store';
 import { diffWords } from './word-diff';
@@ -148,10 +148,22 @@ export class TranscriberStore {
     if (enabled) this.setText(this.normalizer.normalize(this.text()), false);
   }
 
-  /** Puts back text carried over a reload (e.g. into a new app version). */
-  load(text: string, rawText: string): void {
+  /**
+   * Puts back text carried over a reload (e.g. into a new app version), with the gaps still open
+   * in it. Only places that still hold a gap are taken, never an ellipsis in general.
+   */
+  load(text: string, rawText: string, gaps: readonly number[] = []): void {
     this.rawText.set(rawText);
     this.setText(text, false);
+    const open = gaps.filter(
+      (at) => Number.isInteger(at) && text.slice(at, at + RECOGNIZER_GAP.length) === RECOGNIZER_GAP,
+    );
+    this.suggestions?.placeGaps(open, 0);
+  }
+
+  /** Where the gaps not yet filled in or kept stand in the editor text (for a reload). */
+  openGaps(): readonly number[] {
+    return this.suggestions?.openGaps(this.text()) ?? [];
   }
 
   /** The user edited the text in the editor. */
@@ -229,10 +241,12 @@ export class TranscriberStore {
 
   private async append(segment: string): Promise<void> {
     if (!segment.trim()) return;
-    let shown = segment;
+    // The recognizer's <unk> becomes a gap to fill in (often a number). It goes through cleanup as
+    // GAP_SLOT, so an ellipsis the recognizer wrote is no gap.
+    let shown = fillGaps(segment, GAP_SLOT);
     let correction: Correction | null = null;
     if (this.negarEnabled()) {
-      shown = this.normalizer.normalize(segment);
+      shown = this.normalizer.normalize(shown);
       // The most likely spellings (موزوع → موضوع); the original stays one tap away.
       if (this.suggestions && this.suggestionsEnabled()) {
         correction = await this.suggestions.correct(shown);
@@ -240,17 +254,24 @@ export class TranscriberStore {
       }
       // Negar turned off meanwhile: the recognizer's text, as with Negar off from the start.
       if (!this.negarEnabled()) {
-        shown = segment;
+        shown = fillGaps(segment, GAP_SLOT);
         correction = null;
       } else if (correction && !this.suggestionsEnabled()) {
-        shown = this.normalizer.normalize(segment);
+        shown = this.normalizer.normalize(fillGaps(segment, GAP_SLOT));
         correction = null;
       }
     }
+    const gaps: number[] = [];
+    for (let at = shown.indexOf(GAP_SLOT); at >= 0; at = shown.indexOf(GAP_SLOT, at + 1))
+      gaps.push(at);
+    shown = shown.replaceAll(GAP_SLOT, RECOGNIZER_GAP);
     const before = this.text();
     this.rawText.update((t) => join(t, segment));
     this.setText(join(before, shown), false);
-    if (correction) this.suggestions?.place(correction, before ? before.length + 1 : 0);
+    const offset = before ? before.length + 1 : 0;
+    if (correction) this.suggestions?.place(correction, offset);
+    // Kept with suggestions off too: they show once suggestions are on again.
+    if (gaps.length) this.suggestions?.placeGaps(gaps, offset);
   }
 
   private setText(text: string, byUser: boolean): void {
