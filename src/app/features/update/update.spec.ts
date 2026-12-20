@@ -168,4 +168,13 @@ describe('update notice', () => {
     expect([store.text(), store.rawText()]).toEqual(['متن ویرایش‌شده', 'متن خام']);
     expect(sessionStorage.getItem(CARRY_OVER)).toBeNull();
   });
+
+  it('carries the open gaps over a reload, and only places that still hold a gap', async () => {
+    const text = 'صبر کن… سال … بود';
+    sessionStorage.setItem(CARRY_OVER, JSON.stringify({ text, raw: 'خام', gaps: [12, 3, 'x'] }));
+    const { fixture } = await render(fakeChecker(null));
+    const store = fixture.componentRef.injector.get(TranscriberStore);
+    expect(store.text()).toBe(text);
+    expect(store.openGaps()).toEqual([12]);
+  });
 });

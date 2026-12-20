@@ -24,6 +24,18 @@ describe('edit tracking', () => {
     ]);
   });
 
+  it('keeps a gap when only its edge is edited, and drops it when it is typed over', () => {
+    const old = 'سال … بود';
+    const gap = span(4, 5, 'gap');
+    for (const next of ['سال… بود', 'سال …بود', 'سالها … بود']) {
+      const moved = next.indexOf('…');
+      expect(shiftSpans([gap], textEdit(old, next)!, next)).toEqual([
+        span(moved, moved + 1, 'gap'),
+      ]);
+    }
+    expect(shiftSpans([gap], textEdit(old, 'سال ۱۹ بود')!, 'سال ۱۹ بود')).toEqual([]);
+  });
+
   it('keeps a word when a new line or a space follows it, not when letters do', () => {
     const old = 'این موضوع';
     for (const next of [old + '\nکتاب', old + ' ']) {

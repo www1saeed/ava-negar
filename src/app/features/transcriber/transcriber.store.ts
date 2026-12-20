@@ -148,10 +148,22 @@ export class TranscriberStore {
     if (enabled) this.setText(this.normalizer.normalize(this.text()), false);
   }
 
-  /** Puts back text carried over a reload (e.g. into a new app version). */
-  load(text: string, rawText: string): void {
+  /**
+   * Puts back text carried over a reload (e.g. into a new app version), with the gaps still open
+   * in it. Only places that still hold a gap are taken, never an ellipsis in general.
+   */
+  load(text: string, rawText: string, gaps: readonly number[] = []): void {
     this.rawText.set(rawText);
     this.setText(text, false);
+    const open = gaps.filter(
+      (at) => Number.isInteger(at) && text.slice(at, at + RECOGNIZER_GAP.length) === RECOGNIZER_GAP,
+    );
+    this.suggestions?.placeGaps(open, 0);
+  }
+
+  /** Where the gaps not yet filled in or kept stand in the editor text (for a reload). */
+  openGaps(): readonly number[] {
+    return this.suggestions?.openGaps(this.text()) ?? [];
   }
 
   /** The user edited the text in the editor. */

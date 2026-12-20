@@ -321,6 +321,16 @@ describe('TranscriberStore with word suggestions', () => {
     expect(suggestions.uncertainWords().map((w) => [w.start, w.kind])).toEqual([[7, 'gap']]);
   });
 
+  it('reports the open gaps for a reload, without kept ones', async () => {
+    const store = setupWithSuggestions('سال<unk> و<unk> بود');
+    await store.init();
+    await record(store);
+    expect(store.text()).toBe('سال … و … بود');
+    expect(store.openGaps()).toEqual([4, 8]);
+    TestBed.inject(SuggestionsStore).keep({ start: 4, end: 5 });
+    expect(store.openGaps()).toEqual([8]);
+  });
+
   it('marks only the gaps from <unk>, not an ellipsis the recognizer wrote', async () => {
     const store = setupWithSuggestions('صبر کن… سال<unk> بود');
     await store.init();

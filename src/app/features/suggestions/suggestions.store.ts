@@ -254,6 +254,22 @@ export class SuggestionsStore {
     );
   }
 
+  /**
+   * Where the gaps not yet filled in or kept stand in this text, also while suggestions are off:
+   * carried over a reload with the text.
+   */
+  openGaps(text: string): readonly number[] {
+    const spans = this.spans();
+    return spans
+      .filter(
+        (s) =>
+          s.kind === 'gap' &&
+          text.slice(s.start, s.end) === RECOGNIZER_GAP &&
+          !spans.some((q) => q.kind === 'quiet' && q.start < s.end && q.end > s.start),
+      )
+      .map((s) => s.start);
+  }
+
   private addSpans(spans: readonly Span[], offset: number): void {
     this.spans.update((s) =>
       [...s, ...spans.map((c) => ({ ...c, start: c.start + offset, end: c.end + offset }))].sort(
