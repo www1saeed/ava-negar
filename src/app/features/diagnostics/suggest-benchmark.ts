@@ -198,6 +198,8 @@ export function benchMarkdown(result: BenchResult, device: Record<string, string
   const lines = [
     `Suggestion benchmark: ${result.words} words (about 5 minutes of speech)`,
     '',
+    'Both engines run Negar without its context model, so they do the same work.',
+    '',
     ...Object.entries(device).map(([k, v]) => `- ${k}: ${v}`),
     '',
     '| Engine | Marking | First check | Later checks (median / slowest) | Marked words |',

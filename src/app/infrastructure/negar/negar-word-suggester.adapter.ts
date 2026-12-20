@@ -20,6 +20,7 @@ export class NegarWordSuggesterAdapter implements WordSuggester {
   private module?: Promise<SuggestModule>;
   private contextLoad?: Promise<boolean>;
   private warned = false;
+  private readonly improved: (() => void)[] = [];
 
   constructor(
     private readonly load: () => Promise<SuggestModule> = () => import('@1irani/negar/suggest'),
@@ -54,6 +55,10 @@ export class NegarWordSuggesterAdapter implements WordSuggester {
     });
   }
 
+  onImproved(listener: () => void): void {
+    this.improved.push(listener);
+  }
+
   /**
    * Whether the context model is loaded, once the current attempt has finished (false without
    * one). Loads the word list first if needed.
@@ -78,7 +83,11 @@ export class NegarWordSuggesterAdapter implements WordSuggester {
     if (this.options.contextModel === false || this.contextLoad || negar.contextModelLoaded())
       return;
     this.contextLoad = negar.loadContextModel().then(
-      () => negar.contextModelLoaded(),
+      () => {
+        const loaded = negar.contextModelLoaded();
+        if (loaded) for (const listener of this.improved) listener();
+        return loaded;
+      },
       (e: unknown) => {
         if (!this.warned) console.warn('Negar context model not loaded', e);
         this.warned = true;

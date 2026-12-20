@@ -164,7 +164,11 @@ export class BenchmarkPanel {
               return new NegarWordSuggesterAdapter(undefined, { contextModel: false });
             if (typeof Worker === 'undefined') return null;
             // No quiet fallback to the main thread: a failing worker fails the measurement.
-            return new WorkerWordSuggesterAdapter(createWordSuggesterWorker, NO_FALLBACK);
+            // Both engines without the context model: the same work, so only the threading differs.
+            return new WorkerWordSuggesterAdapter(
+              () => createWordSuggesterWorker({ contextModel: false }),
+              NO_FALLBACK,
+            );
           },
           // The main thread keeps Negar's index for the page once built; without workers the app
           // itself builds it there.

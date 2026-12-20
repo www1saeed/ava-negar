@@ -250,6 +250,43 @@ describe('SuggestionsStore for any word', () => {
     expect(store.at(text, 5)!.options).toContain('صد');
   });
 
+  it('drops spellings searched before the suggester improved and checks the text again', async () => {
+    let improve = () => undefined as void;
+    let warm = false;
+    const suggested: string[] = [];
+    let release: (() => void) | undefined;
+    const store = setup({
+      suggest: async (text) => {
+        suggested.push(text);
+        const word: WordSuggestion = {
+          ...{ start: 0, end: text.length, text, best: text, candidates: [] },
+          ...{ confidence: 1, reasons: [], uncertain: false, known: true },
+        };
+        return [word];
+      },
+      candidates: async () => {
+        if (release === undefined && !warm) await new Promise<void>((r) => (release = r));
+        return warm ? ['گرم'] : ['سرد'];
+      },
+      onImproved: (listener) => void (improve = listener),
+    });
+    const text = 'کتاب';
+    const word = { start: 0, end: 4, text };
+    await analyze(store, text);
+    // A search still running when the suggester improves does not fill the cache.
+    const cold = store.expand(text, word);
+    await wait(0);
+    warm = true;
+    improve();
+    release!();
+    await cold;
+    expect(store.at(text, 1)!.options).not.toContain('سرد');
+    await store.expand(text, word);
+    expect(store.at(text, 1)!.options).toContain('گرم');
+    await wait(50);
+    expect(suggested.length).toBe(2);
+  });
+
   it('keeps the word as it is when the search fails', async () => {
     const store = setup({
       suggest: async () => [],

@@ -110,4 +110,9 @@ export interface WordSuggester {
    * not included. Searched on demand, when the user opens the word.
    */
   candidates(word: string, request?: CandidatesRequest): Promise<readonly string[]>;
+  /**
+   * Calls the listener when later results may differ from earlier ones for the same input (Negar's
+   * context model finished loading): results kept from before are stale. Optional.
+   */
+  onImproved?(listener: () => void): void;
 }

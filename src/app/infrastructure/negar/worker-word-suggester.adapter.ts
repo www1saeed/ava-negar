@@ -13,7 +13,9 @@ export type SuggesterCall =
 
 export type SuggesterReply =
   | { id: number; result: readonly WordSuggestion[] | readonly string[]; error?: undefined }
-  | { id: number; error: string; result?: undefined };
+  | { id: number; error: string; result?: undefined }
+  /** Not an answer: later results may differ (see WordSuggester.onImproved). */
+  | { event: 'improved' };
 
 /** The part of a Worker this adapter uses. */
 export interface SuggesterWorker {
@@ -23,9 +25,13 @@ export interface SuggesterWorker {
   terminate(): void;
 }
 
-export function createWordSuggesterWorker(): SuggesterWorker {
+/** `contextModel: false` starts a worker without Negar's context model. */
+export function createWordSuggesterWorker(
+  options: { contextModel?: boolean } = {},
+): SuggesterWorker {
   return new Worker(new URL('./word-suggester.worker', import.meta.url), {
     type: 'module',
+    name: options.contextModel === false ? 'no-context' : 'suggester',
   }) as SuggesterWorker;
 }
 
@@ -45,6 +51,7 @@ export class WorkerWordSuggesterAdapter implements WordSuggester {
   private readonly calls = new Map<number, Pending>();
   /** The latest background check, waiting for the worker to be free. */
   private queued?: Pending;
+  private readonly improved: (() => void)[] = [];
 
   constructor(
     private readonly create: () => SuggesterWorker = createWordSuggesterWorker,
@@ -62,6 +69,10 @@ export class WorkerWordSuggesterAdapter implements WordSuggester {
   candidates(word: string, request?: CandidatesRequest): Promise<readonly string[]> {
     if (!word.trim()) return Promise.resolve([]);
     return this.call({ id: 0, method: 'candidates', text: word, request });
+  }
+
+  onImproved(listener: () => void): void {
+    this.improved.push(listener);
   }
 
   /** Ends the worker (a suggester made for a measurement). Later calls start a new one. */
@@ -122,6 +133,10 @@ export class WorkerWordSuggesterAdapter implements WordSuggester {
       return undefined;
     }
     this.worker.addEventListener('message', ({ data }) => {
+      if ('event' in data) {
+        for (const listener of this.improved) listener();
+        return;
+      }
       const pending = this.calls.get(data.id);
       if (!pending) return;
       this.calls.delete(data.id);

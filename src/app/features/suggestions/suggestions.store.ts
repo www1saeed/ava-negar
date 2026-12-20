@@ -73,6 +73,15 @@ export class SuggestionsStore {
   } | null = null;
   /** The text the current suggestions belong to. */
   private readonly rawText = signal('');
+
+  constructor() {
+    // Negar's context model loaded: drop the spellings searched without it and check the text again.
+    this.suggester.onImproved?.(() => {
+      this.generation++;
+      this.more.set(new Map());
+      if (this.text.trim() && !this.paused()) this.update(this.text, 0);
+    });
+  }
   /** Colloquial words of that text, found without learned corrections. */
   private readonly colloquial = signal<readonly WordSuggestion[]>([]);
   private readonly raw = signal<readonly WordSuggestion[]>([]);
@@ -82,6 +91,8 @@ export class SuggestionsStore {
   /** Words whose spellings are being searched. */
   private readonly searching = signal<ReadonlySet<string>>(new Set());
   private version = 0;
+  /** Counts the times the suggester improved: spellings searched before are dropped. */
+  private generation = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   readonly words = computed<readonly EditorWord[]>(() => {
@@ -374,6 +385,7 @@ export class SuggestionsStore {
     if (word.text === RECOGNIZER_GAP) return;
     const key = this.keyOf(text, word);
     if (this.more().has(key) || this.searching().has(key)) return;
+    const generation = this.generation;
     this.searching.update((s) => new Set(s).add(key));
     let found: readonly string[] = [];
     try {
@@ -390,6 +402,8 @@ export class SuggestionsStore {
       next.delete(key);
       return next;
     });
+    // Searched before the suggester improved: not kept, the next opening searches again.
+    if (generation !== this.generation) return;
     this.more.update((m) => {
       const next = new Map(m.size >= MORE_CACHE ? [] : m);
       return next.set(key, found);

@@ -3,12 +3,16 @@ import { NegarWordSuggesterAdapter } from './negar-word-suggester.adapter';
 
 describe('NegarWordSuggesterAdapter', () => {
   it('suggests the dictionary word that sounds the same', async () => {
-    const words = await new NegarWordSuggesterAdapter().suggest('این موزوع');
+    const words = await new NegarWordSuggesterAdapter(undefined, { contextModel: false }).suggest(
+      'این موزوع',
+    );
     expect(words[1]).toMatchObject({ text: 'موزوع', best: 'موضوع' });
   });
 
   it('offers the written form of colloquial words without replacing them', async () => {
-    const [w] = await new NegarWordSuggesterAdapter().suggest('دیگه');
+    const [w] = await new NegarWordSuggesterAdapter(undefined, { contextModel: false }).suggest(
+      'دیگه',
+    );
     expect(w).toMatchObject({ best: 'دیگه', reasons: ['colloquial'] });
     expect(w.candidates[0]).toBe('دیگر');
   });
@@ -33,17 +37,22 @@ describe('NegarWordSuggesterAdapter', () => {
     expect((await adapter.suggest('کتاب'))[0].text).toBe('کتاب');
   });
 
-  it('uses the context model once loaded: a known word that hardly fits is marked, kept', async () => {
-    const adapter = new NegarWordSuggesterAdapter();
+  // The real context model is not loaded here: Negar keeps it for the whole module, and the other
+  // tests share that module. Negar's own tests cover what it does.
+  it('loads the context model in the background and reports when it improved', async () => {
+    let loaded = false;
+    const load = () =>
+      import('@1irani/negar/suggest').then((negar) => ({
+        ...negar,
+        contextModelLoaded: () => loaded,
+        loadContextModel: async () => void (loaded = true),
+      }));
+    const adapter = new NegarWordSuggesterAdapter(load);
+    const improved = vi.fn();
+    adapter.onImproved(improved);
+    await adapter.suggest('کتاب');
     expect(await adapter.contextModelReady()).toBe(true);
-    const words = await adapter.suggest('رئیس دولت موت استعفا داد');
-    expect(words[2]).toMatchObject({
-      text: 'موت',
-      best: 'موت',
-      uncertain: true,
-      reasons: ['context'],
-    });
-    expect(words[2].candidates).toContain('موقت');
+    expect(improved).toHaveBeenCalledTimes(1);
   });
 
   it('suggests without the context model while it cannot be loaded, and tries again', async () => {

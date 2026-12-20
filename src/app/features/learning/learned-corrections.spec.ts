@@ -8,7 +8,7 @@ import { LEARNED_PREFS, LearnedCorrections, STORAGE_KEY } from './learned-correc
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // One adapter for all tests, its word list loaded once up front.
-const suggester = new NegarWordSuggesterAdapter();
+const suggester = new NegarWordSuggesterAdapter(undefined, { contextModel: false });
 beforeAll(() => suggester.suggest('سلام'));
 afterEach(() => vi.restoreAllMocks());
 

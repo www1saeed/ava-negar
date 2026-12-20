@@ -8,7 +8,7 @@ import { TranscriberPage } from '../transcriber/transcriber.page';
 import { TranscriberStore } from '../transcriber/transcriber.store';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const TEXT = 'سد تومان داد و سد تومان گرفت';
+const TEXT = 'خاست برود و خاست بماند';
 
 describe('quick review of uncertain words', () => {
   async function setup() {
@@ -50,30 +50,30 @@ describe('quick review of uncertain words', () => {
 
     next().click();
     await fixture.whenStable();
-    expect(editor.selectionStart).toBe(2);
+    expect(editor.selectionStart).toBe(4);
     expect(root.querySelector('app-suggestion-bar')).not.toBeNull();
     expect(next().textContent).toContain('1 of 2');
     expect(status()).toContain('Uncertain word 1 of 2');
 
     next().click();
     await fixture.whenStable();
-    expect(editor.selectionStart).toBe(17);
+    expect(editor.selectionStart).toBe(16);
     expect(next().textContent).toContain('2 of 2');
     next().click();
     await fixture.whenStable();
-    expect(editor.selectionStart).toBe(2);
+    expect(editor.selectionStart).toBe(4);
   });
 
   it('moves with Alt+arrows, picks with Alt+digit and keeps with Esc', async () => {
     const { fixture, editor, key } = await setup();
     editor.focus();
     expect((await key({ key: 'ArrowDown', altKey: true })).defaultPrevented).toBe(true);
-    expect(editor.selectionStart).toBe(2);
+    expect(editor.selectionStart).toBe(4);
     await key({ key: 'ArrowUp', altKey: true });
-    expect(editor.selectionStart).toBe(17);
+    expect(editor.selectionStart).toBe(16);
 
     await key({ key: '۱', code: 'Digit1', altKey: true });
-    expect(editor.value).toBe('سد تومان داد و صد تومان گرفت');
+    expect(editor.value).toBe('خاست برود و خواست بماند');
     await wait(400);
     await fixture.whenStable();
 
@@ -81,7 +81,7 @@ describe('quick review of uncertain words', () => {
     editor.dispatchEvent(new Event('click'));
     await fixture.whenStable();
     expect((await key({ key: 'Escape' })).defaultPrevented).toBe(true);
-    expect(editor.value).toBe('سد تومان داد و صد تومان گرفت');
+    expect(editor.value).toBe('خاست برود و خواست بماند');
     expect(fixture.nativeElement.querySelector('.mark-uncertain')).toBeNull();
   });
 
@@ -97,11 +97,11 @@ describe('quick review of uncertain words', () => {
     touch('pointerdown', 200);
     touch('pointerup', 100);
     await fixture.whenStable();
-    expect(editor.selectionStart).toBe(17);
+    expect(editor.selectionStart).toBe(16);
     touch('pointerdown', 100);
     touch('pointerup', 130);
     await fixture.whenStable();
-    expect(editor.selectionStart).toBe(17);
+    expect(editor.selectionStart).toBe(16);
   });
 
   it('ignores ranges that no longer match the text right after an edit', async () => {
@@ -118,7 +118,7 @@ describe('quick review of uncertain words', () => {
     await wait(400);
     await fixture.whenStable();
     await key({ key: 'ArrowDown', altKey: true });
-    expect(editor.value.slice(editor.selectionStart - 2, editor.selectionStart)).toBe('سد');
+    expect(editor.value.slice(editor.selectionStart - 4, editor.selectionStart)).toBe('خاست');
   });
 
   it('leaves the keys to an input method while it composes', async () => {
@@ -127,7 +127,7 @@ describe('quick review of uncertain words', () => {
     await fixture.whenStable();
     expect((await key({ key: 'Escape', isComposing: true })).defaultPrevented).toBe(false);
     expect(root.querySelector('.mark-uncertain')).not.toBeNull();
-    expect(editor.selectionStart).toBe(2);
+    expect(editor.selectionStart).toBe(4);
   });
 
   it('claims sideways swipes on the bar only while its variants fit', async () => {

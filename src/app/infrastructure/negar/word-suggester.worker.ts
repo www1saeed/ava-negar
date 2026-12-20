@@ -6,7 +6,12 @@ import type { SuggesterCall, SuggesterReply } from './worker-word-suggester.adap
  * Word suggestions off the main thread: Negar's word list is indexed here, so the editor stays
  * responsive while a long transcript is checked.
  */
-const negar = new NegarWordSuggesterAdapter();
+// A worker named "no-context" leaves the context model out (the benchmark's threading baseline).
+const negar = new NegarWordSuggesterAdapter(undefined, {
+  contextModel: self.name !== 'no-context',
+});
+// The context model loaded: results from before it may be stale.
+negar.onImproved(() => postMessage({ event: 'improved' } satisfies SuggesterReply));
 
 addEventListener('message', async ({ data }: MessageEvent<SuggesterCall>) => {
   let reply: SuggesterReply;

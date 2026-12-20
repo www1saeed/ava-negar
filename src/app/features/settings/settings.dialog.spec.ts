@@ -106,7 +106,7 @@ describe('settings dialog', () => {
   it('turns Negar and the word suggestions off, and keeps the choice', async () => {
     const prefs = memoryStore({});
     const { fixture, root, open, store } = await setup(prefs);
-    await store['append']('سد تومان');
+    await store['append']('خاست برود');
     await wait(400);
     await fixture.whenStable();
     expect(root.querySelector('.mark-uncertain')).not.toBeNull();

@@ -33,9 +33,9 @@ describe('word suggestions in the editor', () => {
   }
 
   it('underlines words in doubt in the layer behind the editor', async () => {
-    const { root } = await setup('سد تومان پول داد');
+    const { root } = await setup('خاست برود و رفت');
     const marks = root.querySelectorAll('.mark-uncertain');
-    expect(Array.from(marks).map((m) => m.textContent)).toEqual(['سد']);
+    expect(Array.from(marks).map((m) => m.textContent)).toEqual(['خاست']);
     expect(marks[0].closest('[aria-hidden="true"]')).not.toBeNull();
     expect(root.querySelector('[role="status"][aria-live="polite"]')?.textContent).toContain(
       'یک واژهٔ نامطمئن',
@@ -43,23 +43,23 @@ describe('word suggestions in the editor', () => {
   });
 
   it('shows the variants of the word at the cursor and puts the chosen one in its place', async () => {
-    const { fixture, root, editor } = await setup('سد تومان پول داد');
+    const { fixture, root, editor } = await setup('خاست برود و رفت');
     editor.focus();
     editor.setSelectionRange(1, 1);
     editor.dispatchEvent(new Event('click'));
     await fixture.whenStable();
     const bar = root.querySelector('app-suggestion-bar [role="toolbar"]') as HTMLElement;
-    expect(bar.getAttribute('aria-label')).toContain('سد');
+    expect(bar.getAttribute('aria-label')).toContain('خاست');
     const option = Array.from(bar.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('صد'),
+      b.textContent?.includes('خواست'),
     )!;
     const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
     option.dispatchEvent(down);
     expect(down.defaultPrevented).toBe(true);
     option.click();
     await fixture.whenStable();
-    expect(editor.value).toBe('صد تومان پول داد');
-    expect(fixture.componentRef.injector.get(TranscriberStore).text()).toBe('صد تومان پول داد');
+    expect(editor.value).toBe('خواست برود و رفت');
+    expect(fixture.componentRef.injector.get(TranscriberStore).text()).toBe('خواست برود و رفت');
     await wait(400);
     await fixture.whenStable();
     expect(root.querySelector('.mark-uncertain')).toBeNull();
@@ -114,7 +114,7 @@ describe('word suggestions in the editor', () => {
   });
 
   it('keeps a word as it is on request', async () => {
-    const { fixture, root, editor } = await setup('سد تومان');
+    const { fixture, root, editor } = await setup('خاست برود');
     editor.focus();
     editor.setSelectionRange(1, 1);
     editor.dispatchEvent(new Event('click'));
@@ -125,23 +125,23 @@ describe('word suggestions in the editor', () => {
     keep.click();
     await fixture.whenStable();
     expect(root.querySelector('.mark-uncertain')).toBeNull();
-    expect(editor.value).toBe('سد تومان');
+    expect(editor.value).toBe('خاست برود');
     // Not marked any more, but its variants are still one tap away.
     expect(root.querySelector('app-suggestion-bar')).not.toBeNull();
   });
 
   it('does not mark a word the user typed over', async () => {
-    const { fixture, root, editor } = await setup('صد تومان پول داد و سد بزرگ');
+    const { fixture, root, editor } = await setup('خاست برود و خاست بماند');
     const before = Array.from(root.querySelectorAll('.mark-uncertain'));
-    expect(before.map((m) => m.textContent)).toEqual(['صد', 'سد']);
-    editor.value = 'سد تومان پول داد و سد بزرگ';
+    expect(before.map((m) => m.textContent)).toEqual(['خاست', 'خاست']);
+    editor.value = 'حیات برود و خاست بماند';
     editor.dispatchEvent(new Event('input'));
     await wait(400);
     await fixture.whenStable();
-    // The typed word stays unmarked; the untouched سد later on still is.
+    // The typed word stays unmarked; the untouched خاست later on still is.
     const marks = Array.from(root.querySelectorAll('.mark-uncertain'));
-    expect(marks.map((m) => m.textContent)).toEqual(['سد']);
-    expect(editor.value.indexOf('سد بزرگ')).toBeGreaterThan(0);
+    expect(marks.map((m) => m.textContent)).toEqual(['خاست']);
+    expect(editor.value.indexOf('خاست بماند')).toBeGreaterThan(0);
   });
 
   it('moves through the variants with the arrow keys, right to left', async () => {
@@ -173,7 +173,7 @@ describe('word suggestions in the editor', () => {
   });
 
   it('names every icon button and offers an undo after clearing', async () => {
-    const { fixture, root, editor } = await setup('سد تومان');
+    const { fixture, root, editor } = await setup('خاست برود');
     const unnamed = Array.from(root.querySelectorAll('button.btn-icon')).filter(
       (b) => !b.getAttribute('aria-label') || b.textContent?.trim(),
     );
@@ -186,7 +186,7 @@ describe('word suggestions in the editor', () => {
     )!;
     undo.click();
     await fixture.whenStable();
-    expect(editor.value).toBe('سد تومان');
+    expect(editor.value).toBe('خاست برود');
     // Typing after Clear takes the undo away, so it cannot replace the new text.
     root.querySelector<HTMLButtonElement>('button[aria-label="پاک کردن"]')!.click();
     await fixture.whenStable();
@@ -199,7 +199,7 @@ describe('word suggestions in the editor', () => {
   });
 
   it('marks nothing with Negar turned off', async () => {
-    const { fixture, root } = await setup('سد تومان');
+    const { fixture, root } = await setup('خاست برود');
     fixture.componentRef.injector.get(TranscriberStore).setNegarEnabled(false);
     await fixture.whenStable();
     expect(root.querySelector('.mark-uncertain')).toBeNull();
