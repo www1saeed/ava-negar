@@ -43,6 +43,15 @@ In the browser, FLEURS sentence 1735 (32.4 s, one WebAssembly thread) gave these
 
 Without hotwords the model wrote پیرینستون، ابسالا، کاک توسی، چهره and لذت و بلد. With unrelated terms it wrote the same text as greedy search and inserted none of them. Beam search was about six times slower here, and the pane ran in the background, which may slow it further. With 1 or 2 active paths decoding took about 9 s, but whole words were dropped, so the app keeps 4. The settings text warns that recognition gets several times slower.
 
+On the Android emulator described below, the CI debug APK of this change gave the following results through the `OfflineAsr` plugin, with two threads and the same recording:
+
+- **Without `bpe.vocab`:** the model reported as available. A request with hotwords decoded with greedy search and did not fail.
+- **Fetching the file:** `downloadModel` then fetched only `bpe.vocab` in 1.5 s.
+- **Greedy search:** 2.0 to 3.5 s. Errors: پیرینستون، لذت و بلد and کاک توسی (twice).
+- **With the five terms:** 10.1 to 10.2 s, in two runs. All four errors were corrected, and اوپسالا, which greedy search already got right, stayed right.
+- **Three unrelated terms:** 10.2 s, the same text as greedy search.
+- **Changing the list:** rebuilding the recognizer took about 1.4 s.
+
 ## Android emulator
 
 The measurement used the CI debug APK of this branch on an Android 15 x86_64 emulator (AOSP image, four cores, about 2.9 GiB of guest RAM, WHPX on an AMD Ryzen AI 9 HX PRO 370). Both models were copied into the app's model directory. The test drove the app's own `OfflineAsr` plugin through the WebView DevTools socket, with two threads as in the app. Each run started after force-stopping the app, with no model warmed up. ADB sampled `dumpsys meminfo` about once a second for the main app process, where the recognizer runs.
