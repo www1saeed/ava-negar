@@ -306,7 +306,7 @@ export const EN: SiteContent = {
         {
           title: 'Text, settings and learned corrections',
           paragraphs: [
-            'The app stores settings, downloaded models and learned corrections in app or browser storage. You can delete models and learned corrections in the settings. When Android system backup is enabled, eligible app data such as settings and learned corrections may be included in a system backup. The temporary recording cache is excluded from Android Auto Backup.',
+            'The app stores settings, downloaded models and learned corrections in app or browser storage. You can delete models and learned corrections in the settings. When Android system backup is enabled, eligible app data such as settings and learned corrections may be included in a system backup. The models directory is also eligible for backup or device-to-device transfer. It contains downloaded models and may temporarily hold a hotword file with user-entered terms or terms from learned corrections. If eligible app data exceeds the 25 MB per-app Google cloud backup limit, Android skips that cloud backup. Device-to-device transfer can still include the models directory. The temporary recording cache is excluded from Android Auto Backup.',
             'You can copy a transcript to the clipboard or share it through your device’s share sheet where supported. The destination app can process the text it receives.',
           ],
         },
