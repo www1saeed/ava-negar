@@ -20,6 +20,8 @@ The Rizeh row comes from a separate run of the same command with `--ctc` pointin
 
 ## App integration
 
+The app now uses a fine-tune of this checkpoint that writes numbers out in words; see [the numbers fine-tune](shenava-numbers-finetune.md). This section describes the first export.
+
 The export is published at [1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8](https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8). Its files match the manifest. `FA_SHENAVA_115M_TRANSDUCER` in `asr-models.ts` pins every file to one commit of that repository with its SHA-256 and size. The web worker and the Android engine load it as a `nemo_transducer` with greedy search.
 
 In the browser, the app downloaded and verified the model through the model settings. Its worker, with one WebAssembly thread, then decoded the 32.4-second recording of FLEURS sentence 1735 in 5.0 seconds after a 1.9-second model load.

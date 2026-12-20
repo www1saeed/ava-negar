@@ -76,6 +76,10 @@ export class MockSpeechModelManager extends CatalogModelManager {
     this.installed.delete(id);
   }
 
+  protected async removeRetired(): Promise<void> {
+    // Nothing stored.
+  }
+
   private async simulateProgress(
     onProgress?: ModelProgressCallback,
     signal?: AbortSignal,

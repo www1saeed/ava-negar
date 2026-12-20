@@ -1,7 +1,7 @@
 import type { DownloadProgressEvent, OfflineAsrPlugin } from 'capacitor-offline-asr';
 import { DownloadCancelledError } from '../../core/domain';
 import { memoryStore } from '../platform/key-value-store';
-import { ASR_MODEL_CATALOG } from './asr-models';
+import { ASR_MODEL_CATALOG, RETIRED_MODEL_IDS } from './asr-models';
 import { CapacitorSherpaOnnxAdapter } from './capacitor-sherpa-onnx.adapter';
 import { CapacitorSpeechModelManager } from './capacitor-speech-model-manager';
 
@@ -34,6 +34,16 @@ function fakePlugin() {
 }
 
 describe('CapacitorSpeechModelManager', () => {
+  it('deletes retired models on start, and a failure does not stop the start', async () => {
+    const { plugin } = fakePlugin();
+    vi.mocked(plugin.deleteModel).mockRejectedValueOnce(new Error('io'));
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    await expect(manager.restore()).resolves.toBeUndefined();
+    for (const modelId of RETIRED_MODEL_IDS) {
+      expect(plugin.deleteModel).toHaveBeenCalledWith({ modelId });
+    }
+  });
+
   it('maps plugin info to the model state', async () => {
     const { plugin } = fakePlugin();
     const manager = new CapacitorSpeechModelManager(plugin, memoryStore());

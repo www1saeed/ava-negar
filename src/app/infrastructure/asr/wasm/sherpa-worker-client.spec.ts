@@ -59,8 +59,8 @@ describe('SherpaWorkerClient', () => {
       modelType: 'nemo_transducer',
       files: [
         { role: 'encoder', fileName: 'encoder.int8.onnx' },
-        { role: 'decoder', fileName: 'decoder.int8.onnx' },
-        { role: 'joiner', fileName: 'joiner.int8.onnx' },
+        { role: 'decoder', fileName: 'decoder.onnx' },
+        { role: 'joiner', fileName: 'joiner.onnx' },
         { role: 'tokens', fileName: 'tokens.txt' },
         { role: 'bpeVocab', fileName: 'bpe.vocab' },
       ],

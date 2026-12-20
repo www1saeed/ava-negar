@@ -2,7 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { DownloadCancelledError } from '../../core/domain';
 import { memoryStore } from '../platform/key-value-store';
-import { ASR_MODEL_CATALOG, type CatalogEntry } from './asr-models';
+import { ASR_MODEL_CATALOG, type CatalogEntry, RETIRED_MODEL_IDS } from './asr-models';
 import { MockSpeechToTextAdapter } from './mock-speech-to-text.adapter';
 import {
   COMPLETE_MARKER,
@@ -341,6 +341,26 @@ describe('OpfsSpeechModelManager', () => {
   it('starts without any model on the device', async () => {
     const { manager } = setup();
     expect(await manager.state(ID)).toEqual({ installed: false, bytesOnDevice: 0 });
+  });
+
+  it('deletes the folder of a retired model on start and keeps the others', async () => {
+    const root = new FakeDir();
+    const models = await root.getDirectoryHandle(MODELS_DIR, { create: true });
+    const [retired] = RETIRED_MODEL_IDS;
+    const folder = await models.getDirectoryHandle(retired, { create: true });
+    await folder.getFileHandle('a.onnx', { create: true });
+    await models.getDirectoryHandle(ID, { create: true });
+    const { manager } = setup({}, root);
+    await manager.restore();
+    await vi.waitFor(() => expect(models.entries.has(retired)).toBe(false));
+    expect(models.entries.has(ID)).toBe(true);
+  });
+
+  it('starts normally when no retired model is on the device', async () => {
+    const { manager, root } = setup();
+    await expect(manager.restore()).resolves.toBeUndefined();
+    await vi.waitFor(() => expect(root.entries.has(MODELS_DIR)).toBe(true));
+    expect((root.entries.get(MODELS_DIR) as FakeDir).entries.size).toBe(0);
   });
 
   it('downloads, verifies and marks the model as installed', async () => {

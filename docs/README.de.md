@@ -16,7 +16,7 @@ der Pinglish-zu-Persisch-Konverter.
 ## Erste Schritte
 
 1. Öffne die [Web-App](https://ava.1irani.com/app/) in einem Browser mit WebAssembly, Web Workers und privatem Dateispeicher für die Website (OPFS). Unter Android 8.0 oder neuer kannst du die signierte APK aus dem [GitHub-Release](https://github.com/www1saeed/ava-negar/releases/latest) installieren. Auf dem iPhone und iPad öffnest du die Web-App ab iOS bzw. iPadOS 26 in Safari und wählst **Teilen** und dann **Zum Home-Bildschirm**. Das Release enthält auch ZIP-Dateien für die Erweiterungen. Entpacke die passende Datei und folge der [Anleitung für Browser-Add-ons](#browser-add-on). Chrome und Edge verwenden den Entwicklermodus und **Entpackte Erweiterung laden**. In Firefox wird das temporär geladene Add-on beim Neustart entfernt.
-2. Öffne **Modelle** und lade einmalig ein Modell herunter oder importiere die Modelldateien aus dem lokalen Speicher. Das Standardmodell Shenava 115M benötigt rund 137 MB Speicherplatz, Shenava Koochik rund 132 MB, Shenava Rizeh rund 38 MB und Whisper Small rund 375 MB. App und Erkennungsmodul benötigen zusätzlichen Speicherplatz.
+2. Öffne **Modelle** und lade einmalig ein Modell herunter oder importiere die Modelldateien aus dem lokalen Speicher. Das Standardmodell Shenava 115M benötigt rund 152 MB Speicherplatz, Shenava Koochik rund 132 MB, Shenava Rizeh rund 38 MB und Whisper Small rund 375 MB. App und Erkennungsmodul benötigen zusätzlichen Speicherplatz.
 3. Erlaube den Mikrofonzugriff für eine Aufnahme oder öffne eine vorhandene Audiodatei. Nach der Einrichtung funktioniert die Transkription offline. Negar kann persische Schreibkonventionen, Abstände und Satzzeichen vereinheitlichen. Prüfe Wortvorschläge im Editor und wähle in den Einstellungen, ob Umgangssprache stehen bleibt, schriftliche Formen vorgeschlagen oder erkannte umgangssprachliche Wörter ersetzt werden.
 
 ## Tech-Stack
@@ -181,13 +181,16 @@ löscht es wieder. Standard ist das erste Modell im Katalog.
 
 | Preset                                  | Typ             | Größe   | WER (FLEURS-fa)                 | Lizenz                   |
 | --------------------------------------- | --------------- | ------- | ------------------------------- | ------------------------ |
-| `FA_SHENAVA_115M_TRANSDUCER` (Standard) | NeMo-Transducer | ~137 MB | 12,5 %                          | Apache-2.0               |
+| `FA_SHENAVA_115M_TRANSDUCER` (Standard) | NeMo-Transducer | ~152 MB | 12,5 %                          | Apache-2.0               |
 | `FA_SHENAVA_KOOCHIK`                    | NeMo CTC        | ~132 MB | 13,2 %                          | **cc-by-nc-4.0** (s. u.) |
 | `FA_SHENAVA_RIZEH`                      | NeMo CTC        | ~38 MB  | 17,4 %                          | **cc-by-nc-4.0** (s. u.) |
 | `WHISPER_SMALL_FA`                      | Whisper         | ~375 MB | für Persisch deutlich schwächer | MIT                      |
 
 Die WER ist auf allen 324 Sätzen des persischen FLEURS-Testsplits gemessen, mit Greedy-Suche und ZWNJ
-als Wortgrenze; siehe [die Transducer-Validierung](shenava-transducer-validation.md). Die Modellkarten
+als Wortgrenze; siehe [die Transducer-Validierung](shenava-transducer-validation.md). Shenava 115M ist nachtrainiert,
+damit es Zahlen wie Jahreszahlen in Worten schreibt; siehe
+[das Zahlen-Nachtraining](shenava-numbers-finetune.md). Ein Update löscht die Dateien des früheren
+Shenava-115M-Exports. Die Modellkarten
 nennen mit ihrem eigenen Normalisierer niedrigere Werte. Ohne gespeicherte Wahl behält die App ein
 bereits installiertes Modell, damit ein Update keinen neuen Download verlangt.
 
@@ -195,7 +198,7 @@ bereits installiertes Modell, damit ein Update keinen neuen Download verlangt.
 cc-by-nc-4.0 (nicht kommerziell) markiert, das Basismodell `Reza2kn/Shenava-Koochik-v1.0` als
 apache-2.0. Vor einer kommerziellen Veröffentlichung klären oder auf Whisper wechseln.
 
-Der App-Quellcode und Negar stehen unter der MIT-Lizenz. Für heruntergeladene Sprachmodelle gelten eigene Bedingungen. Lizenzquellen sind [Shenava Koochik](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26), [Shenava Rizeh](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-rizeh-v1.0-non-streaming-int8-2026-06-26) [Shenava 115M Transducer](https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-transducer-int8) (Apache-2.0, exportiert aus [Reza2kn/shenava-fa-fastconformer-115m](https://huggingface.co/Reza2kn/shenava-fa-fastconformer-115m)) und der [Whisper-Small-Export](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small) auf Basis von [OpenAI Whisper unter MIT](https://github.com/openai/whisper/blob/main/LICENSE).
+Der App-Quellcode und Negar stehen unter der MIT-Lizenz. Für heruntergeladene Sprachmodelle gelten eigene Bedingungen. Lizenzquellen sind [Shenava Koochik](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26), [Shenava Rizeh](https://huggingface.co/mah92/sherpa-onnx-nemo-ctc-fa-shenava-rizeh-v1.0-non-streaming-int8-2026-06-26) [Shenava 115M Transducer](https://huggingface.co/1saeed/sherpa-onnx-shenava-fa-115m-numbers-transducer) (Apache-2.0, nachtrainiert mit FLEURS (CC-BY-4.0) und exportiert aus [Reza2kn/shenava-fa-fastconformer-115m](https://huggingface.co/Reza2kn/shenava-fa-fastconformer-115m)) und der [Whisper-Small-Export](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small) auf Basis von [OpenAI Whisper unter MIT](https://github.com/openai/whisper/blob/main/LICENSE).
 
 ### Ablagepfade
 

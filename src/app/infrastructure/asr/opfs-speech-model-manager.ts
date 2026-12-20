@@ -211,6 +211,10 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     await this.withModelLock(id, async () => removeIfPresent(await this.modelsDir(), id));
   }
 
+  protected async removeRetired(id: string): Promise<void> {
+    await this.withModelLock(id, async () => removeIfPresent(await this.modelsDir(), id));
+  }
+
   /** Serialises installing and deleting one model across all tabs that share this OPFS. */
   /** With `signal`, a cancel also ends the wait for another tab's lock. */
   private async withModelLock<T>(

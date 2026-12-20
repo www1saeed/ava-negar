@@ -6,7 +6,7 @@ import type {
   SpeechModelState,
 } from '../../core/domain';
 import type { KeyValueStore } from '../platform/key-value-store';
-import { ASR_MODEL_CATALOG, catalogEntry } from './asr-models';
+import { ASR_MODEL_CATALOG, catalogEntry, RETIRED_MODEL_IDS } from './asr-models';
 import { combineHotwords, HOTWORDS_SCORE, normalizeHotwords, supportsHotwords } from './hotwords';
 
 export const ACTIVE_MODEL_KEY = 'asr.activeModel';
@@ -24,6 +24,8 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   constructor(private readonly prefs: KeyValueStore) {}
 
   async restore(): Promise<void> {
+    // In the background: freeing the space must not delay the start, and a failure only leaves it.
+    for (const id of RETIRED_MODEL_IDS) void this.removeRetired(id).catch(() => undefined);
     await this.restoreHotwords();
     const saved = await this.prefs.get(ACTIVE_MODEL_KEY);
     // An id from an older app version that is no longer offered falls back to the default.
@@ -115,4 +117,6 @@ export abstract class CatalogModelManager implements SpeechModelManager {
   ): Promise<void>;
   abstract importFromFolder(id: string, onProgress?: ModelProgressCallback): Promise<boolean>;
   abstract remove(id: string): Promise<void>;
+  /** Deletes the files of a model the catalog no longer offers (RETIRED_MODEL_IDS), if present. */
+  protected abstract removeRetired(id: string): Promise<void>;
 }
