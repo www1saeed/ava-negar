@@ -28,6 +28,7 @@ const LOCALES: Readonly<Record<AppLanguage, string>> = { fa: 'fa-IR', en: 'en', 
 const PREF_KEY = 'app.language';
 
 export const LINKS = {
+  developer: 'https://1saeed.com/',
   negar: 'https://negar.1irani.com/',
   repo: 'https://github.com/www1saeed/ava-negar',
   issues: 'https://github.com/www1saeed/ava-negar/issues',
