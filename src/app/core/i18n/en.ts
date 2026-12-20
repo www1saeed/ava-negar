@@ -25,6 +25,12 @@ export const EN: Messages = {
     openKeyboard: 'Persian keyboard',
     written: 'Written language',
     writtenDone: (shown: string) => `${shown} colloquial words written out`,
+    learnedElsewhere: (key: string, value: string, n: number, shown: string) =>
+      `Also change “\u2068${key}\u2069” to “\u2068${value}\u2069” in ${n === 1 ? 'one other place' : `${shown} other places`}?`,
+    learnedApply: 'Change all',
+    learnedDismiss: 'No, only here',
+    learnedApplied: (n: number, shown: string) =>
+      n === 1 ? 'Changed in one other place' : `Changed in ${shown} other places`,
     characterBar: 'Half-space and punctuation bar',
     compare: 'Compare raw and edited text',
     comparison: 'Comparison',

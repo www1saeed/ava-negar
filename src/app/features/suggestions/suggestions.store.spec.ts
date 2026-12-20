@@ -416,6 +416,64 @@ describe('SuggestionsStore for any word', () => {
     expect(learned.lookup('خانه', 'به', 'رفتم')).toBeUndefined();
   });
 
+  describe('a learned correction elsewhere', () => {
+    const text = 'من به خانه رفتم و او به خانه آمد و در خانه ماند';
+    const next = 'من به خامه رفتم و او به خانه آمد و در خانه ماند';
+
+    async function learnFirst(store: SuggestionsStore) {
+      await analyze(store, text);
+      store.choose(text, store.at(text, 7)!);
+      store.edited(text, next, true);
+      await analyze(store, next);
+    }
+
+    it('offers the places where the learned correction applies, not the others', async () => {
+      const store = setup();
+      await learnFirst(store);
+      const offer = store.learnedOffer()!;
+      expect(offer).toEqual({ key: 'خانه', value: 'خامه' });
+      // Same previous word (به): applies. Other neighbours (در … ماند): the rule does not apply.
+      const places = store.learnedPlaces(next, offer);
+      expect(places.map((p) => next.slice(p.start, p.end))).toEqual(['خانه']);
+      expect(places[0].start).toBe(next.indexOf('به خانه آمد') + 3);
+    });
+
+    it('changes nothing until the offer is accepted', async () => {
+      const store = setup();
+      await learnFirst(store);
+      // Declined (the offer is not applied): the other places stay as they are.
+      expect(store.at(next, next.indexOf('خانه آمد') + 1)?.text).toBe('خانه');
+    });
+
+    it('applies it only at those places and keeps the rest of the text', async () => {
+      const store = setup();
+      await learnFirst(store);
+      const change = store.applyLearned(next, store.learnedOffer()!)!;
+      expect(change.text).toBe('من به خامه رفتم و او به خامه آمد و در خانه ماند');
+      const at = change.text.indexOf('خامه آمد');
+      expect(change.spans).toContainEqual(
+        expect.objectContaining({ start: at, end: at + 4, kind: 'corrected', originals: ['خانه'] }),
+      );
+    });
+
+    it('leaves a word the user kept', async () => {
+      const store = setup();
+      await learnFirst(store);
+      const start = next.indexOf('خانه آمد');
+      store.keep({ start, end: start + 4 });
+      expect(store.learnedPlaces(next, store.learnedOffer()!)).toEqual([]);
+      expect(store.applyLearned(next, store.learnedOffer()!)).toBeNull();
+    });
+
+    it('offers nothing when the word is learned back as it was', async () => {
+      const store = setup();
+      await learnFirst(store);
+      store.edited(next, text, true);
+      await analyze(store, text);
+      expect(store.learnedOffer()).toBeNull();
+    });
+  });
+
   describe('gaps', () => {
     /** A transcript with a gap, inserted as the transcriber does. */
     async function withGap(store: SuggestionsStore, text: string) {

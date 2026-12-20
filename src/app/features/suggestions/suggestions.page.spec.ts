@@ -172,6 +172,48 @@ describe('word suggestions in the editor', () => {
     expect(buttons[0].tabIndex).toBe(0);
   });
 
+  describe('a learned correction elsewhere', () => {
+    const button = (root: HTMLElement, label: string) =>
+      Array.from(root.querySelectorAll('button')).find(
+        (b) => b.textContent?.includes(label) || b.getAttribute('aria-label') === label,
+      );
+
+    async function pickFirst() {
+      const s = await setup('خاست برود و خاست برود');
+      s.editor.focus();
+      s.editor.setSelectionRange(1, 1);
+      s.editor.dispatchEvent(new Event('click'));
+      await s.fixture.whenStable();
+      const bar = s.root.querySelector('app-suggestion-bar [role="toolbar"]') as HTMLElement;
+      Array.from(bar.querySelectorAll('button'))
+        .find((b) => b.textContent?.includes('خواست'))!
+        .click();
+      await wait(400);
+      await s.fixture.whenStable();
+      return s;
+    }
+
+    it('offers it for the other places and applies it only when accepted, with an undo', async () => {
+      const { fixture, root, editor } = await pickFirst();
+      expect(editor.value).toBe('خواست برود و خاست برود');
+      expect(root.querySelector('[role="status"].fixed')?.textContent).toContain('یک جای دیگر');
+      button(root, 'همه را تغییر بده')!.click();
+      await fixture.whenStable();
+      expect(editor.value).toBe('خواست برود و خواست برود');
+      button(root, 'برگرداندن')!.click();
+      await fixture.whenStable();
+      expect(editor.value).toBe('خواست برود و خاست برود');
+    });
+
+    it('leaves the other places as they are when declined', async () => {
+      const { fixture, root, editor } = await pickFirst();
+      button(root, 'نه، همین‌جا بماند')!.click();
+      await fixture.whenStable();
+      expect(button(root, 'همه را تغییر بده')).toBeUndefined();
+      expect(editor.value).toBe('خواست برود و خاست برود');
+    });
+  });
+
   it('names every icon button and offers an undo after clearing', async () => {
     const { fixture, root, editor } = await setup('خاست برود');
     const unnamed = Array.from(root.querySelectorAll('button.btn-icon')).filter(

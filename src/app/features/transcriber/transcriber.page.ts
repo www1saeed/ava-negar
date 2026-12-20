@@ -139,6 +139,11 @@ export class TranscriberPage implements OnInit {
       this.suggestions.learnedTable();
       untracked(() => (on ? this.suggestions.update(text) : this.suggestions.pause()));
     });
+    // A correction just learned: offered for the other places it applies to, never applied unasked.
+    effect(() => {
+      const offer = this.suggestions.learnedOffer();
+      if (offer) untracked(() => this.offerLearned(offer));
+    });
     // The bar of a word searches more spellings for it, only now (it is slower than marking).
     effect(() => {
       const word = this.activeWord();
@@ -150,7 +155,12 @@ export class TranscriberPage implements OnInit {
       if (this.settings.revision() > 0) untracked(() => void this.store.init());
     });
   }
-  protected readonly toast = signal<{ message: string; undo?: () => boolean } | null>(null);
+  protected readonly toast = signal<{
+    message: string;
+    undo?: () => boolean;
+    /** Offered instead of an undo: done only when the user presses it. */
+    action?: { label: string; run: () => void };
+  } | null>(null);
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly statusLabel = computed(() => this.t().status[this.store.recordingStatus()]);
 
@@ -321,15 +331,51 @@ export class TranscriberPage implements OnInit {
     this.flash(this.t().actions.cleared, restore);
   }
 
+  /** Offers the learned correction for the other places in the text, if there are any. */
+  private offerLearned(offer: { key: string; value: string }): void {
+    // As Written language: not while a recording or transcription adds to the text.
+    if (!this.store.suggestionsEnabled() || this.busy()) return;
+    const n = this.suggestions.learnedPlaces(this.store.text(), offer).length;
+    if (!n) return;
+    const t = this.t().editor;
+    this.flash(t.learnedElsewhere(offer.key, offer.value, n, this.i18n.number(n)), undefined, {
+      label: t.learnedApply,
+      run: () => {
+        if (this.busy()) return;
+        const done = this.store.applyLearned(offer);
+        if (done) this.flash(t.learnedApplied(done.n, this.i18n.number(done.n)), done.undo);
+      },
+    });
+  }
+
+  protected runAction(): void {
+    const action = this.toast()?.action;
+    clearTimeout(this.toastTimer);
+    this.toast.set(null);
+    action?.run();
+  }
+
+  /** The offer is declined: the text stays as it is. */
+  protected dismissToast(): void {
+    clearTimeout(this.toastTimer);
+    this.toast.set(null);
+  }
+
   protected undo(): void {
     this.toast()?.undo?.();
     clearTimeout(this.toastTimer);
     this.toast.set(null);
   }
 
-  private flash(message: string, undo?: () => boolean): void {
+  private flash(
+    message: string,
+    undo?: () => boolean,
+    action?: { label: string; run: () => void },
+  ): void {
     clearTimeout(this.toastTimer);
-    this.toast.set({ message, undo });
-    this.toastTimer = setTimeout(() => this.toast.set(null), undo ? 6000 : 2000);
+    this.toast.set({ message, undo, action });
+    // An offer stays longer: it has to be read before it can be accepted.
+    const ms = action ? 10000 : undo ? 6000 : 2000;
+    this.toastTimer = setTimeout(() => this.toast.set(null), ms);
   }
 }

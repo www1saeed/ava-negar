@@ -492,6 +492,62 @@ export class SuggestionsStore {
       .sort((a, b) => a.start - b.start)
       .filter((w, i, all) => i === 0 || all[i - 1].end <= w.start);
     if (!changes.length) return null;
+    return this.replaced(text, changes);
+  }
+
+  /**
+   * A correction just learned (the word as the recognizer wrote it and what it became), offered for
+   * the other places in the text where it applies; see `learnedPlaces` and `applyLearned`.
+   */
+  readonly learnedOffer = signal<{ readonly key: string; readonly value: string } | null>(null);
+
+  /**
+   * Where the learned correction applies elsewhere in this text: the word as the recognizer wrote it,
+   * whose neighbours make the learned corrections give this value. Words the user typed or kept stay.
+   */
+  learnedPlaces(text: string, offer: { key: string; value: string }): readonly WordPlace[] {
+    if (!this.settings.learn() || !new RegExp(`^${WORD}$`, 'u').test(offer.key)) return [];
+    const spans = this.spans();
+    const places: WordPlace[] = [];
+    for (const m of text.matchAll(new RegExp(WORD, 'gu'))) {
+      if (m[0] !== offer.key) continue;
+      const start = m.index;
+      const end = start + m[0].length;
+      if (spans.some((s) => s.kind === 'quiet' && s.start < end && s.end > start)) continue;
+      const { prev, next } = neighbours(text, start, end);
+      if (this.learned.lookup(offer.key, prev, next) === offer.value) places.push({ start, end });
+    }
+    return places;
+  }
+
+  /**
+   * The text with the learned correction at every place it applies (`learnedPlaces`), each marked as
+   * corrected so the word as written stays one tap away. Null when it applies nowhere.
+   */
+  applyLearned(text: string, offer: { key: string; value: string }): Correction | null {
+    const places = this.learnedPlaces(text, offer);
+    if (!places.length) return null;
+    return this.replaced(
+      text,
+      places.map((p) => ({ ...p, text: offer.key, best: offer.value, learned: true })),
+    );
+  }
+
+  /**
+   * Replaces words (sorted, not overlapping) and marks each as corrected; the other remembered
+   * places move by the length changes before them, places on a replaced word go.
+   */
+  private replaced(
+    text: string,
+    changes: readonly {
+      start: number;
+      end: number;
+      text: string;
+      best: string;
+      candidates?: readonly string[];
+      learned?: boolean;
+    }[],
+  ): Correction {
     const old = this.spans();
     let out = '';
     let at = 0;
@@ -505,13 +561,13 @@ export class SuggestionsStore {
         start: out.length,
         end: out.length + w.best.length,
         kind: 'corrected',
-        originals: unique([w.text, ...(before?.originals ?? []), ...w.candidates], w.best),
+        originals: unique([w.text, ...(before?.originals ?? []), ...(w.candidates ?? [])], w.best),
+        ...(w.learned ? { learned: true } : {}),
       });
       out += w.best;
       at = w.end;
     }
     out += text.slice(at);
-    // Other places move by the length changes before them; places on a changed word go.
     const moved = old.flatMap((s) => {
       if (changes.some((w) => w.start < s.end && s.start < w.end)) return [];
       const delta = changes
@@ -619,7 +675,15 @@ export class SuggestionsStore {
     if (learnedAs === p.learnedAs) return;
     this.learned.learn(p.key, value, p.context);
     if (this.pending === p) this.pending = { ...p, learnedAs };
+    // Learned back to the word itself (a correction forgotten): nothing to offer elsewhere.
+    this.learnedOffer.set(learnedAs === p.key ? null : { key: p.key, value: learnedAs });
   }
+}
+
+/** Where a word stands in the text. */
+export interface WordPlace {
+  readonly start: number;
+  readonly end: number;
 }
 
 /** Words whose spellings searched on demand are kept. */

@@ -214,6 +214,31 @@ export class TranscriberStore {
     };
   }
 
+  /**
+   * A learned correction at the other places it applies, if the user accepts it (offered by the
+   * suggestions). Returns an undo while the text stays as changed, or null when nothing changed.
+   */
+  applyLearned(offer: { key: string; value: string }): { n: number; undo: () => boolean } | null {
+    const suggestions = this.suggestions;
+    if (!suggestions || !this.suggestionsEnabled()) return null;
+    const before = this.text();
+    const spans = suggestions.snapshot();
+    const n = suggestions.learnedPlaces(before, offer).length;
+    const change = suggestions.applyLearned(before, offer);
+    if (!change) return null;
+    this.text.set(change.text);
+    suggestions.restore(change.spans);
+    return {
+      n,
+      undo: () => {
+        if (this.text() !== change.text) return false;
+        this.text.set(before);
+        suggestions.restore(spans);
+        return true;
+      },
+    };
+  }
+
   private async start(): Promise<void> {
     this.error.set(null);
     this.pendingAction.set('starting');
