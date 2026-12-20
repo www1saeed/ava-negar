@@ -9,15 +9,22 @@ import {
 type SuggestModule = typeof import('@1irani/negar/suggest');
 
 /**
- * WordSuggester backed by `@1irani/negar/suggest`. Its word list (about 430 KB) is a chunk of its
- * own, loaded on first use: the app starts as fast as before and stays offline (the service worker
- * caches the chunk with the app).
+ * WordSuggester backed by `@1irani/negar/suggest`. Its word list (about 430 KB) and its context
+ * model (about 2.3 MB) are chunks of their own, loaded on first use: the app starts as fast as
+ * before and stays offline (the service worker caches the chunks with the app). With the context
+ * model, Negar weighs words by their neighbours and flags known words that hardly fit (reason
+ * `context`); if it cannot be loaded, the suggestions work without it.
  */
 export class NegarWordSuggesterAdapter implements WordSuggester {
   private module?: Promise<SuggestModule>;
 
   constructor(
     private readonly load: () => Promise<SuggestModule> = () => import('@1irani/negar/suggest'),
+    /**
+     * `contextModel: false` does not load the context model. Negar keeps a loaded model for its
+     * whole JavaScript context, so this holds only while no other adapter there has loaded it.
+     */
+    private readonly options: { contextModel?: boolean } = {},
   ) {}
 
   async suggest(text: string, request: SuggestRequest = {}): Promise<readonly WordSuggestion[]> {
@@ -45,10 +52,16 @@ export class NegarWordSuggesterAdapter implements WordSuggester {
   }
 
   private negar(): Promise<SuggestModule> {
-    this.module ??= this.load().catch((e: unknown) => {
-      this.module = undefined;
-      throw e;
-    });
+    this.module ??= this.load()
+      .then(async (negar) => {
+        if (this.options.contextModel !== false)
+          await negar.loadContextModel().catch(() => undefined);
+        return negar;
+      })
+      .catch((e: unknown) => {
+        this.module = undefined;
+        throw e;
+      });
     return this.module;
   }
 }

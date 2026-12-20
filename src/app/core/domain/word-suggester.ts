@@ -3,7 +3,7 @@
  * output). Asynchronous so an adapter can load its word list only when first needed. Offline.
  */
 export type SuggestionReason =
-  'unknown' | 'homophone' | 'split' | 'merge' | 'colloquial' | 'learned';
+  'unknown' | 'homophone' | 'split' | 'merge' | 'colloquial' | 'learned' | 'context';
 
 export interface WordSuggestion {
   /** Offsets into the text (end exclusive). */

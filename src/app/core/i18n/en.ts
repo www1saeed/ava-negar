@@ -150,6 +150,7 @@ export const EN: Messages = {
       merge: 'Maybe one word',
       colloquial: 'Spoken form',
       learned: 'Learned',
+      context: 'Hardly fits the words around it',
       corrected: 'Changed by the app',
       word: 'Correct this word',
       gap: 'Not recognized, often a number',

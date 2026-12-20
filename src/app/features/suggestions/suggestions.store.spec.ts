@@ -9,7 +9,10 @@ import { SuggestionsStore } from './suggestions.store';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function setup(suggester: WordSuggester = new NegarWordSuggesterAdapter()) {
+// Without the context model: these tests are about the store, not about corpus statistics.
+function setup(
+  suggester: WordSuggester = new NegarWordSuggesterAdapter(undefined, { contextModel: false }),
+) {
   TestBed.configureTestingModule({
     providers: [SuggestionsStore, { provide: WORD_SUGGESTER, useValue: suggester }],
   });
@@ -227,7 +230,7 @@ describe('SuggestionsStore marking levels', () => {
 describe('SuggestionsStore for any word', () => {
   it('opens a word that looks right and searches its spellings on demand', async () => {
     const asked: string[] = [];
-    const negar = new NegarWordSuggesterAdapter();
+    const negar = new NegarWordSuggesterAdapter(undefined, { contextModel: false });
     const store = setup({
       suggest: (text, request) => negar.suggest(text, request),
       candidates: (word, request) => {
@@ -292,7 +295,7 @@ describe('SuggestionsStore for any word', () => {
   it('checks again when the learned corrections change during a check', async () => {
     const waiting: (() => void)[] = [];
     const releaseAll = () => waiting.splice(0).forEach((r) => r());
-    const negar = new NegarWordSuggesterAdapter();
+    const negar = new NegarWordSuggesterAdapter(undefined, { contextModel: false });
     const store = setup({
       suggest: async (text, request) => {
         const words = await negar.suggest(text, request);

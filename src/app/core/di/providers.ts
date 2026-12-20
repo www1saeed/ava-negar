@@ -38,7 +38,14 @@ import {
  */
 export type AsrEngineChoice = 'mock' | 'native' | 'auto';
 
-export function provideAvaNegar(options: { asr: AsrEngineChoice }): EnvironmentProviders {
+/**
+ * `contextModel: false` leaves out Negar's context model (unit tests of the editor: their marks
+ * should not hang on corpus statistics).
+ */
+export function provideAvaNegar(options: {
+  asr: AsrEngineChoice;
+  contextModel?: boolean;
+}): EnvironmentProviders {
   const native =
     options.asr === 'native' || (options.asr === 'auto' && Capacitor.isNativePlatform());
   // One model manager per app; the engine always uses the model chosen in it.
@@ -54,7 +61,7 @@ export function provideAvaNegar(options: { asr: AsrEngineChoice }): EnvironmentP
       provide: WORD_SUGGESTER,
       useFactory: () =>
         typeof Worker === 'undefined'
-          ? new NegarWordSuggesterAdapter()
+          ? new NegarWordSuggesterAdapter(undefined, { contextModel: options.contextModel ?? true })
           : new WorkerWordSuggesterAdapter(),
     },
     // Same picker everywhere: the plugin's web fallback covers the browser.

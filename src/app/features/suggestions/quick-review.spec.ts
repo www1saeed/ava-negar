@@ -15,7 +15,7 @@ describe('quick review of uncertain words', () => {
     TestBed.configureTestingModule({
       imports: [TranscriberPage],
       providers: [
-        provideAvaNegar({ asr: 'mock' }),
+        provideAvaNegar({ asr: 'mock', contextModel: false }),
         { provide: I18N_PREFS, useValue: memoryStore({ 'app.language': 'en' }) },
         { provide: KEYBOARD_PREFS, useValue: memoryStore({}) },
         { provide: APP_PREFS, useValue: memoryStore({}) },
