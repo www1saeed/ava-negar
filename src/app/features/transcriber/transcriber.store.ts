@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
-import { fillGaps, isDownloadCancelled } from '../../core/domain';
+import { fillGaps, GAP_SLOT, isDownloadCancelled, RECOGNIZER_GAP } from '../../core/domain';
 import { AppSettings } from '../../core/settings/app-settings';
 import { type Correction, SuggestionsStore } from '../suggestions/suggestions.store';
 import { diffWords } from './word-diff';
@@ -229,9 +229,9 @@ export class TranscriberStore {
 
   private async append(segment: string): Promise<void> {
     if (!segment.trim()) return;
-    // The recognizer's <unk> becomes a visible gap to fill in (often a number).
-    let shown = fillGaps(segment);
-    const gaps = shown !== segment;
+    // The recognizer's <unk> becomes a gap to fill in (often a number). It goes through cleanup as
+    // GAP_SLOT, so an ellipsis the recognizer wrote is no gap.
+    let shown = fillGaps(segment, GAP_SLOT);
     let correction: Correction | null = null;
     if (this.negarEnabled()) {
       shown = this.normalizer.normalize(shown);
@@ -242,19 +242,24 @@ export class TranscriberStore {
       }
       // Negar turned off meanwhile: the recognizer's text, as with Negar off from the start.
       if (!this.negarEnabled()) {
-        shown = fillGaps(segment);
+        shown = fillGaps(segment, GAP_SLOT);
         correction = null;
       } else if (correction && !this.suggestionsEnabled()) {
-        shown = this.normalizer.normalize(fillGaps(segment));
+        shown = this.normalizer.normalize(fillGaps(segment, GAP_SLOT));
         correction = null;
       }
     }
+    const gaps: number[] = [];
+    for (let at = shown.indexOf(GAP_SLOT); at >= 0; at = shown.indexOf(GAP_SLOT, at + 1))
+      gaps.push(at);
+    shown = shown.replaceAll(GAP_SLOT, RECOGNIZER_GAP);
     const before = this.text();
     this.rawText.update((t) => join(t, segment));
     this.setText(join(before, shown), false);
     const offset = before ? before.length + 1 : 0;
     if (correction) this.suggestions?.place(correction, offset);
-    if (gaps && this.suggestionsEnabled()) this.suggestions?.placeGaps(shown, offset);
+    // Kept with suggestions off too: they show once suggestions are on again.
+    if (gaps.length) this.suggestions?.placeGaps(gaps, offset);
   }
 
   private setText(text: string, byUser: boolean): void {

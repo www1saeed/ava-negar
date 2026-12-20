@@ -55,6 +55,10 @@ export class SuggestionsStore {
   private readonly settings = inject(AppSettings);
   /** The text the suggestions belong to. */
   private text = '';
+  /** The editor text as of the last change: gaps are checked against it, not against a scan. */
+  private readonly editorText = signal('');
+  /** Suggestions are off: gaps are kept but not shown. */
+  private readonly paused = signal(false);
   /**
    * A marked or corrected word the user is changing: what the recognizer wrote, its neighbours and
    * where it is now. Learned after a pause in typing (with the next suggestions).
@@ -134,12 +138,14 @@ export class SuggestionsStore {
                 : null;
         return { ...w, reasons, kind, corrected: !!correction, options };
       });
-    // Places the recognizer could not write (often a number): marked until filled in or kept.
-    const gapWords: EditorWord[] = spans
+    // Places the recognizer could not write (often a number): marked until filled in or kept,
+    // also when the scan of the text failed.
+    const editorText = this.editorText();
+    const gapWords: EditorWord[] = (this.paused() ? [] : spans)
       .filter(
         (s) =>
           s.kind === 'gap' &&
-          text.slice(s.start, s.end) === RECOGNIZER_GAP &&
+          editorText.slice(s.start, s.end) === RECOGNIZER_GAP &&
           !spans.some((q) => q.kind === 'quiet' && q.start < s.end && q.end > s.start),
       )
       .map((s) => ({
@@ -237,18 +243,15 @@ export class SuggestionsStore {
   }
 
   /**
-   * Marks the gaps (see `fillGaps`) in a piece that now starts at `offset` in the editor text.
-   * Only for a piece whose recognizer text had gaps: a "…" the user typed is no gap.
+   * Records the gaps (see `fillGaps`) of a piece that now starts at `offset` in the editor text:
+   * where each {@link RECOGNIZER_GAP} stands in the piece.
    */
-  placeGaps(piece: string, offset: number): void {
-    const gaps: Span[] = [];
-    for (
-      let at = piece.indexOf(RECOGNIZER_GAP);
-      at >= 0;
-      at = piece.indexOf(RECOGNIZER_GAP, at + 1)
-    )
-      gaps.push({ start: at, end: at + RECOGNIZER_GAP.length, kind: 'gap' });
-    if (gaps.length) this.addSpans(gaps, offset);
+  placeGaps(starts: readonly number[], offset: number): void {
+    if (!starts.length) return;
+    this.addSpans(
+      starts.map((start) => ({ start, end: start + RECOGNIZER_GAP.length, kind: 'gap' as const })),
+      offset,
+    );
   }
 
   private addSpans(spans: readonly Span[], offset: number): void {
@@ -266,6 +269,7 @@ export class SuggestionsStore {
   edited(old: string, next: string, byUser: boolean): void {
     const edit = textEdit(old, next);
     if (!edit) return;
+    this.editorText.set(next);
     if (byUser) this.track(old, edit);
     this.movePending(edit, next);
     let spans = shiftSpans(this.spans(), edit, next);
@@ -288,6 +292,8 @@ export class SuggestionsStore {
   update(text: string, delay = 300): void {
     clearTimeout(this.timer);
     this.text = text;
+    this.editorText.set(text);
+    this.paused.set(false);
     const version = ++this.version;
     if (!text.trim()) {
       this.set('', [], []);
@@ -495,6 +501,7 @@ export class SuggestionsStore {
     clearTimeout(this.timer);
     this.version++;
     this.raw.set([]);
+    this.paused.set(true);
   }
 
   /**

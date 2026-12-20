@@ -321,13 +321,30 @@ describe('TranscriberStore with word suggestions', () => {
     expect(suggestions.uncertainWords().map((w) => [w.start, w.kind])).toEqual([[7, 'gap']]);
   });
 
-  it('shows <unk> as a gap, unmarked, with Negar off', async () => {
+  it('marks only the gaps from <unk>, not an ellipsis the recognizer wrote', async () => {
+    const store = setupWithSuggestions('صبر کن… سال<unk> بود');
+    await store.init();
+    await record(store);
+    expect(store.text()).toBe('صبر کن… سال … بود');
+    const suggestions = TestBed.inject(SuggestionsStore);
+    suggestions.update(store.text(), 0);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(suggestions.uncertainWords().map((w) => [w.start, w.kind])).toEqual([[12, 'gap']]);
+  });
+
+  it('keeps the gaps of a dictation with Negar off, marked once Negar is on again', async () => {
     const store = setupWithSuggestions('تا سال<unk> درصد');
     await store.init();
     store.setNegarEnabled(false);
+    const suggestions = TestBed.inject(SuggestionsStore);
+    suggestions.pause();
     await record(store);
     expect(store.text()).toBe('تا سال … درصد');
-    expect(TestBed.inject(SuggestionsStore).snapshot()).toEqual([]);
+    expect(suggestions.uncertainCount()).toBe(0);
+    store.setNegarEnabled(true);
+    suggestions.update(store.text(), 0);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(suggestions.uncertainWords().map((w) => [w.start, w.kind])).toEqual([[7, 'gap']]);
   });
 
   it('leaves the recognizer output alone with Negar off', async () => {

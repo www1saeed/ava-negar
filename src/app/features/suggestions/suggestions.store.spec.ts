@@ -334,9 +334,10 @@ describe('SuggestionsStore for any word', () => {
     /** A transcript with a gap, inserted as the transcriber does. */
     async function withGap(store: SuggestionsStore, text: string) {
       store.edited('', text, false);
-      store.placeGaps(text, 0);
+      store.placeGaps(gapsIn(text), 0);
       await analyze(store, text);
     }
+    const gapsIn = (text: string) => [...text.matchAll(/…/gu)].map((m) => m.index);
 
     it('marks a gap, counts it among the words in doubt and offers nothing to pick', async () => {
       const store = setup();
@@ -367,6 +368,22 @@ describe('SuggestionsStore for any word', () => {
       await withGap(store, text);
       store.keep(store.at(text, 5)!);
       expect(store.uncertainCount()).toBe(0);
+    });
+
+    it('shows a gap when the scan of the text fails, and hides it while paused', async () => {
+      const store = setup({
+        suggest: async () => {
+          throw new Error('word list missing');
+        },
+        candidates: async () => [],
+      });
+      const text = 'ساعت … دقیقه';
+      await withGap(store, text);
+      expect(store.at(text, 5)).toMatchObject({ kind: 'gap' });
+      store.pause();
+      expect(store.uncertainCount()).toBe(0);
+      await analyze(store, text);
+      expect(store.uncertainCount()).toBe(1);
     });
 
     it('follows the text when words are typed before the gap', async () => {

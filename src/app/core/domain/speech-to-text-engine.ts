@@ -39,11 +39,21 @@ export interface SpeechToTextEngine {
  */
 export const RECOGNIZER_GAP = '…';
 
-/** The recognizer's `<unk>` tokens as {@link RECOGNIZER_GAP}, set apart by spaces like a word. */
-export function fillGaps(text: string): string {
+/**
+ * Stands for a gap while a transcript is cleaned up: a private-use character, so it cannot come
+ * from the recognizer or the user, and Negar and the suggestions leave it alone. Same length as
+ * {@link RECOGNIZER_GAP}, so swapping one for the other moves nothing.
+ */
+export const GAP_SLOT = '\uE000';
+
+/**
+ * The recognizer's `<unk>` tokens as `gap` ({@link RECOGNIZER_GAP} by default), set apart by spaces
+ * like a word.
+ */
+export function fillGaps(text: string, gap: string = RECOGNIZER_GAP): string {
   if (!text.includes('<unk>')) return text;
   return text
     .split(/[ \t]*(?:<unk>[ \t]*)+/u)
-    .join(` ${RECOGNIZER_GAP} `)
+    .join(` ${gap} `)
     .replace(/^ | $/gu, '');
 }
