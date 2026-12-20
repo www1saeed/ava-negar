@@ -250,10 +250,11 @@ describe('SuggestionsStore for any word', () => {
     expect(store.at(text, 5)!.options).toContain('صد');
   });
 
-  it('drops spellings searched before the suggester improved and checks the text again', async () => {
+  it('searches again for spellings when the suggester improved, and checks the text again', async () => {
     let improve = () => undefined as void;
     let warm = false;
     const suggested: string[] = [];
+    const asked: string[] = [];
     let release: (() => void) | undefined;
     const store = setup({
       suggest: async (text) => {
@@ -265,25 +266,29 @@ describe('SuggestionsStore for any word', () => {
         return [word];
       },
       candidates: async () => {
-        if (release === undefined && !warm) await new Promise<void>((r) => (release = r));
-        return warm ? ['گرم'] : ['سرد'];
+        const cold = !warm;
+        asked.push(cold ? 'cold' : 'warm');
+        if (cold) await new Promise<void>((r) => (release = r));
+        return cold ? ['سرد'] : ['گرم'];
       },
       onImproved: (listener) => void (improve = listener),
     });
     const text = 'کتاب';
     const word = { start: 0, end: 4, text };
     await analyze(store, text);
-    // A search still running when the suggester improves does not fill the cache.
-    const cold = store.expand(text, word);
+    // A search still running when the suggester improves is not kept: it runs once more.
+    const search = store.expand(text, word);
     await wait(0);
     warm = true;
     improve();
     release!();
-    await cold;
-    expect(store.at(text, 1)!.options).not.toContain('سرد');
-    await store.expand(text, word);
+    await search;
+    expect(asked).toEqual(['cold', 'warm']);
     expect(store.at(text, 1)!.options).toContain('گرم');
-    await wait(50);
+    expect(store.at(text, 1)!.options).not.toContain('سرد');
+    // The text is checked again after the usual pause, not at once.
+    expect(suggested.length).toBe(1);
+    await wait(350);
     expect(suggested.length).toBe(2);
   });
 

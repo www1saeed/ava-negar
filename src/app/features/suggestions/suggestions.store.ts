@@ -79,7 +79,8 @@ export class SuggestionsStore {
     this.suggester.onImproved?.(() => {
       this.generation++;
       this.more.set(new Map());
-      if (this.text.trim() && !this.paused()) this.update(this.text, 0);
+      // With the usual pause: a word being typed is learned only once the typing stops.
+      if (this.text.trim() && !this.paused()) this.update(this.text);
     });
   }
   /** Colloquial words of that text, found without learned corrections. */
@@ -402,8 +403,8 @@ export class SuggestionsStore {
       next.delete(key);
       return next;
     });
-    // Searched before the suggester improved: not kept, the next opening searches again.
-    if (generation !== this.generation) return;
+    // The suggester improved while it ran: the result may be stale, so search once more.
+    if (generation !== this.generation) return this.expand(text, word);
     this.more.update((m) => {
       const next = new Map(m.size >= MORE_CACHE ? [] : m);
       return next.set(key, found);
