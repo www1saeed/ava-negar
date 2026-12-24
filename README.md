@@ -418,6 +418,14 @@ per language, the type makes sure no language misses a field).
 - The [website cache policy](docs/website-cache-policy.md) records the current HTTP caching decision and live header checks.
 - The website loads nothing from other servers either and has no analytics.
 
+## Draft
+
+The editor text is kept on the device and comes back after a reload or when the system ended the app,
+with the raw text and the open gaps. It is saved at most every half second and when the app goes to
+the background. Emptying the editor removes it. The web app uses `localStorage` (one draft for all
+tabs, the last change wins). The Android app uses `files/drafts/`, which its backup rules leave out of
+system backups and device transfers.
+
 ## Offline guarantee
 
 - The recognizer processes audio locally. The app bundles its fonts and engine files, and

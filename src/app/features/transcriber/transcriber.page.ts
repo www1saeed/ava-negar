@@ -28,6 +28,7 @@ import { Icon } from '../../shared/icon';
 import { Tooltip } from '../../shared/tooltip.directive';
 import { CARRY_OVER, UpdateStore } from '../update/update.store';
 import type { AvailableUpdate } from '../../core/domain';
+import { DraftKeeper, parseDraft } from './draft-keeper';
 import { TranscriberStore } from './transcriber.store';
 
 @Component({
@@ -45,7 +46,7 @@ import { TranscriberStore } from './transcriber.store';
     SettingsDialog,
   ],
   templateUrl: './transcriber.page.html',
-  providers: [TranscriberStore, ModelSettingsStore, SuggestionsStore],
+  providers: [TranscriberStore, ModelSettingsStore, SuggestionsStore, DraftKeeper],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TranscriberPage implements OnInit {
@@ -53,6 +54,7 @@ export class TranscriberPage implements OnInit {
   protected readonly suggestions = inject(SuggestionsStore);
   protected readonly updates = inject(UpdateStore);
   private readonly shareService = inject(ShareService);
+  private readonly draft = inject(DraftKeeper);
 
   protected readonly showDiff = signal(false);
   protected readonly showSettings = signal(false);
@@ -173,7 +175,9 @@ export class TranscriberPage implements OnInit {
   protected readonly statusLabel = computed(() => this.t().status[this.store.recordingStatus()]);
 
   ngOnInit(): void {
+    // Text carried over an update wins over the stored draft.
     this.takeCarryOver();
+    void this.draft.restore();
     // The warm-up loads the model with the hotwords: first the learned ones must be known.
     void this.store.init(this.settings.ready());
     void this.updates.start();
@@ -222,15 +226,8 @@ export class TranscriberPage implements OnInit {
       const saved = sessionStorage.getItem(CARRY_OVER);
       if (!saved) return;
       sessionStorage.removeItem(CARRY_OVER);
-      const { text, raw, gaps } = JSON.parse(saved) as {
-        text?: string;
-        raw?: string;
-        gaps?: unknown;
-      };
-      const places = Array.isArray(gaps)
-        ? gaps.filter((g): g is number => typeof g === 'number')
-        : [];
-      if (text || raw) this.store.load(text ?? '', raw ?? '', places);
+      const draft = parseDraft(saved);
+      if (draft?.text || draft?.raw) this.store.load(draft.text, draft.raw, draft.gaps);
     } catch {
       // Nothing to carry over.
     }

@@ -427,6 +427,15 @@ ein Feld fehlt).
 - Der Service Worker der App gilt nur für `/app/` und speichert die Website-Seiten daher nie.
 - Auch die Website lädt nichts von fremden Servern und hat keine Statistik.
 
+## Entwurf
+
+Der Editortext bleibt auf dem Gerät gespeichert und kommt nach einem Neuladen zurück, oder wenn das
+System die App beendet hat, samt Rohtext und offenen Lücken. Gespeichert wird höchstens jede halbe
+Sekunde und wenn die App in den Hintergrund geht. Ein geleerter Editor entfernt den Entwurf. Die
+Web-App nutzt `localStorage` (ein Entwurf für alle Tabs, die letzte Änderung gilt). Die Android-App
+nutzt `files/drafts/`; ihre Backup-Regeln nehmen den Ordner von Systemsicherungen und
+Geräteübertragungen aus.
+
 ## Offline-Garantie
 
 - Die Spracherkennung verarbeitet Audio lokal. Schrift und Engine-Dateien sind gebündelt.
