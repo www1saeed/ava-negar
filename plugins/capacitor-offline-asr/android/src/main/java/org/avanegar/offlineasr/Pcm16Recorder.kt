@@ -137,12 +137,14 @@ class Pcm16Recorder(
                 if (s.bytesWritten >= MAX_BYTES_PER_HZ * sampleRateHz) {
                     // Forgotten, most likely: longer audio would be refused. What is there is fine.
                     s.running = false
+                    runCatching { s.record.stop() }
                     runCatching { onInterrupted() }
-                    return
                 }
                 // Only a display: whatever goes wrong there must not end the recording.
                 runCatching { onLevel(sqrt(sum / n) / 32768) }
             }
+            // Complete already now, in case the app ends before stop() fetches it.
+            writeWavHeader(s.file, s.bytesWritten, sampleRateHz)
         } catch (t: Throwable) {
             // stop() can end a read with an error; that is no interruption.
             if (!s.running) return
@@ -170,12 +172,15 @@ class Pcm16Recorder(
                     path.delete()
                     return@mapNotNull null
                 }
-                RandomAccessFile(path, "rw").use { file ->
-                    file.seek(WAV_HEADER_BYTES - 4L)
-                    val finished = Integer.reverseBytes(file.readInt()).toLong() == dataBytes
-                    if (!finished) writeWavHeader(file, dataBytes, sampleRateHz)
-                    Result(path, dataBytes / 2 * 1000 / sampleRateHz, interrupted = !finished)
-                }
+                // One that cannot be read must not hide the others.
+                runCatching {
+                    RandomAccessFile(path, "rw").use { file ->
+                        file.seek(WAV_HEADER_BYTES - 4L)
+                        val finished = Integer.reverseBytes(file.readInt()).toLong() == dataBytes
+                        if (!finished) writeWavHeader(file, dataBytes, sampleRateHz)
+                        Result(path, dataBytes / 2 * 1000 / sampleRateHz, interrupted = !finished)
+                    }
+                }.getOrNull()
             }
 
         /** Writes a canonical 44-byte PCM16 mono WAV header at the start of [file]. */
