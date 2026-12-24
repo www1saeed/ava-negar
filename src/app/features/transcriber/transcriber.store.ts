@@ -15,6 +15,14 @@ import {
   type WordPlace,
 } from '../suggestions/suggestions.store';
 import { RecordingMonitor } from './recording-monitor';
+import {
+  insertAt,
+  insertAtEnd,
+  type Insertion,
+  insertionPoint,
+  rawPosition,
+  type TextRange,
+} from './insertion';
 import { diffWords } from './word-diff';
 
 export type ModelStatus = 'checking' | 'missing' | 'downloading' | 'ready' | 'error';
@@ -59,6 +67,16 @@ export class TranscriberStore {
   readonly rawText = signal('');
   /** What the user sees and edits. */
   readonly text = signal('');
+
+  /** Set by the page: the cursor or selection in the editor, null if it was never used. */
+  cursor: () => TextRange | null = () => null;
+  /** The last dictation went to the cursor, not to the end; `moveToEnd` changes that. */
+  readonly inserted = signal<{
+    /** Behind the new text, where the next dictation goes on. */
+    readonly cursor: number;
+    /** False if the text has changed since. */
+    readonly moveToEnd: () => boolean;
+  } | null>(null);
 
   /** What changed from the recognizer's text to the editor's: cleanup, corrections, edits. */
   readonly diff = computed(() => diffWords(this.rawText(), this.text()));
@@ -365,13 +383,48 @@ export class TranscriberStore {
     for (let at = shown.indexOf(GAP_SLOT); at >= 0; at = shown.indexOf(GAP_SLOT, at + 1))
       gaps.push(at);
     shown = shown.replaceAll(GAP_SLOT, RECOGNIZER_GAP);
-    const before = this.text();
-    this.rawText.update((t) => join(t, segment));
-    this.setText(join(before, shown), false);
-    const offset = before ? before.length + 1 : 0;
-    if (correction) this.suggestions?.place(correction, offset);
+    const point = insertionPoint(this.text(), this.cursor());
+    if (!point) {
+      this.insert(segment, shown, null, correction, gaps);
+      return;
+    }
+    const before = { raw: this.rawText(), text: this.text() };
+    const spans = this.suggestions?.snapshot();
+    const inserted = this.insert(segment, shown, point, correction, gaps);
+    this.inserted.set({
+      cursor: inserted.at.end,
+      moveToEnd: () => {
+        if (this.text() !== inserted.text) return false;
+        this.rawText.set(before.raw);
+        this.text.set(before.text);
+        if (spans) this.suggestions?.restore(spans);
+        this.insert(segment, shown, null, correction, gaps);
+        return true;
+      },
+    });
+  }
+
+  /** Puts a dictation at `point`, or at the end for null, with its corrections and gaps. */
+  private insert(
+    segment: string,
+    shown: string,
+    point: TextRange | null,
+    correction: Correction | null,
+    gaps: readonly number[],
+  ): Insertion {
+    const [raw, text] = [this.rawText(), this.text()];
+    const result = point ? insertAt(text, shown, point) : insertAtEnd(text, shown);
+    if (point) {
+      const at = rawPosition(raw, text, point.end);
+      this.rawText.set(insertAt(raw, segment, { start: at, end: at }).text);
+    } else {
+      this.rawText.set(insertAtEnd(raw, segment).text);
+    }
+    this.setText(result.text, false);
+    if (correction) this.suggestions?.place(correction, result.at.start);
     // Kept with suggestions off too: they show once suggestions are on again.
-    if (gaps.length) this.suggestions?.placeGaps(gaps, offset);
+    if (gaps.length) this.suggestions?.placeGaps(gaps, result.at.start);
+    return result;
   }
 
   private setText(text: string, byUser: boolean): void {
@@ -385,8 +438,4 @@ export class TranscriberStore {
     this.error.set(e instanceof Error ? e.message : String(e));
     if (modelError) this.modelStatus.set('error');
   }
-}
-
-function join(a: string, b: string): string {
-  return a ? `${a}\n${b}` : b;
 }

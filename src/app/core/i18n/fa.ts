@@ -23,6 +23,8 @@ export const FA = {
   editor: {
     label: 'متن',
     placeholder: 'برای شروع، دکمهٔ میکروفون را بزنید و صحبت کنید…',
+    inserted: 'در جای مکان‌نما درج شد',
+    moveToEnd: 'بردن به پایان',
     negar: 'ویرایش خودکار با نگار',
     openKeyboard: 'صفحه‌کلید فارسی',
     written: 'زبان نوشتاری',

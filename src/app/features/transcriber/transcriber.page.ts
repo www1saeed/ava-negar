@@ -24,6 +24,7 @@ import { FocusWithin } from '../keyboard/focus-within.directive';
 import { PersianTyping } from '../keyboard/persian-typing.directive';
 import { ModelSettingsPanel } from '../settings/model-settings.panel';
 import { SettingsDialog } from '../settings/settings.dialog';
+import type { TextRange } from './insertion';
 import { ModelSettingsStore } from '../settings/model-settings.store';
 import { typeInto } from '../keyboard/text-editing';
 import { markPieces } from '../suggestions/marks';
@@ -131,7 +132,16 @@ export class TranscriberPage implements OnInit {
       : this.t().suggestions.count(n, this.i18n.number(n));
   });
 
+  private readonly editor = viewChild.required<ElementRef<HTMLTextAreaElement>>('editor');
+  /** Until then the cursor says nothing: new text goes to the end. */
+  private editorUsed = false;
+
   constructor() {
+    this.store.cursor = () => this.cursor();
+    effect(() => {
+      const inserted = this.store.inserted();
+      if (inserted) untracked(() => this.onInserted(inserted.cursor, inserted.moveToEnd));
+    });
     // New text after Clear (a finished transcription, typing): no undo that could replace it.
     effect(() => {
       if (this.store.hasText() && untracked(this.toast)?.undo) this.toast.set(null);
@@ -325,7 +335,26 @@ export class TranscriberPage implements OnInit {
     this.trackCaret(editor);
   }
 
+  /** The cursor or selection, once the editor has been used; read when a dictation arrives. */
+  private cursor(): TextRange | null {
+    const editor = this.editor().nativeElement;
+    if (!this.editorUsed || editor.value !== this.store.text()) return null;
+    return { start: editor.selectionStart, end: editor.selectionEnd };
+  }
+
+  /** A dictation went to the cursor: the cursor goes behind it, and the end is on offer. */
+  private onInserted(cursor: number, moveToEnd: () => boolean): void {
+    afterNextRender(() => this.editor().nativeElement.setSelectionRange(cursor, cursor), {
+      injector: this.injector,
+    });
+    this.flash(this.t().editor.inserted, undefined, {
+      label: this.t().editor.moveToEnd,
+      run: () => void moveToEnd(),
+    });
+  }
+
   protected trackCaret(editor: HTMLTextAreaElement): void {
+    this.editorUsed = true;
     const { selectionStart, selectionEnd } = editor;
     this.caret.set(selectionStart === selectionEnd ? selectionStart : null);
   }

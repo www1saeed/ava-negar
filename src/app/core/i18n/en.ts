@@ -21,6 +21,8 @@ export const EN: Messages = {
   editor: {
     label: 'Text',
     placeholder: 'Tap the microphone and speak Persian',
+    inserted: 'Inserted at the cursor',
+    moveToEnd: 'Move to the end',
     negar: 'Auto-edit with Negar',
     openKeyboard: 'Persian keyboard',
     written: 'Written style',

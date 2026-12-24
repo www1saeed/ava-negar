@@ -49,6 +49,36 @@ async function record(store: TranscriberStore) {
 }
 
 describe('TranscriberStore', () => {
+  it('puts a dictation at the cursor and can move it to the end', async () => {
+    const store = setup();
+    store.setNegarEnabled(false);
+    await store.init();
+    store.load('یک دو سه', 'يك دو سه');
+    store.cursor = () => ({ start: 5, end: 5 }); // Behind the second word.
+    vi.spyOn(fakes.engine, 'stopAndTranscribe').mockResolvedValue({ rawText: 'نو', durationMs: 1 });
+    await record(store);
+    expect(store.text()).toBe('یک دو نو سه');
+    expect(store.rawText()).toBe('يك دو نو سه');
+    expect(store.inserted()!.cursor).toBe(8);
+
+    expect(store.inserted()!.moveToEnd()).toBe(true);
+    expect(store.text()).toBe('یک دو سه\nنو');
+    expect(store.rawText()).toBe('يك دو سه\nنو');
+    expect(store.inserted()!.moveToEnd()).toBe(false); // Only once.
+  });
+
+  it('puts a dictation in place of the selection', async () => {
+    const store = setup();
+    store.setNegarEnabled(false);
+    await store.init();
+    store.load('یک دو سه', 'یک دو سه');
+    store.cursor = () => ({ start: 3, end: 5 });
+    vi.spyOn(fakes.engine, 'stopAndTranscribe').mockResolvedValue({ rawText: 'نو', durationMs: 1 });
+    await record(store);
+    expect(store.text()).toBe('یک نو سه');
+    expect(store.rawText()).toBe('یک دو نو سه'); // What was recognized stays for the comparison.
+  });
+
   it('discards a recording without touching the text', async () => {
     const store = setup();
     await store.init();
