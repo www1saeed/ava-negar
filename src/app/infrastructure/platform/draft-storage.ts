@@ -10,11 +10,29 @@ export interface DraftStorage {
 
 const KEY = 'ava.draft';
 
-/** The browser's localStorage. It writes at once, so a save still works while the page closes. */
+/**
+ * The browser's localStorage, shared by all tabs, with a copy per tab in sessionStorage: a reload
+ * brings back what this tab showed, whatever another tab did. Both write at once, so a save still
+ * works while the page closes.
+ */
 export const browserDraftStorage: DraftStorage = {
-  load: async () => localStorage.getItem(KEY),
-  save: async (value) => localStorage.setItem(KEY, value),
-  remove: async () => localStorage.removeItem(KEY),
+  load: async () => {
+    const value = sessionStorage.getItem(KEY) ?? localStorage.getItem(KEY);
+    try {
+      if (value !== null) sessionStorage.setItem(KEY, value);
+    } catch {
+      // No room for the copy: the draft itself still comes back.
+    }
+    return value;
+  },
+  save: async (value) => {
+    localStorage.setItem(KEY, value);
+    sessionStorage.setItem(KEY, value);
+  },
+  remove: async () => {
+    sessionStorage.removeItem(KEY);
+    localStorage.removeItem(KEY);
+  },
 };
 
 /** The file operations the draft needs, in the app's private files; replaced in tests. */

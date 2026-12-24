@@ -79,6 +79,33 @@ describe('DraftKeeper', () => {
     expect(storage.save).toHaveBeenCalledTimes(1);
   });
 
+  it('saves when the app goes to the background, not when it comes back', async () => {
+    const storage = fakeStorage();
+    const { store } = await open(storage);
+    const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    store.editText('سلام');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(storage.save).not.toHaveBeenCalled();
+    state.mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(storage.save).toHaveBeenCalledTimes(1);
+    state.mockRestore();
+  });
+
+  it('Clear also removes what a failed save may have left', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const storage = fakeStorage();
+    storage.save.mockRejectedValueOnce(new Error('full'));
+    const { store, fixture } = await open(storage);
+    store.editText('سلام');
+    hide();
+    await new Promise((r) => setTimeout(r));
+    store.clear();
+    await fixture.whenStable();
+    expect(storage.remove).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it('Clear removes the draft at once, and its undo stores it again', async () => {
     const storage = fakeStorage(draft('سلام', 'سلام'));
     const { root, fixture, store } = await open(storage);
@@ -99,7 +126,9 @@ describe('DraftKeeper', () => {
     let answer!: (value: string | null) => void;
     const storage = fakeStorage();
     storage.load.mockImplementation(() => new Promise((r) => (answer = r)));
-    const { store, fixture } = await open(storage);
+    const { store, fixture, editor } = await open(storage);
+    // Nothing can be typed that would take the place of the draft.
+    expect(editor.readOnly).toBe(true);
     hide();
     store.editText('تازه');
     hide();
@@ -108,6 +137,7 @@ describe('DraftKeeper', () => {
     answer(draft('قدیمی'));
     await fixture.whenStable();
     expect(store.text()).toBe('تازه');
+    expect(editor.readOnly).toBe(false);
   });
 
   it('prefers the text carried over an update', async () => {

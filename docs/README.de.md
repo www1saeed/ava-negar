@@ -432,7 +432,7 @@ ein Feld fehlt).
 Der Editortext bleibt auf dem Gerät gespeichert und kommt nach einem Neuladen zurück, oder wenn das
 System die App beendet hat, samt Rohtext und offenen Lücken. Gespeichert wird höchstens jede halbe
 Sekunde und wenn die App in den Hintergrund geht. Ein geleerter Editor entfernt den Entwurf. Die
-Web-App nutzt `localStorage` (ein Entwurf für alle Tabs, die letzte Änderung gilt). Die Android-App
+Web-App nutzt `localStorage` (ein neuer Tab bekommt die letzte Änderung; ein neu geladener Tab behält über `sessionStorage` seinen eigenen Text). Die Android-App
 nutzt `files/drafts/`; ihre Backup-Regeln nehmen den Ordner von Systemsicherungen und
 Geräteübertragungen aus.
 

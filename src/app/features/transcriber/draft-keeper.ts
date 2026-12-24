@@ -47,18 +47,24 @@ export class DraftKeeper {
   private readonly store = inject(TranscriberStore);
   private readonly storage = inject(DRAFT_STORAGE);
   private readonly document = inject(DOCUMENT);
-  /** Nothing is written before the stored draft was read: the empty editor would remove it. */
-  private readonly ready = signal(false);
+  /**
+   * The stored draft was read, or there is none. Before, the editor takes no typing, and nothing is
+   * written: the empty editor would remove the draft.
+   */
+  readonly ready = signal(false);
   /** What the storage holds, as far as known; null for no draft. */
   private stored: string | null = null;
+  /** The editor held text since the last removal, so a (partly written) draft may be stored. */
+  private mayHold = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     effect(() => {
       if (!this.ready()) return;
-      if (!this.current()) this.flush();
+      if (!this.current()) return this.flush();
+      this.mayHold = true;
       // Not started again by each key: the text is also saved during long typing.
-      else this.timer ??= setTimeout(() => this.flush(), 500);
+      this.timer ??= setTimeout(() => this.flush(), 500);
     });
     const save = () => this.flush();
     const saveHidden = () => {
@@ -99,13 +105,15 @@ export class DraftKeeper {
     if (!this.ready()) return;
     const draft = this.current();
     const next = draft && JSON.stringify(draft);
-    if (next === this.stored) return;
+    if (next === null ? !this.mayHold : next === this.stored) return;
     const before = this.stored;
     this.stored = next;
+    this.mayHold = next !== null;
     (next === null ? this.storage.remove() : this.storage.save(next)).catch((e: unknown) => {
       // Storage full or blocked: the editor works on, and the next change tries again.
       console.warn('The draft could not be stored', e);
       if (this.stored === next) this.stored = before;
+      this.mayHold = true;
     });
   }
 }

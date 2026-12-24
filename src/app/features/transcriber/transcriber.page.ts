@@ -54,7 +54,7 @@ export class TranscriberPage implements OnInit {
   protected readonly suggestions = inject(SuggestionsStore);
   protected readonly updates = inject(UpdateStore);
   private readonly shareService = inject(ShareService);
-  private readonly draft = inject(DraftKeeper);
+  protected readonly draft = inject(DraftKeeper);
 
   protected readonly showDiff = signal(false);
   protected readonly showSettings = signal(false);

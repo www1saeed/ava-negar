@@ -65,6 +65,17 @@ describe('browserDraftStorage', () => {
     void browserDraftStorage.save('متن');
     expect(Object.values({ ...localStorage })).toContain('متن');
     void browserDraftStorage.remove();
-    expect(localStorage.length).toBe(0);
+    expect(localStorage.length + sessionStorage.length).toBe(0);
+  });
+
+  it('brings back what this tab showed, and in a new tab the last change', async () => {
+    await browserDraftStorage.save('اینجا');
+    localStorage.clear(); // Another tab cleared its editor.
+    expect(await browserDraftStorage.load()).toBe('اینجا');
+    await browserDraftStorage.save('تازه');
+    sessionStorage.clear(); // A new tab.
+    expect(await browserDraftStorage.load()).toBe('تازه');
+    localStorage.clear();
+    expect(await browserDraftStorage.load()).toBe('تازه');
   });
 });
