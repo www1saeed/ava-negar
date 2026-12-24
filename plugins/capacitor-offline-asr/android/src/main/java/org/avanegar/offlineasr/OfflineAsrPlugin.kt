@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.media.MediaCodec
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import android.system.ErrnoException
 import android.system.OsConstants
@@ -34,12 +35,16 @@ import java.util.concurrent.Executors
  */
 @CapacitorPlugin(
     name = "OfflineAsr",
-    permissions = [Permission(alias = OfflineAsrPlugin.MICROPHONE, strings = [Manifest.permission.RECORD_AUDIO])],
+    permissions = [
+        Permission(alias = OfflineAsrPlugin.MICROPHONE, strings = [Manifest.permission.RECORD_AUDIO]),
+        Permission(alias = OfflineAsrPlugin.NOTIFICATIONS, strings = [Manifest.permission.POST_NOTIFICATIONS]),
+    ],
 )
 class OfflineAsrPlugin : Plugin() {
 
     companion object {
         const val MICROPHONE = "microphone"
+        const val NOTIFICATIONS = "notifications"
         const val DEFAULT_THREADS = 2
     }
 
@@ -104,7 +109,12 @@ class OfflineAsrPlugin : Plugin() {
         if (getPermissionState(MICROPHONE) == PermissionState.GRANTED) {
             checkPermissions(call)
         } else {
-            requestPermissionForAlias(MICROPHONE, call, "onMicrophonePermission")
+            // Together with the microphone, so it is asked once: the notification of a recording has
+            // a stop button, but the recording does not depend on it.
+            val aliases =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(MICROPHONE, NOTIFICATIONS)
+                else arrayOf(MICROPHONE)
+            requestPermissionForAliases(aliases, call, "onMicrophonePermission")
         }
     }
 
@@ -254,6 +264,8 @@ class OfflineAsrPlugin : Plugin() {
         }
         try {
             recorder.start(keep = call.getArray("keep")?.toList<String>().orEmpty().map(::File))
+            // The same event as a lost microphone: the app then ends the recording and converts it.
+            RecordingService.start(context) { notifyListeners("recordingInterrupted", JSObject()) }
             call.resolve()
         } catch (e: Exception) {
             call.fail(e, "MIC_UNAVAILABLE")
@@ -272,12 +284,14 @@ class OfflineAsrPlugin : Plugin() {
 
     @PluginMethod
     fun discardRecording(call: PluginCall) {
+        RecordingService.stop(context)
         recorder.release()
         call.resolve()
     }
 
     @PluginMethod
     fun stopRecording(call: PluginCall) {
+        RecordingService.stop(context)
         try {
             val result = recorder.stop()
             call.resolve(JSObject().apply {
@@ -394,6 +408,7 @@ class OfflineAsrPlugin : Plugin() {
     }
 
     override fun handleOnDestroy() {
+        RecordingService.stop(context)
         recorder.release()
         io.shutdownNow()
         inference.execute { engine.release() }

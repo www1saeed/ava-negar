@@ -3,4 +3,16 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Only for the one-time model download; inference never uses the network. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- A recording goes on while the screen is locked or another app is open. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- Its notification with the stop button. Optional: without it the recording goes on as well. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <service
+            android:name="org.avanegar.offlineasr.RecordingService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+    </application>
 </manifest>

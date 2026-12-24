@@ -1,5 +1,6 @@
 import { SpeechError } from '../../../core/domain';
 import { adpcmWavInfo, decodeAdpcmWav, resampleLinear } from './adpcm-wav';
+import { keepScreenOn } from './screen-wake-lock';
 
 /** Sample rate the sherpa-onnx models expect. */
 export const ASR_SAMPLE_RATE = 16_000;
@@ -207,7 +208,9 @@ export async function startMicrophoneCapture(
     throw e;
   }
   let stopLevel: (() => void) | undefined;
+  const letScreenSleep = keepScreenOn();
   const releaseMicrophone = () => {
+    letScreenSleep();
     stopLevel?.();
     stopLevel = undefined;
     for (const track of stream.getTracks()) track.stop();

@@ -333,6 +333,8 @@ export const EN: SiteContent = {
           title: 'Android permissions',
           list: [
             'RECORD_AUDIO: to record your voice for recognition on the device.',
+            'FOREGROUND_SERVICE and FOREGROUND_SERVICE_MICROPHONE: so that a recording you have started goes on while the screen is locked or another app is open.',
+            'POST_NOTIFICATIONS: for the notification that shows a running recording and can stop it. Recording works without it.',
             'INTERNET: only for the model download and the update check described above.',
           ],
         },

@@ -170,7 +170,10 @@ export interface OfflineAsrPlugin {
     eventName: 'recordingLevel',
     listener: (event: RecordingLevelEvent) => void,
   ): Promise<PluginListenerHandle>;
-  /** The running recording has failed; `stopRecording` delivers what came before. */
+  /**
+   * The running recording has failed, or the user ended it in the notification; `stopRecording`
+   * delivers what was recorded.
+   */
   addListener(
     eventName: 'recordingInterrupted',
     listener: () => void,

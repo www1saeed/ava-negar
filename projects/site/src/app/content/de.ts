@@ -333,6 +333,8 @@ export const DE: SiteContent = {
           title: 'Android-Berechtigungen',
           list: [
             'RECORD_AUDIO: um deine Stimme für die Erkennung auf dem Gerät aufzunehmen.',
+            'FOREGROUND_SERVICE und FOREGROUND_SERVICE_MICROPHONE: damit eine von dir gestartete Aufnahme weiterläuft, wenn der Bildschirm gesperrt oder eine andere App offen ist.',
+            'POST_NOTIFICATIONS: für die Benachrichtigung, die eine laufende Aufnahme anzeigt und beenden kann. Ohne sie geht die Aufnahme auch.',
             'INTERNET: nur für das Laden der Modelle und die oben beschriebene Update-Prüfung.',
           ],
         },
