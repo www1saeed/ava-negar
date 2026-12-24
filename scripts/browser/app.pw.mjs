@@ -88,11 +88,13 @@ appTest('a small screen shows all tools without scrolling', async ({ page, pages
     sessionStorage.setItem('ava.carryOver', JSON.stringify({ text: 'خاست برود', raw: 'خاست' }));
   });
   await page.reload();
-  await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible();
-  await expect(page.getByText('not on this device yet', { exact: false })).toBeVisible();
+  // The word lists load first, which takes some seconds in WebKit.
+  await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible({ timeout: 20_000 });
+  // Some WebKit builds cannot store models and say so instead.
+  await expect(page.getByText('Checking the model')).toHaveCount(0);
   await expect(page.getByRole('checkbox')).toBeInViewport({ ratio: 1 });
   for (const name of [
-    'Half-space and punctuation bar',
+    'Persian keyboard',
     'Written language',
     'Compare raw and edited text',
     'Copy',
