@@ -7,6 +7,7 @@ import {
 } from '../../core/domain';
 import type { KeyValueStore } from '../platform/key-value-store';
 import { catalogEntry } from './asr-models';
+import { toSpeechError } from './speech-errors';
 import { CatalogModelManager } from './catalog-model-manager';
 
 /** Models on the device, managed by the `capacitor-offline-asr` plugin. */
@@ -103,7 +104,8 @@ export async function cancellableDownload<T>(
   try {
     return await run();
   } catch (e) {
-    throw isDownloadCancelled(e) || signal?.aborted ? new DownloadCancelledError() : e;
+    if (isDownloadCancelled(e) || signal?.aborted) throw new DownloadCancelledError();
+    throw toSpeechError(e, 'DOWNLOAD_FAILED');
   } finally {
     signal?.removeEventListener('abort', cancel);
   }

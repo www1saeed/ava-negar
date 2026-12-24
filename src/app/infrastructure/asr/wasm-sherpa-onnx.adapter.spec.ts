@@ -218,6 +218,20 @@ describe('WasmSherpaOnnxAdapter', () => {
     expect(audio.startCapture).not.toHaveBeenCalled();
   });
 
+  it('says which step failed', async () => {
+    const { engine, audio, worker } = setup();
+    vi.mocked(audio.decode).mockRejectedValueOnce(new DOMException('bad', 'EncodingError'));
+    await expect(engine.transcribeAudioFile('blob:x')).rejects.toMatchObject({
+      code: 'AUDIO_UNSUPPORTED',
+    });
+    worker.transcribe.mockRejectedValueOnce(new Error('abort'));
+    await expect(engine.transcribeAudioFile('blob:x')).rejects.toMatchObject({
+      code: 'TRANSCRIBE_FAILED',
+    });
+    vi.mocked(audio.startCapture).mockRejectedValueOnce(new DOMException('', 'NotFoundError'));
+    await expect(engine.startRecording()).rejects.toMatchObject({ code: 'MIC_UNAVAILABLE' });
+  });
+
   it('uses the model chosen in the settings', async () => {
     const other = ASR_MODEL_CATALOG[1];
     const { engine, models, worker } = setup();

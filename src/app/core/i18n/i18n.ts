@@ -1,3 +1,4 @@
+import { SPEECH_ERROR_CODES } from '../domain';
 import {
   computed,
   DOCUMENT,
@@ -95,7 +96,7 @@ export class I18n {
     return this.numbers().format(value);
   }
 
-  /** The model error codes in the interface language; other messages are shown as they are. */
+  /** The model and speech error codes in the interface language; other messages are shown as they are. */
   errorText(message: string): string {
     const e = this.t().errors;
     const after = (code: string) => message.slice(code.length).replace(/^:\s*/, '');
@@ -107,7 +108,33 @@ export class I18n {
     }
     if (message.startsWith('DOWNLOAD_FAILED')) return e.downloadFailed;
     if (message.startsWith('OPFS_UNSUPPORTED')) return e.opfsUnsupported;
-    return message;
+    const speech = SPEECH_ERROR_CODES.find((code) => message.split(':', 1)[0] === code);
+    switch (speech) {
+      case 'MIC_DENIED':
+        return e.micDenied;
+      case 'MIC_UNAVAILABLE':
+        return e.micUnavailable;
+      case 'RECORDING_FAILED':
+        return e.recordingFailed;
+      case 'AUDIO_UNSUPPORTED':
+        return e.audioUnsupported;
+      case 'AUDIO_TOO_LONG': {
+        const limit = /limit is (\d+) min/.exec(message);
+        return e.audioTooLong(limit ? this.number(Number(limit[1])) : null);
+      }
+      case 'NO_SPEECH':
+        return e.noSpeech;
+      case 'MODEL_MISSING':
+        return e.modelMissing;
+      case 'MODEL_LOAD_FAILED':
+        return e.modelLoadFailed;
+      case 'OUT_OF_MEMORY':
+        return e.outOfMemory;
+      case 'TRANSCRIBE_FAILED':
+        return e.transcribeFailed;
+      default:
+        return message;
+    }
   }
 
   private async load() {

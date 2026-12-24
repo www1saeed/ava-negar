@@ -90,6 +90,19 @@ describe('CapacitorSherpaOnnxAdapter', () => {
     });
   });
 
+  it('passes on why a file could not be converted', async () => {
+    const { plugin } = fakePlugin({
+      transcribe: async () => {
+        throw Object.assign(new Error('Failed to instantiate extractor'), {
+          code: 'AUDIO_UNSUPPORTED',
+        });
+      },
+    });
+    await expect(
+      new CapacitorSherpaOnnxAdapter(plugin, MODEL).transcribeAudioFile('content://x'),
+    ).rejects.toMatchObject({ code: 'AUDIO_UNSUPPORTED' });
+  });
+
   it('does not record without microphone permission', async () => {
     const { plugin } = fakePlugin({ requestPermissions: async () => ({ microphone: 'denied' }) });
     await expect(new CapacitorSherpaOnnxAdapter(plugin, MODEL).startRecording()).rejects.toThrow(
