@@ -20,6 +20,14 @@ export const FA = {
     unavailable: 'مدل در دسترس نیست.',
     retry: 'تلاش دوباره',
   },
+  export: {
+    button: 'ذخیره در فایل',
+    title: 'ذخیره به صورت فایل',
+    txt: 'فایل متنی (.txt)',
+    docx: 'سند Word (.docx)',
+    cancel: 'لغو',
+    failed: 'فایل ذخیره نشد.',
+  },
   editor: {
     label: 'متن',
     placeholder: 'برای شروع، دکمهٔ میکروفون را بزنید و صحبت کنید…',

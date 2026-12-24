@@ -24,7 +24,6 @@ const escapeXml = (text: string) =>
 /** A Word document with one right-to-left paragraph per line of the text. */
 export function toDocx(text: string): Uint8Array<ArrayBuffer> {
   const paragraphs = text
-    .toWellFormed()
     .split(/\r\n|\r|\n/)
     .map(
       (line) =>

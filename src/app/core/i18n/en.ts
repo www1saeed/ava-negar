@@ -18,6 +18,14 @@ export const EN: Messages = {
     unavailable: 'The model is not available.',
     retry: 'Try again',
   },
+  export: {
+    button: 'Save as file',
+    title: 'Save as a file',
+    txt: 'Text file (.txt)',
+    docx: 'Word document (.docx)',
+    cancel: 'Cancel',
+    failed: 'The file could not be saved.',
+  },
   editor: {
     label: 'Text',
     placeholder: 'Tap the microphone and speak Persian',

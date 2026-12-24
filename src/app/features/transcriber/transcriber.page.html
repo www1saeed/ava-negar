@@ -387,6 +387,15 @@
         <app-icon name="compare" [size]="18" />
         {{ t().editor.compare }}
       </button>
+      <button
+        type="button"
+        class="btn-tool"
+        [disabled]="!store.hasText()"
+        (click)="showExport.set(true)"
+      >
+        <app-icon name="download" [size]="18" />
+        {{ t().export.button }}
+      </button>
     </div>
   </div>
 
@@ -594,6 +603,10 @@
       (models)="showSettings.set(true)"
       (about)="showInfo.set(true)"
     />
+  }
+
+  @if (showExport()) {
+    <app-export-dialog [text]="store.text()" (closed)="showExport.set(false)" />
   }
 
   @if (showInfo()) {

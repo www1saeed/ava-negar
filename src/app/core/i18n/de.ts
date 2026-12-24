@@ -18,6 +18,14 @@ export const DE: Messages = {
     unavailable: 'Das Modell ist nicht verfügbar.',
     retry: 'Erneut versuchen',
   },
+  export: {
+    button: 'Als Datei',
+    title: 'Als Datei speichern',
+    txt: 'Textdatei (.txt)',
+    docx: 'Word-Dokument (.docx)',
+    cancel: 'Abbrechen',
+    failed: 'Die Datei konnte nicht gespeichert werden.',
+  },
   editor: {
     label: 'Text',
     placeholder: 'Mikrofon antippen und Persisch sprechen',
