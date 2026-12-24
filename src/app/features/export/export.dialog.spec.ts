@@ -29,6 +29,15 @@ describe('ExportDialog', () => {
     expect(type).toContain('text/plain');
   });
 
+  it('hands over the text itself and closes', () => {
+    const { fixture, press, closed, t } = setup(vi.fn());
+    const shared = vi.fn();
+    fixture.componentInstance.shareText.subscribe(shared);
+    press(t.text);
+    expect(shared).toHaveBeenCalledTimes(1);
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
+
   it('saves a Word document', async () => {
     const save = vi.fn().mockResolvedValue(undefined);
     const { press, closed, t } = setup(save);

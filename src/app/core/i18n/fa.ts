@@ -21,8 +21,8 @@ export const FA = {
     retry: 'تلاش دوباره',
   },
   export: {
-    button: 'ذخیره در فایل',
-    title: 'ذخیره به صورت فایل',
+    title: 'اشتراک یا ذخیره',
+    text: 'اشتراک به صورت متن',
     txt: 'فایل متنی (.txt)',
     docx: 'سند Word (.docx)',
     cancel: 'لغو',
@@ -59,7 +59,7 @@ export const FA = {
   },
   actions: {
     copy: 'کپی',
-    share: 'اشتراک',
+    share: 'اشتراک یا ذخیره',
     transcribeFile: 'تبدیل فایل صوتی',
     clear: 'پاک کردن',
     startRecording: 'شروع ضبط',

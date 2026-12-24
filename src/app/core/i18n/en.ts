@@ -19,8 +19,8 @@ export const EN: Messages = {
     retry: 'Try again',
   },
   export: {
-    button: 'Save as file',
-    title: 'Save as a file',
+    title: 'Share or save',
+    text: 'Share as text',
     txt: 'Text file (.txt)',
     docx: 'Word document (.docx)',
     cancel: 'Cancel',
@@ -55,7 +55,7 @@ export const EN: Messages = {
   },
   actions: {
     copy: 'Copy',
-    share: 'Share',
+    share: 'Share or save',
     transcribeFile: 'Convert audio file',
     clear: 'Clear',
     startRecording: 'Start recording',

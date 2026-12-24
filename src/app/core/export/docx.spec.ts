@@ -1,4 +1,4 @@
-import { toDocx } from './docx';
+import { runs, toDocx } from './docx';
 import { crc32 } from './zip';
 
 /** The files of an archive without compression, read by its central directory. */
@@ -41,8 +41,19 @@ describe('toDocx', () => {
     expect(paragraphs.every((p) => p.getElementsByTagName('w:bidi').length === 1)).toBe(true);
   });
 
+  it('marks only the Persian pieces as right-to-left', () => {
+    expect(runs('با Word 2026 (beta) در (PDF) ۱۲')).toEqual([
+      { text: 'با ', rtl: true },
+      { text: 'Word 2026 (beta)', rtl: false },
+      { text: ' در (', rtl: true },
+      { text: 'PDF', rtl: false },
+      { text: ') ۱۲', rtl: true },
+    ]);
+    expect(runs('')).toEqual([]);
+  });
+
   it('stays readable with reserved, forbidden and broken characters', () => {
     const xml = unzip(toDocx('a <b> & "c"\u0001\ufffe \ud800'))['word/document.xml'];
-    expect(parse(xml).getElementsByTagName('w:t')[0].textContent).toBe('a <b> & "c" \ufffd');
+    expect(parse(xml).getElementsByTagName('w:p')[0].textContent).toBe('a <b> & "c" \ufffd');
   });
 });

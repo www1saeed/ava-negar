@@ -21,17 +21,38 @@ const escapeXml = (text: string) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
+/** From a Latin letter to the last Latin letter or digit before the next Arabic one. */
+const LATIN = /\p{Script=Latin}(?:[^\p{Script=Arabic}]*[\p{Script=Latin}0-9])?/gu;
+
+/** A line in pieces of one direction: Word needs to be told which ones run from right to left. */
+export function runs(line: string): { text: string; rtl: boolean }[] {
+  const out: { text: string; rtl: boolean }[] = [];
+  let at = 0;
+  for (const match of line.matchAll(LATIN)) {
+    let end = match.index + match[0].length;
+    // A bracket opened in the Latin piece closes in it: Word (beta).
+    const open = match[0].split('(').length - match[0].split(')').length;
+    if (open > 0 && line[end] === ')') end++;
+    if (match.index > at) out.push({ text: line.slice(at, match.index), rtl: true });
+    out.push({ text: line.slice(match.index, end), rtl: false });
+    at = end;
+  }
+  if (at < line.length) out.push({ text: line.slice(at), rtl: true });
+  return out;
+}
+
 /** A Word document with one right-to-left paragraph per line of the text. */
 export function toDocx(text: string): Uint8Array<ArrayBuffer> {
   const paragraphs = text
     .split(/\r\n|\r|\n/)
     .map(
       (line) =>
-        `<w:p><w:pPr><w:bidi/></w:pPr>${
-          line
-            ? `<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(line)}</w:t></w:r>`
-            : ''
-        }</w:p>`,
+        `<w:p><w:pPr><w:bidi/></w:pPr>${runs(line)
+          .map(
+            ({ text: part, rtl }) =>
+              `<w:r>${rtl ? '<w:rPr><w:rtl/></w:rPr>' : ''}<w:t xml:space="preserve">${escapeXml(part)}</w:t></w:r>`,
+          )
+          .join('')}</w:p>`,
     )
     .join('');
   const document = `${HEAD}<w:document xmlns:w="${W}"><w:body>${paragraphs}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>`;

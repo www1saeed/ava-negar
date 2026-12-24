@@ -19,8 +19,8 @@ export const DE: Messages = {
     retry: 'Erneut versuchen',
   },
   export: {
-    button: 'Als Datei',
-    title: 'Als Datei speichern',
+    title: 'Teilen oder speichern',
+    text: 'Als Text teilen',
     txt: 'Textdatei (.txt)',
     docx: 'Word-Dokument (.docx)',
     cancel: 'Abbrechen',
@@ -55,7 +55,7 @@ export const DE: Messages = {
   },
   actions: {
     copy: 'Kopieren',
-    share: 'Teilen',
+    share: 'Teilen oder speichern',
     transcribeFile: 'Audiodatei umwandeln',
     clear: 'Leeren',
     startRecording: 'Aufnahme starten',

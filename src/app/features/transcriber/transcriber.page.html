@@ -387,15 +387,6 @@
         <app-icon name="compare" [size]="18" />
         {{ t().editor.compare }}
       </button>
-      <button
-        type="button"
-        class="btn-tool"
-        [disabled]="!store.hasText()"
-        (click)="showExport.set(true)"
-      >
-        <app-icon name="download" [size]="18" />
-        {{ t().export.button }}
-      </button>
     </div>
   </div>
 
@@ -465,7 +456,7 @@
           class="btn-icon"
           [appTooltip]="t().actions.share"
           [disabled]="!store.hasText()"
-          (click)="share()"
+          (click)="showExport.set(true)"
         >
           <app-icon name="share" />
         </button>
@@ -606,7 +597,11 @@
   }
 
   @if (showExport()) {
-    <app-export-dialog [text]="store.text()" (closed)="showExport.set(false)" />
+    <app-export-dialog
+      [text]="store.text()"
+      (shareText)="share()"
+      (closed)="showExport.set(false)"
+    />
   }
 
   @if (showInfo()) {
