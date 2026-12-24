@@ -1,4 +1,4 @@
-import { diffWords, MAX_DIFF_CELLS } from './word-diff';
+import { commonEnds, diffWords, MAX_DIFF_CELLS, splitWords } from './word-diff';
 
 /** A cursor (start = end) or a selection in the editor text. */
 export interface TextRange {
@@ -64,25 +64,27 @@ export function insertAtEnd(text: string, piece: string): Insertion {
   return { text: text ? `${text}\n${piece}` : piece, at: { start, end: start + piece.length } };
 }
 
-const countWords = (text: string) => text.match(/\S+/gu)?.length ?? 0;
-
 /**
  * The place in the recognizer's text that belongs to `at` in the editor text: after the words that
  * the comparison of the two lines up with the words before it.
  */
 export function rawPosition(raw: string, text: string, at: number): number {
-  let left = countWords(text.slice(0, at));
+  let left = splitWords(text.slice(0, at)).length;
+  const [a, b] = [splitWords(raw), splitWords(text)];
+  const { head, tail } = commonEnds(a, b);
+  const [middleA, middleB] = [a.length - head - tail, b.length - head - tail];
   let words = 0;
-  const [rawWords, textWords] = [countWords(raw), countWords(text)];
-  if ((rawWords + 1) * (textWords + 1) > MAX_DIFF_CELLS) {
-    // Too long to line up word by word: about as far in, which is close, as both differ little.
-    words = Math.round((left / Math.max(1, textWords)) * rawWords);
-    left = 0;
-  }
-  for (const token of diffWords(raw, text)) {
-    if (left === 0) break;
-    if (token.kind !== 'added') words++;
-    if (token.kind !== 'removed') left--;
+  if ((middleA + 1) * (middleB + 1) > MAX_DIFF_CELLS) {
+    // The changed middle is too long to line up word by word: about as far into it.
+    if (left <= head) words = left;
+    else if (left >= head + middleB) words = a.length - (b.length - left);
+    else words = head + Math.round(((left - head) / middleB) * middleA);
+  } else {
+    for (const token of diffWords(raw, text)) {
+      if (left === 0) break;
+      if (token.kind !== 'added') words++;
+      if (token.kind !== 'removed') left--;
+    }
   }
   if (!words) return 0;
   const matches = raw.matchAll(/\S+/gu);
