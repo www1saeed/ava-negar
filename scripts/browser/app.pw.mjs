@@ -89,12 +89,8 @@ appTest('a small screen shows all tools without scrolling', async ({ page, pages
   });
   await page.reload();
   await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible();
-  for (const name of [
-    'Half-space and punctuation bar',
-    'Compare raw and edited text',
-    'Copy',
-    'Clear',
-  ]) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  for (const name of ['Half-space and punctuation bar', 'Compare', 'Copy', 'Clear']) {
     const button = page.getByRole('button', { name, exact: true });
     // Hit at its centre: neither below the screen nor under the action bar.
     expect(

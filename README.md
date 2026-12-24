@@ -303,7 +303,7 @@ the top) and opens its suggestion bar; its counter reads "3 of 7" and is announc
 
 Speech is often colloquial (دیگه, نیومدی, میخوام). The setting _Colloquial words_ decides what new
 dictations do with them: _Keep as spoken_, _Offer the written form_ (default: the word is marked and
-دیگر is one tap away) or _Write them out_. The button _Written language_ next to the editor converts
+دیگر is one tap away) or _Write them out_. The button _Written style_ next to the editor converts
 the whole text at once, typed words included; each converted word is marked as corrected, so the
 spoken form stays one tap away, and the toast offers an undo. The comparison view now shows
 everything that changed from the recognizer's text to the editor's (cleanup, corrections,

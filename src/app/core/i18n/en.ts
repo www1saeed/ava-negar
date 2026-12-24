@@ -23,7 +23,8 @@ export const EN: Messages = {
     placeholder: 'Tap the microphone and speak Persian',
     negar: 'Auto-edit with Negar',
     openKeyboard: 'Persian keyboard',
-    written: 'Written language',
+    written: 'Written style',
+    writtenHint: 'Turn colloquial words into written language',
     writtenDone: (shown: string) => `${shown} colloquial words written out`,
     learnedElsewhere: (key: string, value: string, n: number, shown: string) =>
       `Also change “\u2068${key}\u2069” to “\u2068${value}\u2069” in ${n === 1 ? 'one other place' : `${shown} other places`}?`,
@@ -32,7 +33,8 @@ export const EN: Messages = {
     learnedApplied: (n: number, shown: string) =>
       n === 1 ? 'Changed in one other place' : `Changed in ${shown} other places`,
     characterBar: 'Half-space and punctuation bar',
-    compare: 'Compare raw and edited text',
+    compare: 'Compare',
+    compareHint: 'Compare raw and edited text',
     comparison: 'Comparison',
     raw: 'Raw output',
     edited: 'After Negar',
