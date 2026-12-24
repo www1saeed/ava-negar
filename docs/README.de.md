@@ -7,7 +7,7 @@ Offline-Spracherkennung für Persisch: sprechen, auf dem Gerät transkribieren, 
 persische statt arabischer Glyphen, Satzzeichen, Ziffern). Keine Cloud, kein CDN – die App läuft im
 Flugmodus.
 
-Version [0.1.0](https://github.com/www1saeed/ava-negar/releases/tag/v0.1.0) ist auf GitHub verfügbar.
+Die [neueste Version](https://github.com/www1saeed/ava-negar/releases/latest) ist auf GitHub verfügbar.
 
 Website und Online-App: **https://ava.1irani.com** (Anleitungen, Funktionsweise, Downloads; die App
 liegt unter [`/app/`](https://ava.1irani.com/app/)). Schwesterprojekt: [Negar](https://negar.1irani.com/),
@@ -468,15 +468,16 @@ wird als `AsrModelSpec` übergeben (Typ `nemo_ctc` oder `whisper` und seine Date
 
 Android (`plugins/capacitor-offline-asr/android/src/main/java/org/avanegar/offlineasr/`):
 
-| Datei                 | Aufgabe                                                                                                    |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `OfflineAsrPlugin.kt` | Capacitor-Methoden, Dateiauswahl (`ACTION_OPEN_DOCUMENT`); Inferenz auf eigenem Thread                     |
-| `Pcm16Recorder.kt`    | Aufnahme mit `AudioRecord`, 16 kHz mono PCM16, als WAV                                                     |
-| `AudioDecoder.kt`     | alle Formate (auch WAV) über MediaCodec → 16 kHz mono, gestreamt, max. 30 min                              |
-| `ModelDownloader.kt`  | Download mit Fortsetzen (HTTP Range), SHA-256-Prüfung                                                      |
-| `ModelImporter.kt`    | Offline-Import aus einem Ordner (SAF-Ordner-URI oder Pfad), Größe und SHA-256 beim Kopieren geprüft        |
-| `SherpaEngine.kt`     | `OfflineRecognizer` laden/cachen; dekodiert direkt aus dem Stream in 28-s-Fenstern (Speicher: ein Fenster) |
-| `ModelSpec.kt`        | Modellbeschreibung prüfen (sichere Dateinamen, nur https)                                                  |
+| Datei                 | Aufgabe                                                                                             |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| `OfflineAsrPlugin.kt` | Capacitor-Methoden, Dateiauswahl (`ACTION_OPEN_DOCUMENT`); Inferenz auf eigenem Thread              |
+| `Pcm16Recorder.kt`    | Aufnahme mit `AudioRecord`, 16 kHz mono PCM16, als WAV                                              |
+| `AudioDecoder.kt`     | alle Formate (auch WAV) über MediaCodec → 16 kHz mono, gestreamt, max. 30 min                       |
+| `ModelDownloader.kt`  | Download mit Fortsetzen (HTTP Range), SHA-256-Prüfung                                               |
+| `ModelImporter.kt`    | Offline-Import aus einem Ordner (SAF-Ordner-URI oder Pfad), Größe und SHA-256 beim Kopieren geprüft |
+| `SherpaEngine.kt`     | `OfflineRecognizer` laden/cachen; dekodiert den Stream in Stücken bis 28 s (eines im Speicher)      |
+| `PauseSplitter.kt`    | findet die Schnittstelle in langem Audio: an einer Pause, sonst an der leisesten Stelle             |
+| `ModelSpec.kt`        | Modellbeschreibung prüfen (sichere Dateinamen, nur https)                                           |
 
 sherpa-onnx kommt als AAR von JitPack (`com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4`, Version
 über `sherpaOnnxVersion` in `android/variables.gradle` überschreibbar). Die App packt nur die ABIs
@@ -485,9 +486,9 @@ sherpa-onnx kommt als AAR von JitPack (`com.github.k2-fsa.sherpa-onnx:sherpa-onn
 Audiodateien: Über „فایل“ wählt man eine Datei aus (Android: Systemdialog, `content://`-URI,
 keine Speicherberechtigung nötig). Unterstützt wird alles, was MediaCodec dekodiert, bis 30 Minuten.
 
-Bekannte Grenzen: Audio wird in festen 28-s-Stücken dekodiert, ein Wort an der Schnittstelle kann
-zerschnitten werden (besser: Schnitt an Pausen mit dem sherpa-onnx-VAD; die Browser-Engine schneidet
-schon an der leisesten Stelle). Im Browser liefert die Dateiauswahl eine `blob:`-URL, die die
+Bekannte Grenzen: Langes Audio wird in Stücken von höchstens 28 s dekodiert. Beide Engines schneiden
+an der längsten deutlichen Pause nahe der Grenze, sonst an der leisesten Stelle; ohne jede Pause kann
+ein Wort trotzdem zerschnitten werden. Im Browser liefert die Dateiauswahl eine `blob:`-URL, die die
 WebAssembly-Engine direkt liest.
 
 ## Lizenz
