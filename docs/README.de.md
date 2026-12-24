@@ -231,11 +231,11 @@ Spracherkenner verwechseln gleich klingende Buchstaben (ت/ط, س/ص/ث, ز/ذ/�
 schreiben Wörter, die das Wörterbuch nicht kennt, und ziehen Wörter zusammen. Wie bei Negar zeigt
 der Editor die wahrscheinlichste Schreibung und bietet die anderen an:
 
-- **Die wahrscheinliche Schreibung wird übernommen**, bei jedem neuen Transkript (موزوع → موضوع).
+- **Eine sichere Korrektur wird übernommen**, bei jedem neuen Transkript (موزوع → موضوع).
   Ein geändertes Wort bekommt eine feine Unterstreichung. Ein Tipp darauf holt zurück, was der
   Erkenner geschrieben hat.
-- **Zweifelhafte Wörter werden gepunktet unterstrichen**, etwa سد, wenn صد ebenso wahrscheinlich
-  ist. Ein Screenreader hört, wie viele es sind.
+- **Zweifelhafte Wörter bleiben stehen und werden gepunktet unterstrichen**, etwa سد, wenn صد
+  ebenso wahrscheinlich ist. Ein Screenreader hört, wie viele es sind.
 - **Lücken werden rot markiert.** Wo der Erkenner kein Wort schreiben konnte, zeigt der Editor …
   statt seines `<unk>`. Shenava 115M hat keine Ziffern im Vokabular und schreibt bei manchen Zahlen
   `<unk>`. Eine Lücke zählt zu den zweifelhaften Wörtern; was man dort eintippt, wird nicht gelernt.

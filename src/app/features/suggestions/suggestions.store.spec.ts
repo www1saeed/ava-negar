@@ -44,6 +44,44 @@ describe('SuggestionsStore', () => {
     expect(word.options[0]).toBe('موزوع');
   });
 
+  it('keeps a word in doubt as recognized and offers the other spelling first', async () => {
+    const doubt = {
+      start: 0,
+      end: 3,
+      text: 'عصر',
+      best: 'اثر',
+      candidates: ['اسر'],
+      confidence: 0.6,
+      reasons: ['homophone'],
+      uncertain: true,
+      known: true,
+    } as const;
+    const suggester = { suggest: async () => [doubt], candidates: async () => [] };
+    const store = setup(suggester);
+    const text = await dictate(store, 'عصر');
+    expect(text).toBe('عصر');
+    expect(store.at(text, 1)).toMatchObject({
+      kind: 'uncertain',
+      corrected: false,
+      options: ['اثر', 'اسر'],
+    });
+  });
+
+  it('applies a learned correction even if the suggester is unsure', async () => {
+    const learned = {
+      start: 0,
+      end: 3,
+      text: 'عصر',
+      best: 'اثر',
+      candidates: [],
+      confidence: 0.6,
+      reasons: ['learned'],
+      uncertain: true,
+    } as const;
+    const suggester = { suggest: async () => [learned], candidates: async () => [] };
+    expect(await dictate(setup(suggester), 'عصر')).toBe('اثر');
+  });
+
   it('remembers a correction only where it was made', async () => {
     const store = setup();
     const text = await dictate(store, 'موزوع و موضوع');
