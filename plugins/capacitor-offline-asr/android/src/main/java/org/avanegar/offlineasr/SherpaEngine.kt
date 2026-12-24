@@ -120,7 +120,7 @@ class SherpaEngine(private val modelsRoot: File) {
             if (n <= 0) return
             val stream = rec.createStream()
             try {
-                stream.acceptWaveform(window.copyOf(n), AudioDecoder.TARGET_RATE)
+                stream.acceptWaveform(window.copyOf(n).also(LevelRaiser::raise), AudioDecoder.TARGET_RATE)
                 rec.decode(stream)
                 rec.getResult(stream).text.trim().takeIf { it.isNotEmpty() }?.let(parts::add)
             } finally {

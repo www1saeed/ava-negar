@@ -17,6 +17,7 @@ import {
   startMicrophoneCapture,
 } from './wasm/pcm-audio';
 import { SherpaWorkerClient } from './wasm/sherpa-worker-client';
+import { raiseLevel } from './wasm/raise-level';
 import { HotwordSpecs } from './hotwords';
 import { toSpeechError } from './speech-errors';
 
@@ -124,6 +125,7 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
     await coded('MODEL_LOAD_FAILED', () => this.loadModel());
     const texts: string[] = [];
     for (const piece of splitAtPauses(samples)) {
+      raiseLevel(piece);
       texts.push(await coded('TRANSCRIBE_FAILED', () => this.worker.transcribe(piece)));
     }
     return texts.filter((t) => t.length > 0).join(' ');
