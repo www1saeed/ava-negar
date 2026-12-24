@@ -71,8 +71,8 @@ describe('word suggestions in the editor', () => {
     editor.focus();
     await fixture.whenStable();
     // As a paste from a menu or voice input: only an input event, the cursor after the text.
+    // Setting the value moves the cursor to its end; no select event, which would update it.
     editor.value = 'من به خانه';
-    editor.setSelectionRange(10, 10);
     editor.dispatchEvent(new Event('input'));
     await wait(400);
     await fixture.whenStable();
