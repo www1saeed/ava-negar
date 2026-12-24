@@ -17,7 +17,12 @@ const KEYS = {
   learn: 'text.learn',
   colloquial: 'text.colloquial',
   marking: 'text.marking',
+  theme: 'app.theme',
+  textSize: 'app.textSize',
 } as const;
+
+export type Theme = 'system' | 'light' | 'dark';
+export type TextSize = 'normal' | 'large' | 'larger';
 
 /**
  * How the app treats the text, remembered on the device. The other settings live where they are
@@ -37,6 +42,10 @@ export class AppSettings {
   readonly colloquial = signal<ColloquialMode>('offer');
   /** Which words are marked: only those in doubt, or also every word not in the dictionary. */
   readonly marking = signal<MarkingLevel>('unknown');
+  /** Light or dark, or as the device is set. */
+  readonly theme = signal<Theme>('system');
+  /** Size of the text in the editor. */
+  readonly textSize = signal<TextSize>('normal');
   /** Look for a newer version when the app opens. */
   readonly updates = signal(true);
   /** A choice could not be stored (storage blocked or full): it applies until the app closes. */
@@ -77,6 +86,16 @@ export class AppSettings {
     this.save('updates', on);
   }
 
+  setTheme(theme: Theme): void {
+    this.theme.set(theme);
+    this.save('theme', theme);
+  }
+
+  setTextSize(size: TextSize): void {
+    this.textSize.set(size);
+    this.save('textSize', size);
+  }
+
   private save(key: keyof typeof KEYS, value: boolean | string): void {
     this.changed.add(key);
     this.prefs.set(KEYS[key], String(value)).then(
@@ -93,9 +112,13 @@ export class AppSettings {
       this.prefs.get(KEYS.learn),
       this.prefs.get(KEYS.colloquial),
       this.prefs.get(KEYS.marking),
+      this.prefs.get(KEYS.theme),
+      this.prefs.get(KEYS.textSize),
     ]).catch(() => null);
     if (!stored) return; // Storage not readable: the defaults stay.
-    const [negar, suggestions, updates, learn, colloquial, marking] = stored;
+    const [negar, suggestions, updates, learn, colloquial, marking, theme, textSize] = stored;
+    if (isTheme(theme) && !this.changed.has('theme')) this.theme.set(theme);
+    if (isTextSize(textSize) && !this.changed.has('textSize')) this.textSize.set(textSize);
     if (isLevel(marking) && !this.changed.has('marking')) this.marking.set(marking);
     if (isMode(colloquial) && !this.changed.has('colloquial')) this.colloquial.set(colloquial);
     if (learn !== null && !this.changed.has('learn')) this.learn.set(learn === 'true');
@@ -109,5 +132,10 @@ export class AppSettings {
 
 const isMode = (v: string | null): v is ColloquialMode =>
   v === 'keep' || v === 'offer' || v === 'replace';
+
+const isTheme = (v: string | null): v is Theme => v === 'system' || v === 'light' || v === 'dark';
+
+const isTextSize = (v: string | null): v is TextSize =>
+  v === 'normal' || v === 'large' || v === 'larger';
 
 const isLevel = (v: string | null): v is MarkingLevel => v === 'few' || v === 'unknown';

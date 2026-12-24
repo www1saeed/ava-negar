@@ -37,13 +37,13 @@ export const PAGE_SIZE = 50;
   template: `
     <dialog
       #dialog
-      class="m-0 h-dvh max-h-none w-full max-w-none bg-slate-50 p-0 backdrop:bg-slate-900/40 sm:m-auto sm:h-[90dvh] sm:max-w-2xl sm:rounded-2xl sm:shadow-xl"
+      class="m-0 h-dvh max-h-none w-full max-w-none bg-slate-50 p-0 backdrop:bg-black/50 sm:m-auto sm:h-[90dvh] sm:max-w-2xl sm:rounded-2xl sm:shadow-xl"
       aria-labelledby="learned-title"
       (close)="closed.emit()"
     >
       <div class="flex h-full flex-col">
         <!-- Title, search and the controls stay in view while the list scrolls. -->
-        <div class="flex flex-col gap-3 border-b border-slate-200 bg-white p-4 pb-3">
+        <div class="flex flex-col gap-3 border-b border-slate-200 bg-surface p-4 pb-3">
           <header class="flex items-center justify-between gap-2">
             <h2 id="learned-title" class="text-xl font-bold text-brand-800">
               {{ t().learning.title }}
@@ -67,7 +67,7 @@ export const PAGE_SIZE = 50;
             <input
               #searchBox
               type="search"
-              class="w-full rounded-xl border border-slate-300 bg-white py-2 ps-10 pe-3 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+              class="w-full rounded-xl border border-slate-300 bg-surface py-2 ps-10 pe-3 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
               dir="auto"
               autocomplete="off"
               spellcheck="false"
@@ -81,7 +81,7 @@ export const PAGE_SIZE = 50;
 
           <div class="flex flex-wrap items-center gap-2 text-sm">
             <select
-              class="rounded-lg border border-slate-300 bg-white px-2 py-1.5"
+              class="rounded-lg border border-slate-300 bg-surface px-2 py-1.5"
               [attr.aria-label]="t().learning.sort"
               [value]="sort()"
               (change)="setSort($any($event.target).value)"
@@ -91,7 +91,7 @@ export const PAGE_SIZE = 50;
               }
             </select>
             <select
-              class="rounded-lg border border-slate-300 bg-white px-2 py-1.5"
+              class="rounded-lg border border-slate-300 bg-surface px-2 py-1.5"
               [attr.aria-label]="t().learning.filter"
               [value]="filter()"
               (change)="setFilter($any($event.target).value)"
@@ -176,7 +176,7 @@ export const PAGE_SIZE = 50;
                         <label class="flex flex-col gap-1 text-slate-600">
                           {{ t().learning[field.label] }}
                           <input
-                            class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+                            class="rounded-lg border border-slate-300 bg-surface px-2 py-1.5 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
                             dir="rtl"
                             lang="fa"
                             autocomplete="off"
@@ -262,7 +262,7 @@ export const PAGE_SIZE = 50;
 
         @if (page().pages > 1) {
           <nav
-            class="flex items-center justify-center gap-2 border-t border-slate-200 bg-white p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
+            class="flex items-center justify-center gap-2 border-t border-slate-200 bg-surface p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
             [attr.aria-label]="t().learning.pages"
           >
             <button

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Appearance } from './core/settings/appearance';
 import { TranscriberPage } from './features/transcriber/transcriber.page';
 
 @Component({
@@ -7,4 +8,7 @@ import { TranscriberPage } from './features/transcriber/transcriber.page';
   template: '<app-transcriber />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {}
+export class App {
+  // Created with the app: it keeps the theme and the text size on the page.
+  protected readonly appearance = inject(Appearance);
+}

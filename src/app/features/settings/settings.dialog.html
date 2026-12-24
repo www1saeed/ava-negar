@@ -1,7 +1,7 @@
 <!-- Native modal dialog: full screen on phones, a panel on wide screens; Esc closes. -->
 <dialog
   #dialog
-  class="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-slate-50 p-0 backdrop:bg-slate-900/40 sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:max-w-lg sm:rounded-2xl sm:shadow-xl"
+  class="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-slate-50 p-0 backdrop:bg-black/50 sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:max-w-lg sm:rounded-2xl sm:shadow-xl"
   aria-labelledby="settings-title"
   (close)="onClose()"
 >
@@ -161,7 +161,7 @@
         <label for="settings-language" class="font-medium">{{ t().prefs.language }}</label>
         <select
           id="settings-language"
-          class="min-h-12 rounded-xl border border-slate-200 bg-white px-2 text-sm shadow-sm"
+          class="min-h-12 rounded-xl border border-slate-200 bg-surface px-2 text-sm shadow-sm"
           (change)="i18n.setLanguage($any($event.target).value)"
         >
           @for (lang of languages; track lang.code) {
@@ -171,6 +171,34 @@
               [selected]="lang.code === i18n.lang()"
             >
               {{ lang.name }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3 px-1">
+        <label for="settings-theme" class="font-medium">{{ t().prefs.theme }}</label>
+        <select
+          id="settings-theme"
+          class="min-h-12 rounded-xl border border-slate-200 bg-surface px-2 text-sm shadow-sm"
+          (change)="settings.setTheme($any($event.target).value)"
+        >
+          @for (theme of themes; track theme) {
+            <option [value]="theme" [selected]="theme === settings.theme()">
+              {{ t().prefs.themes[theme] }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3 px-1">
+        <label for="settings-text-size" class="font-medium">{{ t().prefs.textSize }}</label>
+        <select
+          id="settings-text-size"
+          class="min-h-12 rounded-xl border border-slate-200 bg-surface px-2 text-sm shadow-sm"
+          (change)="settings.setTextSize($any($event.target).value)"
+        >
+          @for (size of textSizes; track size) {
+            <option [value]="size" [selected]="size === settings.textSize()">
+              {{ t().prefs.textSizes[size] }}
             </option>
           }
         </select>

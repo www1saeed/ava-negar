@@ -1,7 +1,7 @@
 <!-- Native modal dialog: background inert, focus inside, Esc closes. -->
 <dialog
   #dialog
-  class="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-slate-50 p-0 backdrop:bg-slate-900/40"
+  class="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-slate-50 p-0 backdrop:bg-black/50"
   aria-labelledby="info-title"
   (close)="onClose()"
 >
@@ -22,7 +22,7 @@
     <p class="leading-7 text-slate-700">{{ t().info.about }}</p>
     <p class="text-sm leading-6 text-slate-500">{{ t().info.updates }}</p>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section class="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm">
       <h3 class="mb-2 font-bold text-slate-800">
         <a [href]="website().home" target="_blank" rel="noopener" class="hover:text-brand-700">
           {{ t().info.website }} ↗
@@ -62,7 +62,7 @@
       </ul>
     </section>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section class="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm">
       <h3 class="mb-2 font-bold text-slate-800">{{ t().info.more }}</h3>
       <ul class="space-y-2">
         <li>
@@ -96,7 +96,7 @@
 
     <app-benchmark-panel />
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section class="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm">
       <h3 class="mb-2 font-bold text-slate-800">{{ t().info.licenses }}</h3>
       <ul class="list-disc space-y-1 ps-5 text-sm text-slate-700">
         @for (license of t().info.licenseList; track license) {

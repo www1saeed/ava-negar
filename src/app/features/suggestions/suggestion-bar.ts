@@ -40,7 +40,7 @@ import type { EditorWord } from './suggestions.store';
       >
         <input
           #field
-          class="min-w-0 flex-1 rounded-lg border border-amber-300 bg-white px-2 py-1 text-base"
+          class="min-w-0 flex-1 rounded-lg border border-amber-300 bg-surface px-2 py-1 text-base"
           dir="rtl"
           lang="fa"
           autocomplete="off"

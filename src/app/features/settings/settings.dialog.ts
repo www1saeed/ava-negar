@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { APP_LANGUAGES, I18n, LANGUAGE_NAMES } from '../../core/i18n/i18n';
-import { AppSettings } from '../../core/settings/app-settings';
+import { AppSettings, type TextSize, type Theme } from '../../core/settings/app-settings';
 import { KeyboardSettings } from '../keyboard/keyboard-settings';
 import { LearnedPanel } from '../learning/learned-panel';
 import { TranscriberStore } from '../transcriber/transcriber.store';
@@ -46,6 +46,8 @@ export class SettingsDialog implements AfterViewInit {
     { value: 'unknown', label: 'markingUnknown', hint: 'markingUnknownHint' },
     { value: 'few', label: 'markingFew', hint: 'markingFewHint' },
   ] as const;
+  protected readonly themes: readonly Theme[] = ['system', 'light', 'dark'];
+  protected readonly textSizes: readonly TextSize[] = ['normal', 'large', 'larger'];
   protected readonly keyboard = inject(KeyboardSettings);
   private readonly store = inject(TranscriberStore);
   /** The Android app asks GitHub; the web app only its own site. */

@@ -234,6 +234,10 @@ export const DE: Messages = {
     manageModels: 'Modelle verwalten',
     app: 'App',
     language: 'Sprache der Oberfläche',
+    theme: 'Darstellung',
+    themes: { system: 'Wie das Gerät', light: 'Hell', dark: 'Dunkel' },
+    textSize: 'Textgröße im Editor',
+    textSizes: { normal: 'Normal', large: 'Groß', larger: 'Sehr groß' },
     about: 'Über AVA Negar',
     saved: 'Änderungen gelten sofort und bleiben auf diesem Gerät gespeichert.',
     notSaved:
