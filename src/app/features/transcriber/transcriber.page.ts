@@ -134,7 +134,7 @@ export class TranscriberPage implements OnInit {
     let before = this.store.modelStatus();
     effect((onCleanup) => {
       const status = this.store.modelStatus();
-      const arrived = status === 'ready' && before !== 'checking';
+      const arrived = status === 'ready' && before === 'downloading';
       before = status;
       this.readyNotice.set(arrived);
       if (!arrived) return;
@@ -187,7 +187,10 @@ export class TranscriberPage implements OnInit {
     const status = this.store.recordingStatus();
     const model = this.store.modelStatus();
     const t = this.t();
-    return status !== 'idle' || model === 'ready' ? t.status[status] : t.status.model[model];
+    if (status !== 'idle' || model === 'ready') return t.status[status];
+    // Started in the settings, perhaps for another model: it goes on after they are closed.
+    if (model !== 'downloading' && this.settings.job()) return t.status.model.busy;
+    return t.status.model[model];
   });
   /** The main button records, or downloads the model while there is none; null: disabled. */
   protected readonly mainAction = computed(() => {

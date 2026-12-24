@@ -59,6 +59,7 @@ export const DE: Messages = {
       missing: 'Modell fehlt noch',
       downloading: 'Modell wird geladen…',
       error: 'Modell nicht verfügbar',
+      busy: 'Modell wird geladen …',
     },
   },
   settings: {

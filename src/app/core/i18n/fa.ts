@@ -63,6 +63,7 @@ export const FA = {
       missing: 'مدل دانلود نشده',
       downloading: 'دانلود مدل…',
       error: 'مدل در دسترس نیست',
+      busy: 'در حال بارگذاری مدل…',
     },
   },
   settings: {

@@ -220,7 +220,7 @@
         class="editor-text relative flex-1 resize-none overflow-y-auto bg-transparent outline-none"
         dir="rtl"
         lang="fa"
-        [placeholder]="t().editor.placeholder"
+        [placeholder]="mainAction() === 'download' ? '' : t().editor.placeholder"
         [value]="store.text()"
         [readOnly]="!draft.ready()"
         [appPersianTyping]="keyboard.mode() === 'keyboard' && keyboard.physicalPersian()"

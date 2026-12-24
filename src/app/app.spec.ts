@@ -1,8 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { App } from './app';
 import { provideAvaNegar } from './core/di/providers';
 import { I18N_PREFS, I18n } from './core/i18n/i18n';
 import { APP_PREFS } from './core/settings/app-settings';
+import { ModelSettingsStore } from './features/settings/model-settings.store';
+import { TranscriberPage } from './features/transcriber/transcriber.page';
 import { memoryStore } from './infrastructure/platform/key-value-store';
 
 describe('App', () => {
@@ -81,6 +84,17 @@ describe('App', () => {
     expect(el.textContent).toContain('Model not downloaded');
     const main = el.querySelector<HTMLButtonElement>('button[aria-label="Download model"]')!;
     expect(main.disabled).toBe(false);
+
+    // A model started in the settings: the button waits, and the text says why.
+    const page = fixture.debugElement.query(By.directive(TranscriberPage));
+    const { job } = page.injector.get(ModelSettingsStore);
+    job.set({ id: 'other', kind: 'import', percent: 0 });
+    await fixture.whenStable();
+    expect(main.disabled).toBe(true);
+    expect(el.textContent).toContain('Loading a model…');
+    job.set(null);
+    await fixture.whenStable();
+
     main.click();
     await vi.waitFor(() => {
       expect(el.querySelector('button[aria-label="Start recording"]:enabled')).not.toBeNull();

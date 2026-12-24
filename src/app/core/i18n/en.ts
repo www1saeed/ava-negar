@@ -59,6 +59,7 @@ export const EN: Messages = {
       missing: 'Model not downloaded',
       downloading: 'Downloading the model…',
       error: 'Model not available',
+      busy: 'Loading a model…',
     },
   },
   settings: {
