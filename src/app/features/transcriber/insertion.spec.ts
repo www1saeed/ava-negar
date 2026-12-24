@@ -26,6 +26,11 @@ describe('insertionPoint and insertAt', () => {
     ['in a word with a half-space', 'می\u200c|روم خانه', 'می\u200cروم دیروز خانه'],
     ['before punctuation', 'رفتم|. آمدم', 'رفتم دیروز. آمدم'],
     ['in brackets', 'رفتم (|) آمدم', 'رفتم (دیروز) آمدم'],
+    ['before a missing word', 'من |… رفتم', 'من دیروز … رفتم'],
+    ['before an ellipsis', 'رفتم|… آمدم', 'رفتم دیروز… آمدم'],
+    ['after a closing quote', '"سلام"| رفت', '"سلام" دیروز رفت'],
+    ['before an opening quote', 'رفت |"سلام"', 'رفت دیروز "سلام"'],
+    ['in quotes', 'گفت "|" رفت', 'گفت "دیروز" رفت'],
     ['on an empty line', 'رفتم\n|\nآمدم', 'رفتم\nدیروز\nآمدم'],
     ['over a selection', 'من |فردا| رفتم', 'من دیروز رفتم'],
     ['over a selection up to the end', 'من |فردا|', 'من دیروز'],
@@ -58,5 +63,13 @@ describe('rawPosition', () => {
     expect(rawPosition(raw, text, 0)).toBe(0);
     expect(rawPosition(raw, text, text.length)).toBe(raw.length);
     expect(rawPosition('', 'typed only', 5)).toBe(0);
+  });
+
+  it('stays close to the place in texts too long to line up', () => {
+    const words = Array.from({ length: 1200 }, (_, i) => `w${i}`);
+    const raw = words.join(' ');
+    const text = words.map((w, i) => (i === 3 || i === 1190 ? 'x' : w)).join(' ');
+    const before = raw.slice(0, rawPosition(raw, text, text.indexOf(' w100 '))).split(' ').length;
+    expect(Math.abs(before - 100)).toBeLessThan(3);
   });
 });

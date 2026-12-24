@@ -1,4 +1,4 @@
-import { diffWords } from './word-diff';
+import { diffWords, MAX_DIFF_CELLS } from './word-diff';
 
 /** A cursor (start = end) or a selection in the editor text. */
 export interface TextRange {
@@ -13,8 +13,20 @@ export interface Insertion {
 }
 
 const INSIDE_WORD = /[\p{L}\p{M}\p{N}\u200c]/u;
-const OPENING = /[\s(«"[{]/u;
-const CLOSING = /[\s.,:;!?،؛؟…)»"\]}]/u;
+const OPENING = /[\s(«[{]/u;
+const CLOSING = /[\s.,:;!?،؛؟)»\]}]/u;
+
+/** No space belongs before a piece that follows `before`: a straight quote opens after a space. */
+const opens = (before: string) =>
+  OPENING.test(before.at(-1)!) || /(?:^|[\s(«[{])["']$/u.test(before);
+/**
+ * No space belongs between a piece and `after`: a straight quote closes before a space. An ellipsis
+ * belongs to the word before it; with a space before it, it stands for a word itself.
+ */
+const closes = (before: string, after: string) =>
+  CLOSING.test(after[0]) ||
+  /^["'](?:$|[\s.,:;!?،؛؟)»\]}])/u.test(after) ||
+  (after[0] === '…' && !!before && !/\s$/u.test(before));
 
 const isEnd = (text: string, range: TextRange) => !text.slice(range.start).trim();
 
@@ -37,8 +49,8 @@ export function insertionPoint(text: string, range: TextRange | null): TextRange
 export function insertAt(text: string, piece: string, range: TextRange): Insertion {
   const before = text.slice(0, range.start);
   const after = text.slice(range.end);
-  const left = before && !OPENING.test(before.at(-1)!) ? ' ' : '';
-  const right = after && !CLOSING.test(after[0]) ? ' ' : '';
+  const left = before && !opens(before) ? ' ' : '';
+  const right = after && !closes(before, after) ? ' ' : '';
   const start = before.length + left.length;
   return {
     text: before + left + piece + right + after,
@@ -52,13 +64,21 @@ export function insertAtEnd(text: string, piece: string): Insertion {
   return { text: text ? `${text}\n${piece}` : piece, at: { start, end: start + piece.length } };
 }
 
+const countWords = (text: string) => text.match(/\S+/gu)?.length ?? 0;
+
 /**
  * The place in the recognizer's text that belongs to `at` in the editor text: after the words that
  * the comparison of the two lines up with the words before it.
  */
 export function rawPosition(raw: string, text: string, at: number): number {
-  let left = text.slice(0, at).split(/\s+/u).filter(Boolean).length;
+  let left = countWords(text.slice(0, at));
   let words = 0;
+  const [rawWords, textWords] = [countWords(raw), countWords(text)];
+  if ((rawWords + 1) * (textWords + 1) > MAX_DIFF_CELLS) {
+    // Too long to line up word by word: about as far in, which is close, as both differ little.
+    words = Math.round((left / Math.max(1, textWords)) * rawWords);
+    left = 0;
+  }
   for (const token of diffWords(raw, text)) {
     if (left === 0) break;
     if (token.kind !== 'added') words++;

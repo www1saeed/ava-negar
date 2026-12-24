@@ -49,7 +49,7 @@ async function record(store: TranscriberStore) {
 }
 
 describe('TranscriberStore', () => {
-  it('puts a dictation at the cursor and can move it to the end', async () => {
+  it('adds a dictation at the end and offers the cursor, with a way back', async () => {
     const store = setup();
     store.setNegarEnabled(false);
     await store.init();
@@ -57,17 +57,22 @@ describe('TranscriberStore', () => {
     store.cursor = () => ({ start: 5, end: 5 }); // Behind the second word.
     vi.spyOn(fakes.engine, 'stopAndTranscribe').mockResolvedValue({ rawText: 'نو', durationMs: 1 });
     await record(store);
+    expect(store.text()).toBe('یک دو سه\nنو');
+
+    const offer = store.cursorOffer()!;
+    expect(offer).toMatchObject({ forText: store.text(), replaces: false });
+    const { cursor, undo } = offer.accept()!;
     expect(store.text()).toBe('یک دو نو سه');
     expect(store.rawText()).toBe('يك دو نو سه');
-    expect(store.inserted()!.cursor).toBe(8);
+    expect(cursor).toBe(8);
+    expect(offer.accept()).toBeNull(); // Only once.
 
-    expect(store.inserted()!.moveToEnd()).toBe(true);
+    expect(undo()).toBe(true);
     expect(store.text()).toBe('یک دو سه\nنو');
     expect(store.rawText()).toBe('يك دو سه\nنو');
-    expect(store.inserted()!.moveToEnd()).toBe(false); // Only once.
   });
 
-  it('puts a dictation in place of the selection', async () => {
+  it('replaces a selection only on request', async () => {
     const store = setup();
     store.setNegarEnabled(false);
     await store.init();
@@ -75,6 +80,10 @@ describe('TranscriberStore', () => {
     store.cursor = () => ({ start: 3, end: 5 });
     vi.spyOn(fakes.engine, 'stopAndTranscribe').mockResolvedValue({ rawText: 'نو', durationMs: 1 });
     await record(store);
+    expect(store.text()).toBe('یک دو سه\nنو');
+    const offer = store.cursorOffer()!;
+    expect(offer.replaces).toBe(true);
+    offer.accept();
     expect(store.text()).toBe('یک نو سه');
     expect(store.rawText()).toBe('یک دو نو سه'); // What was recognized stays for the comparison.
   });
