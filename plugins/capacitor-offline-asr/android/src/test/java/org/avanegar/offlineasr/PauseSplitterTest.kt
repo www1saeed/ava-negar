@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.sin
 
-/** The same cases and results as the web version's `pcm-audio.spec.ts`: both must cut alike. */
+/** The two gap cases are the same as in the web version's `pcm-audio.spec.ts`: both must cut alike. */
 class PauseSplitterTest {
     private val rate = 1000
 
