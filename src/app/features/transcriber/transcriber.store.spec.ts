@@ -72,6 +72,19 @@ describe('TranscriberStore', () => {
     expect(store.rawText()).toBe('يك دو سه\nنو');
   });
 
+  it('goes to the place the user has tapped since', async () => {
+    const store = setup();
+    store.setNegarEnabled(false);
+    await store.init();
+    store.load('یک دو سه', 'یک دو سه');
+    store.cursor = () => ({ start: 5, end: 5 });
+    vi.spyOn(fakes.engine, 'stopAndTranscribe').mockResolvedValue({ rawText: 'نو', durationMs: 1 });
+    await record(store);
+    store.cursor = () => ({ start: 2, end: 2 });
+    store.cursorOffer()!.accept();
+    expect(store.text()).toBe('یک نو دو سه');
+  });
+
   it('replaces a selection only on request', async () => {
     const store = setup();
     store.setNegarEnabled(false);

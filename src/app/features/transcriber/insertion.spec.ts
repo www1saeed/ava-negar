@@ -69,7 +69,11 @@ describe('rawPosition', () => {
     const words = Array.from({ length: 1200 }, (_, i) => `w${i}`);
     const raw = words.join(' ');
     const text = words.map((w, i) => (i === 3 || i === 1190 ? 'x' : w)).join(' ');
-    const before = raw.slice(0, rawPosition(raw, text, text.indexOf(' w100 '))).split(' ').length;
-    expect(Math.abs(before - 100)).toBeLessThan(3);
+    const wordsBefore = (word: string, editor: string) =>
+      raw.slice(0, rawPosition(raw, editor, editor.indexOf(` ${word} `))).split(' ').length;
+    expect(Math.abs(wordsBefore('w100', text) - 100)).toBeLessThan(3);
+    // Exact outside of the changed part, however long the text is.
+    const shorter = words.filter((_, i) => i < 600 || i > 650).join(' ');
+    expect(wordsBefore('w1000', shorter)).toBe(1000);
   });
 });

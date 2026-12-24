@@ -2,10 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { App } from './app';
 import { provideAvaNegar } from './core/di/providers';
+import { SPEECH_TO_TEXT_ENGINE } from './core/di/tokens';
 import { I18N_PREFS, I18n } from './core/i18n/i18n';
 import { APP_PREFS } from './core/settings/app-settings';
 import { ModelSettingsStore } from './features/settings/model-settings.store';
 import { TranscriberPage } from './features/transcriber/transcriber.page';
+import { TranscriberStore } from './features/transcriber/transcriber.store';
 import { memoryStore } from './infrastructure/platform/key-value-store';
 
 describe('App', () => {
@@ -121,5 +123,56 @@ describe('App', () => {
     expect(el.textContent).toContain('Recording discarded');
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Start recording');
     expect(el.querySelector('textarea')!.value).toBe('');
+  });
+
+  it('offers the cursor for a dictation until the text changes', async () => {
+    const i18n = TestBed.inject(I18n);
+    await i18n.ready;
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const page = fixture.debugElement.query(By.directive(TranscriberPage));
+    const store = page.injector.get(TranscriberStore);
+    const t = i18n.t().editor;
+    const editor = el.querySelector('textarea')!;
+    const offer = () =>
+      [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === t.insertAtCursor);
+    const dictate = async (text: string) => {
+      const engine = TestBed.inject(SPEECH_TO_TEXT_ENGINE);
+      vi.spyOn(engine, 'startRecording').mockResolvedValue(undefined);
+      vi.spyOn(engine, 'stopAndTranscribe').mockResolvedValue({
+        rawText: text,
+        durationMs: 1,
+      });
+      await store.toggleRecording();
+      await store.toggleRecording();
+      await fixture.whenStable();
+    };
+    await store.downloadModel();
+    store.setNegarEnabled(false);
+    store.load('یک دو سه', 'یک دو سه');
+    await fixture.whenStable();
+
+    // Never used: the cursor says nothing.
+    editor.setSelectionRange(2, 2);
+    await dictate('نو');
+    expect(editor.value).toBe('یک دو سه\nنو');
+    expect(offer()).toBeUndefined();
+
+    editor.dispatchEvent(new Event('focus'));
+    editor.setSelectionRange(2, 2);
+    await dictate('باز');
+    offer()!.click();
+    await fixture.whenStable();
+    expect(editor.value).toBe('یک باز دو سه\nنو');
+    expect(editor.selectionStart).toBe(6);
+
+    editor.setSelectionRange(2, 2);
+    await dictate('دیگر');
+    expect(offer()).toBeDefined();
+    editor.value += '.';
+    editor.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(offer()).toBeUndefined();
   });
 });

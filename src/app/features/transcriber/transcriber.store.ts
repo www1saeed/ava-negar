@@ -80,7 +80,7 @@ export class TranscriberStore {
     /** There is a selection, which the dictation would replace. */
     readonly replaces: boolean;
     /** Moves it: the new cursor position and the way back, or null if the text has changed. */
-    readonly accept: () => { cursor: number; undo: () => boolean } | null;
+    readonly accept: () => { cursor: number; replaced: boolean; undo: () => boolean } | null;
   } | null>(null);
 
   /** What changed from the recognizer's text to the editor's: cleanup, corrections, edits. */
@@ -394,23 +394,34 @@ export class TranscriberStore {
     // Read before the text changes, which puts the cursor of a textarea at its end.
     const point = insertionPoint(this.text(), this.cursor());
     const before = { raw: this.rawText(), text: this.text() };
-    const spans = this.suggestions?.snapshot();
     const appended = this.insert(segment, shown, null, correction, gaps);
     if (!point) return;
     /** From one place to the other, as long as nobody has changed the text. */
-    const move = (from: string, to: TextRange | null): Insertion | null => {
+    const move = (from: string, spans: Spans, to: TextRange | null): Insertion | null => {
       if (this.text() !== from) return null;
       this.rawText.set(before.raw);
       this.text.set(before.text);
       if (spans) this.suggestions?.restore(spans);
       return this.insert(segment, shown, to, correction, gaps);
     };
+    type Spans = ReturnType<SuggestionsStore['snapshot']> | undefined;
     this.cursorOffer.set({
       forText: appended.text,
       replaces: point.start !== point.end,
       accept: () => {
-        const moved = move(appended.text, point);
-        return moved && { cursor: moved.at.end, undo: () => move(moved.text, null) !== null };
+        // The user may have tapped another place in the text before the dictation since.
+        const now = insertionPoint(this.text(), this.cursor());
+        const to = now && now.end <= before.text.length ? now : point;
+        // As they are now, as a word may have been kept meanwhile; without those of the new piece.
+        const spans = this.suggestions?.snapshot().filter((s) => s.end <= before.text.length);
+        const moved = move(appended.text, spans, to);
+        return (
+          moved && {
+            cursor: moved.at.end,
+            replaced: to.start !== to.end,
+            undo: () => move(moved.text, spans, null) !== null,
+          }
+        );
       },
     });
   }
