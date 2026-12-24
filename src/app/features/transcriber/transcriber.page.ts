@@ -133,14 +133,14 @@ export class TranscriberPage implements OnInit {
   });
 
   private readonly editor = viewChild.required<ElementRef<HTMLTextAreaElement>>('editor');
-  /** Until then the cursor says nothing: new text goes to the end. */
+  /** Until then the cursor says nothing. */
   private editorUsed = false;
 
   constructor() {
     this.store.cursor = () => this.cursor();
     effect(() => {
-      const inserted = this.store.inserted();
-      if (inserted) untracked(() => this.onInserted(inserted.cursor, inserted.moveToEnd));
+      const offer = this.store.cursorOffer();
+      if (offer) untracked(() => this.offerCursor(offer));
     });
     // New text after Clear (a finished transcription, typing): no undo that could replace it.
     effect(() => {
@@ -270,9 +270,11 @@ export class TranscriberPage implements OnInit {
     if (!this.store.keptRecordings()) this.focusMainButton();
   }
 
-  protected async retryRecording(): Promise<void> {
+  protected async retryRecording(button: HTMLElement): Promise<void> {
     await this.store.retryRecording();
     if (!this.store.keptRecordings()) this.focusMainButton();
+    // It was disabled meanwhile, which can take the focus away.
+    else afterNextRender(() => button.focus(), { injector: this.injector });
   }
 
   /** The pressed button is gone; the main button can be focused once it is enabled again. */
@@ -345,15 +347,25 @@ export class TranscriberPage implements OnInit {
     return { start: editor.selectionStart, end: editor.selectionEnd };
   }
 
-  /** A dictation went to the cursor: the cursor goes behind it, and the end is on offer. */
-  private onInserted(cursor: number, moveToEnd: () => boolean): void {
-    afterNextRender(() => this.editor().nativeElement.setSelectionRange(cursor, cursor), {
-      injector: this.injector,
+  /** A dictation was added at the end; the cursor or the selection is on offer instead. */
+  private offerCursor(offer: NonNullable<ReturnType<TranscriberStore['cursorOffer']>>): void {
+    const t = this.t().editor;
+    this.flash(t.addedAtEnd, undefined, {
+      label: offer.replaces ? t.replaceSelection : t.insertAtCursor,
+      run: () => {
+        const moved = offer.accept();
+        if (!moved) return;
+        this.flash(offer.replaces ? t.selectionReplaced : t.inserted, moved.undo);
+        const place = () => {
+          const editor = this.editor().nativeElement;
+          editor.focus();
+          editor.setSelectionRange(moved.cursor, moved.cursor);
+          this.trackCaret(editor);
+        };
+        afterNextRender(place, { injector: this.injector });
+      },
     });
-    this.flash(this.t().editor.inserted, undefined, {
-      label: this.t().editor.moveToEnd,
-      run: () => void moveToEnd(),
-    });
+    this.toast.update((toast) => toast && { ...toast, forText: offer.forText });
   }
 
   protected trackCaret(editor: HTMLTextAreaElement): void {

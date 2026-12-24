@@ -23,8 +23,11 @@ export const FA = {
   editor: {
     label: 'متن',
     placeholder: 'برای شروع، دکمهٔ میکروفون را بزنید و صحبت کنید…',
+    addedAtEnd: 'به پایان افزوده شد',
+    insertAtCursor: 'درج در جای مکان‌نما',
+    replaceSelection: 'جایگزینی متن انتخاب‌شده',
     inserted: 'در جای مکان‌نما درج شد',
-    moveToEnd: 'بردن به پایان',
+    selectionReplaced: 'متن انتخاب‌شده جایگزین شد',
     negar: 'ویرایش خودکار با نگار',
     openKeyboard: 'صفحه‌کلید فارسی',
     written: 'زبان نوشتاری',
