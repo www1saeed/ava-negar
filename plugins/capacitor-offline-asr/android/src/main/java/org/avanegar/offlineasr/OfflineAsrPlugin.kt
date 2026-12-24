@@ -50,6 +50,12 @@ class OfflineAsrPlugin : Plugin() {
         const val MICROPHONE = "microphone"
         const val NOTIFICATIONS = "notifications"
         const val DEFAULT_THREADS = 2
+
+        /** Provided by another app. An authority can start with a user: `0@org.example.provider`. */
+        internal fun isForeign(scheme: String?, authority: String?, ownPackage: String): Boolean {
+            val provider = authority?.substringAfterLast('@') ?: return false
+            return scheme == "content" && provider != ownPackage && !provider.startsWith("$ownPackage.")
+        }
     }
 
     private val recordings by lazy { File(context.cacheDir, "recordings") }
@@ -474,12 +480,13 @@ class OfflineAsrPlugin : Plugin() {
         if (intent?.action != Intent.ACTION_SEND) return false
         // Reopened from the list of recent apps: that audio has been handled, its access has ended.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
-        val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        // Extras of another app can be damaged.
+        val uri = runCatching { IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) }.getOrNull()
         // Once only, also when Android creates the activity again.
         intent.action = Intent.ACTION_MAIN
         intent.removeExtra(Intent.EXTRA_STREAM)
         // Any app can send this: only what another app provides, never a path into this app's files.
-        if (uri?.scheme != "content" || uri.authority?.startsWith(context.packageName) == true) return false
+        if (uri == null || !isForeign(uri.scheme, uri.authority, context.packageName)) return false
         synchronized(shared) { shared.addLast(uri) }
         return true
     }
@@ -488,8 +495,8 @@ class OfflineAsrPlugin : Plugin() {
     fun takeSharedAudio(call: PluginCall) {
         val uri = synchronized(shared) { shared.removeFirstOrNull() }
         if (uri == null) return call.resolve(JSObject().apply { put("cancelled", true) })
-        // Asking the other app for the name can take a while.
-        io.execute { call.resolve(describe(uri)) }
+        // Asking the other app for the name can take a while, and `io` may be busy with a download.
+        Thread({ call.resolve(describe(uri)) }, "OfflineAsr-shared").start()
     }
 
     override fun handleOnDestroy() {

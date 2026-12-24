@@ -300,7 +300,7 @@ export const EN: SiteContent = {
         {
           title: 'Microphone and audio files',
           paragraphs: [
-            'The microphone is used only while you record. In the Android app a recording goes on while the screen is locked or another app is open, until you stop it; a notification shows it if you allow notifications. The audio is turned into text on the device and never leaves it. In the browser it stays in memory and is then discarded. The Android app writes the recording to its private cache while it is turned into text and deletes it afterwards; if that fails or the app is closed before, it stays there and the app offers it again until it has become text, you discard it or the app’s cache is cleared. Audio files you convert are read on the device and are not uploaded.',
+            'The microphone is used only while you record. In the Android app a recording goes on while the screen is locked or another app is open, until you stop it; a notification shows it if you allow notifications. The audio is turned into text on the device and never leaves it. In the browser it stays in memory and is then discarded. The Android app writes the recording to its private cache while it is turned into text and deletes it afterwards; if that fails or the app is closed before, it stays there and the app offers it again until it has become text, you discard it or the app’s cache is cleared. Audio files you convert, also those shared from other apps, are read on the device and are not uploaded.',
           ],
         },
         {

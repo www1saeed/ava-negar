@@ -164,11 +164,15 @@ export class TranscriberStore {
     }
   }
 
-  /** Shared from other apps and waiting: for the model, or for a recording to end. */
+  /** Shared from other apps. Only offered: any app can send something without the user. */
   readonly sharedFiles = signal<readonly PickedAudioFile[]>([]);
 
   listenForShared(): void {
     this.picker.onShared?.((file) => this.sharedFiles.update((files) => [...files, file]));
+  }
+
+  dismissShared(): void {
+    this.sharedFiles.update((files) => files.slice(1));
   }
 
   /** Appends the transcription of the file that has waited longest. */

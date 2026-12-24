@@ -28,6 +28,12 @@ export const FA = {
     cancel: 'لغو',
     failed: 'فایل ذخیره نشد.',
   },
+  shared: {
+    question: (name: string) => `«\u2068${name}\u2069» از برنامه‌ای دیگر به متن تبدیل شود؟`,
+    modelFirst: 'نخست یک مدل گفتار را دانلود کنید.',
+    convert: 'تبدیل',
+    dismiss: 'نه',
+  },
   editor: {
     label: 'متن',
     placeholder: 'برای شروع، دکمهٔ میکروفون را بزنید و صحبت کنید…',
@@ -72,7 +78,6 @@ export const FA = {
   recording: {
     kept: (n: number, shown: string, stays: boolean) =>
       `${n === 1 ? 'یک' : shown} ضبط هنوز به متن تبدیل نشده است${stays ? '' : ' و با بستن برنامه از بین می‌رود'}.${n === 1 ? '' : ' اول نوبت قدیمی‌ترین است.'}`,
-    sharedWaits: (name: string) => `${name} به‌زودی، همین که ممکن شود، تبدیل می‌شود.`,
     progress: 'پیشرفت',
     cancel: 'لغو',
     cancelling: 'در حال لغو…',
