@@ -225,7 +225,7 @@ export const EN: Messages = {
     negarHint: 'Fixes spaces, half-spaces, punctuation and Arabic letters in new text.',
     suggestions: 'Word suggestions',
     suggestionsHint:
-      'New text gets the most likely spelling; words in doubt are marked and offer variants on tap. Needs Negar.',
+      'Clear misspellings in new text are corrected; words in doubt stay, are marked and offer variants on tap. Needs Negar.',
     marking: 'Marked words',
     markingHint: 'Marking more words takes a little longer after each dictation.',
     markingUnknown: 'Every word not in the dictionary',

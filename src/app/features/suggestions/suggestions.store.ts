@@ -222,8 +222,8 @@ export class SuggestionsStore {
   }
 
   /**
-   * The most likely spellings for a new piece of transcript, with the places changed. Colloquial
-   * words stay as spoken. Without the word list (it failed to load) the text stays.
+   * The safe corrections for a new piece of transcript, with the places changed. Words in doubt
+   * stay as recognized, marked with the other spelling on offer; colloquial words stay as spoken. Without the word list (it failed to load) the text stays.
    */
   async correct(text: string): Promise<Correction> {
     let words: readonly WordSuggestion[];
@@ -236,10 +236,15 @@ export class SuggestionsStore {
     let at = 0;
     const spans: Span[] = [];
     for (const w of [...words].sort((a, b) => a.start - b.start)) {
-      // Colloquial words stay as spoken unless the setting says to write them.
-      const keepSpoken =
-        w.reasons.includes('colloquial') && this.settings.colloquial() !== 'replace';
-      if (w.best === w.text || keepSpoken || w.start < at) continue;
+      if (w.best === w.text || w.start < at) continue;
+      // Colloquial words stay as spoken unless the setting says to write them. Another spelling the
+      // suggester is unsure about is only offered: applied, it replaced more right words by wrong
+      // ones than it repaired (12.24 % against 12.04 % word errors on 324 FLEURS sentences, method in
+      // https://github.com/www1saeed/ava-negar/issues/105).
+      const apply = w.reasons.includes('colloquial')
+        ? this.settings.colloquial() === 'replace'
+        : !w.uncertain || w.reasons.includes('learned');
+      if (!apply) continue;
       out += text.slice(at, w.start);
       spans.push({
         start: out.length,

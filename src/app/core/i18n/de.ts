@@ -231,7 +231,7 @@ export const DE: Messages = {
       'Korrigiert Leerzeichen, Halbleerzeichen, Satzzeichen und arabische Buchstaben in neuem Text.',
     suggestions: 'Wortvorschläge',
     suggestionsHint:
-      'Neuer Text bekommt die wahrscheinlichste Schreibung; unsichere Wörter werden markiert und bieten beim Antippen Varianten an. Braucht Negar.',
+      'Eindeutige Schreibfehler in neuem Text werden korrigiert; unsichere Wörter bleiben stehen, werden markiert und bieten beim Antippen Varianten an. Braucht Negar.',
     marking: 'Markierte Wörter',
     markingHint: 'Mehr Markierungen brauchen nach jedem Diktat etwas länger.',
     markingUnknown: 'Jedes Wort, das nicht im Wörterbuch steht',
