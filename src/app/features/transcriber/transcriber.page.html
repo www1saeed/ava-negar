@@ -164,7 +164,7 @@
     }
     @case ('ready') {
       <!-- Always there, so that screen readers announce the hint when it appears. -->
-      <div role="status">
+      <div role="status" [class.sr-only]="!store.recording.silent()">
         @if (store.recording.silent()) {
           <p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
             {{ t().recording.silent }}
@@ -443,6 +443,7 @@
 
     <div class="flex flex-col items-center gap-1">
       <button
+        #mainButton
         type="button"
         class="grid size-20 short:size-16 place-items-center rounded-full text-white shadow-lg transition active:scale-95"
         [class.bg-accent]="store.recordingStatus() === 'idle' && mainAction() !== null"
@@ -491,10 +492,14 @@
           class="btn-tool"
           [class.text-red-700]="confirmDiscard()"
           (click)="discardRecording()"
+          [attr.aria-label]="confirmDiscard() ? t().recording.discardConfirmLabel : null"
           (blur)="confirmDiscard.set(false)"
         >
           {{ confirmDiscard() ? t().recording.discardConfirm : t().recording.discard }}
         </button>
+        <span class="sr-only" role="status">{{
+          confirmDiscard() ? t().recording.discardConfirmLabel : ''
+        }}</span>
       </div>
     } @else {
       <div class="flex gap-1.5">

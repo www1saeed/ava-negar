@@ -58,6 +58,7 @@ export const DE: Messages = {
     time: 'Aufnahmezeit',
     discard: 'Verwerfen',
     discardConfirm: 'Wirklich?',
+    discardConfirmLabel: 'Wirklich? Aufnahme verwerfen',
     discarded: 'Aufnahme verworfen',
     silent: 'Keine Stimme zu hören. Ist das Mikrofon an und nah genug?',
   },
