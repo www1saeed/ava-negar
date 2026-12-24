@@ -7,7 +7,7 @@ automatically with [Negar](https://github.com/www1saeed/negar) (Virastar rules: 
 Persian instead of Arabic glyphs, punctuation, digits). No cloud, no CDN: the app works in airplane
 mode.
 
-Version [0.1.0](https://github.com/www1saeed/ava-negar/releases/tag/v0.1.0) is available on GitHub.
+The [latest release](https://github.com/www1saeed/ava-negar/releases/latest) is available on GitHub.
 
 Website and online app: **https://ava.1irani.com** (guides, how it works, downloads; the app is at
 [`/app/`](https://ava.1irani.com/app/)). Sister project: [Negar](https://negar.1irani.com/), the
@@ -464,7 +464,8 @@ Android (`plugins/capacitor-offline-asr/android/src/main/java/org/avanegar/offli
 | `AudioDecoder.kt`     | all formats (WAV too) through MediaCodec → 16 kHz mono, streamed, max. 6 h; ADPCM WAV too |
 | `ModelDownloader.kt`  | download with resume (HTTP Range), SHA-256 check                                          |
 | `ModelImporter.kt`    | offline import from a folder (SAF tree URI or path), size and SHA-256 checked on copy     |
-| `SherpaEngine.kt`     | loads/caches `OfflineRecognizer`; decodes the stream in 28 s windows (memory: one window) |
+| `SherpaEngine.kt`     | loads/caches `OfflineRecognizer`; decodes the stream in pieces up to 28 s (one in memory) |
+| `PauseSplitter.kt`    | finds where to cut long audio: at a pause, else at the quietest spot                      |
 | `ModelSpec.kt`        | validates the model description (safe file names, https only)                             |
 
 sherpa-onnx comes as an AAR from JitPack (`com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4`; the
@@ -474,8 +475,8 @@ only the ABIs `arm64-v8a`, `armeabi-v7a` and `x86_64`.
 Audio files: "فایل" opens a file picker (Android: system dialog, `content://` URI, no storage
 permission needed). Anything MediaCodec decodes is supported, plus ADPCM WAV, up to 6 hours.
 
-Known limits: audio is decoded in fixed 28 s chunks, so a word at a boundary can be cut (better:
-cut at pauses with the sherpa-onnx VAD; the browser engine already cuts at the quietest spot). In the
+Known limits: long audio is decoded in pieces of at most 28 s. Both engines cut at the longest clear
+pause near the limit, else at the quietest spot; without any pause a word can still be split. In the
 browser the file picker returns a `blob:` URL that the WebAssembly engine reads directly.
 
 ## License
