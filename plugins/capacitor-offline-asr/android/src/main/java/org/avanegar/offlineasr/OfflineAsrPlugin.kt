@@ -5,10 +5,12 @@ import android.app.Activity
 import android.content.Intent
 import android.media.MediaCodec
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import android.system.ErrnoException
 import android.system.OsConstants
 import androidx.activity.result.ActivityResult
+import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
@@ -34,12 +36,16 @@ import java.util.concurrent.Executors
  */
 @CapacitorPlugin(
     name = "OfflineAsr",
-    permissions = [Permission(alias = OfflineAsrPlugin.MICROPHONE, strings = [Manifest.permission.RECORD_AUDIO])],
+    permissions = [
+        Permission(alias = OfflineAsrPlugin.MICROPHONE, strings = [Manifest.permission.RECORD_AUDIO]),
+        Permission(alias = OfflineAsrPlugin.NOTIFICATIONS, strings = [Manifest.permission.POST_NOTIFICATIONS]),
+    ],
 )
 class OfflineAsrPlugin : Plugin() {
 
     companion object {
         const val MICROPHONE = "microphone"
+        const val NOTIFICATIONS = "notifications"
         const val DEFAULT_THREADS = 2
     }
 
@@ -104,7 +110,12 @@ class OfflineAsrPlugin : Plugin() {
         if (getPermissionState(MICROPHONE) == PermissionState.GRANTED) {
             checkPermissions(call)
         } else {
-            requestPermissionForAlias(MICROPHONE, call, "onMicrophonePermission")
+            // Together with the microphone, so it is asked once: the notification of a recording has
+            // a stop button, but the recording does not depend on it.
+            val aliases =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(MICROPHONE, NOTIFICATIONS)
+                else arrayOf(MICROPHONE)
+            requestPermissionForAliases(aliases, call, "onMicrophonePermission")
         }
     }
 
@@ -254,10 +265,35 @@ class OfflineAsrPlugin : Plugin() {
         }
         try {
             recorder.start(keep = call.getArray("keep")?.toList<String>().orEmpty().map(::File))
+            RecordingService.start(context) {
+                // The microphone goes off at once, even if the page is frozen. The event is the same
+                // as for a lost microphone: the app then fetches the recording and converts it.
+                recorder.finish()
+                notifyListeners("recordingInterrupted", JSObject())
+            }
             call.resolve()
         } catch (e: Exception) {
             call.fail(e, "MIC_UNAVAILABLE")
         }
+    }
+
+    /** What an earlier run of the app left behind; empty while recording. */
+    @PluginMethod
+    fun getRecordings(call: PluginCall) {
+        io.execute {
+            try {
+                val found = if (recorder.isRecording) emptyList() else Pcm16Recorder.leftovers(recordings, AudioDecoder.TARGET_RATE)
+                call.resolve(JSObject().apply { put("recordings", JSArray(found.map(::recording))) })
+            } catch (e: Exception) {
+                call.fail(e)
+            }
+        }
+    }
+
+    private fun recording(result: Pcm16Recorder.Result) = JSObject().apply {
+        put("filePath", result.file.absolutePath)
+        put("durationMs", result.durationMs)
+        put("interrupted", result.interrupted)
     }
 
     @PluginMethod
@@ -272,19 +308,16 @@ class OfflineAsrPlugin : Plugin() {
 
     @PluginMethod
     fun discardRecording(call: PluginCall) {
+        RecordingService.stop(context)
         recorder.release()
         call.resolve()
     }
 
     @PluginMethod
     fun stopRecording(call: PluginCall) {
+        RecordingService.stop(context)
         try {
-            val result = recorder.stop()
-            call.resolve(JSObject().apply {
-                put("filePath", result.file.absolutePath)
-                put("durationMs", result.durationMs)
-                put("interrupted", result.interrupted)
-            })
+            call.resolve(recording(recorder.stop()))
         } catch (e: Exception) {
             call.fail(e, "RECORDING_FAILED")
         }
@@ -314,7 +347,6 @@ class OfflineAsrPlugin : Plugin() {
                 val result = engine.transcribeStream(spec, threads) { sink -> AudioDecoder.decode(context, source, sink) }
                 if (result.audioSamples == 0L) return@execute call.reject("The audio file contains no sound", "AUDIO_EMPTY")
                 // Our own recording is not kept once it is text (a file the user picked is theirs).
-                if (!isUri) ownRecording(source)?.delete()
                 call.resolve(JSObject().apply {
                     put("text", result.text)
                     put("elapsedMs", (System.nanoTime() - started) / 1_000_000)
@@ -394,7 +426,9 @@ class OfflineAsrPlugin : Plugin() {
     }
 
     override fun handleOnDestroy() {
-        recorder.release()
+        RecordingService.stop(context)
+        // Not deleted: it is offered at the next start (getRecordings).
+        if (recorder.isRecording) runCatching { recorder.stop() }
         io.shutdownNow()
         inference.execute { engine.release() }
         inference.shutdown()

@@ -28,6 +28,7 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
   private readonly hotwordSpecs: HotwordSpecs;
   /** Recorded, but not text yet: files in the app's cache. */
   private kept: RecordingResult[] = [];
+  private restored: Promise<void> | undefined;
   /** For the running recording. */
   private listeners: PluginListenerHandle[] = [];
 
@@ -81,6 +82,8 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     if (onInterrupted) {
       this.listeners.push(await this.plugin.addListener('recordingInterrupted', onInterrupted));
     }
+    // Known first: starting deletes every recording it is not told to keep.
+    await this.restoreRecordings();
     try {
       await this.plugin.startRecording({ keep: this.kept.map((r) => r.filePath) });
     } catch (e) {
@@ -108,6 +111,19 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     return this.transcribeKept(recorded);
   }
 
+  /** Recordings of an earlier run that never became text, e.g. because Android ended the app. */
+  restoreRecordings(): Promise<void> {
+    return (this.restored ??= this.plugin.getRecordings().then(
+      ({ recordings }) => {
+        this.kept = [...recordings, ...this.kept];
+      },
+      (e: unknown) => {
+        console.warn(e);
+        this.restored = undefined; // Asked again before the next recording.
+      },
+    ));
+  }
+
   keptRecordings(): number {
     return this.kept.length;
   }
@@ -125,15 +141,19 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
   /** The recording is let go only once it is text, or when another try cannot help. */
   private async transcribeKept(recorded: RecordingResult): Promise<TranscriptionResult> {
     const { filePath, durationMs, interrupted } = recorded;
-    const letGo = () => (this.kept = this.kept.filter((r) => r !== recorded));
+    // Deleted only here, once the text has arrived: a conversion can outlive the page.
+    const letGo = async () => {
+      this.kept = this.kept.filter((r) => r !== recorded);
+      await this.plugin.deleteRecording({ filePath }).catch(() => undefined);
+    };
     try {
       const { rawText } = await this.transcribeAudioFile(filePath);
-      letGo();
+      await letGo();
       return { rawText, durationMs, interrupted };
     } catch (e) {
       // Nothing in it, or the system has cleared the cache.
       const code = e instanceof SpeechError ? e.code : null;
-      if (code === 'NO_SPEECH' || code === 'AUDIO_MISSING') letGo();
+      if (code === 'NO_SPEECH' || code === 'AUDIO_MISSING') await letGo();
       throw e;
     }
   }

@@ -149,9 +149,11 @@ export interface OfflineAsrPlugin {
   /** Optional warm-up: loads the model into memory so the first transcription is fast. */
   loadModel(options: ModelOptions & { threads?: number }): Promise<void>;
 
+  /** Recordings an earlier run of the app left behind, oldest first; none while recording. */
+  getRecordings(): Promise<{ recordings: RecordingResult[] }>;
   /** Deletes earlier recordings, except those at `keep`. */
   startRecording(options?: { keep?: string[] }): Promise<void>;
-  /** Deletes a recording that `transcribe` did not (it deletes only after success). */
+  /** Deletes a recording once its text has arrived or the user discards it. */
   deleteRecording(options: { filePath: string }): Promise<void>;
   stopRecording(): Promise<RecordingResult>;
   /** Ends the recording and deletes it; does nothing when none is running. */
@@ -170,7 +172,10 @@ export interface OfflineAsrPlugin {
     eventName: 'recordingLevel',
     listener: (event: RecordingLevelEvent) => void,
   ): Promise<PluginListenerHandle>;
-  /** The running recording has failed; `stopRecording` delivers what came before. */
+  /**
+   * The running recording has failed, or the user ended it in the notification; `stopRecording`
+   * delivers what was recorded.
+   */
   addListener(
     eventName: 'recordingInterrupted',
     listener: () => void,

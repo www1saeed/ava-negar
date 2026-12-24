@@ -140,6 +140,23 @@ describe('startMicrophoneCapture', () => {
     expect(track.stop).toHaveBeenCalled();
   });
 
+  it('keeps the screen on until the recording ends', async () => {
+    fakeDevices();
+    const release = vi.fn(async () => undefined);
+    const request = vi.fn(async () => ({ release }));
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } });
+    try {
+      const capture = await startMicrophoneCapture();
+      await Promise.resolve();
+      expect(request).toHaveBeenCalledWith('screen');
+      expect(release).not.toHaveBeenCalled();
+      await capture.stop();
+      expect(release).toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(navigator, 'wakeLock');
+    }
+  });
+
   it('reports the level until the recording ends', async () => {
     vi.useFakeTimers();
     try {

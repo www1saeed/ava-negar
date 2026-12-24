@@ -47,6 +47,8 @@ export class TranscriberStore {
   readonly recording = new RecordingMonitor();
   /** How many recordings could not be converted and can be tried again. */
   readonly keptRecordings = signal(0);
+  /** Kept recordings are offered again after a restart. */
+  readonly recordingsOutliveApp = !!this.engine.restoreRecordings;
   readonly recordingStatus = signal<RecordingStatus>('idle');
   private readonly settings = inject(AppSettings);
   /** Clean up new text with Negar (a remembered setting). */
@@ -102,6 +104,8 @@ export class TranscriberStore {
     const done = this.pendingTasks.add();
     try {
       await before;
+      await this.engine.restoreRecordings?.();
+      this.keptRecordings.set(this.engine.keptRecordings());
       this.modelStatus.set((await this.engine.isModelDownloaded()) ? 'ready' : 'missing');
     } catch (e) {
       this.fail(e);

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_asr_channel">Aufnahme</string>
+    <string name="offline_asr_recording">Aufnahme läuft</string>
+    <string name="offline_asr_stop">Beenden</string>
+</resources>

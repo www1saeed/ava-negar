@@ -55,6 +55,10 @@ export class OfflineAsrWeb extends WebPlugin implements OfflineAsrPlugin {
     throw this.unimplemented('stopRecording is not available on web yet.');
   }
 
+  async getRecordings(): Promise<{ recordings: RecordingResult[] }> {
+    return { recordings: [] };
+  }
+
   async deleteRecording(): Promise<void> {
     throw this.unimplemented('deleteRecording is not available on web yet.');
   }

@@ -465,16 +465,17 @@ picker), `deleteModel`, `loadModel`, `startRecording`, `stopRecording`, `transcr
 
 Android (`plugins/capacitor-offline-asr/android/src/main/java/org/avanegar/offlineasr/`):
 
-| File                  | Job                                                                                       |
-| --------------------- | ----------------------------------------------------------------------------------------- |
-| `OfflineAsrPlugin.kt` | Capacitor methods, file and folder pickers; inference on its own thread                   |
-| `Pcm16Recorder.kt`    | recording with `AudioRecord`, 16 kHz mono PCM16, as WAV                                   |
-| `AudioDecoder.kt`     | all formats (WAV too) through MediaCodec → 16 kHz mono, streamed, max. 6 h; ADPCM WAV too |
-| `ModelDownloader.kt`  | download with resume (HTTP Range), SHA-256 check                                          |
-| `ModelImporter.kt`    | offline import from a folder (SAF tree URI or path), size and SHA-256 checked on copy     |
-| `SherpaEngine.kt`     | loads/caches `OfflineRecognizer`; decodes the stream in pieces up to 28 s (one in memory) |
-| `PauseSplitter.kt`    | finds where to cut long audio: at a pause, else at the quietest spot                      |
-| `ModelSpec.kt`        | validates the model description (safe file names, https only)                             |
+| File                  | Job                                                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| `OfflineAsrPlugin.kt` | Capacitor methods, file and folder pickers; inference on its own thread                      |
+| `RecordingService.kt` | Keeps the microphone in the background (foreground service), notification with a stop button |
+| `Pcm16Recorder.kt`    | recording with `AudioRecord`, 16 kHz mono PCM16, as WAV                                      |
+| `AudioDecoder.kt`     | all formats (WAV too) through MediaCodec → 16 kHz mono, streamed, max. 6 h; ADPCM WAV too    |
+| `ModelDownloader.kt`  | download with resume (HTTP Range), SHA-256 check                                             |
+| `ModelImporter.kt`    | offline import from a folder (SAF tree URI or path), size and SHA-256 checked on copy        |
+| `SherpaEngine.kt`     | loads/caches `OfflineRecognizer`; decodes the stream in pieces up to 28 s (one in memory)    |
+| `PauseSplitter.kt`    | finds where to cut long audio: at a pause, else at the quietest spot                         |
+| `ModelSpec.kt`        | validates the model description (safe file names, https only)                                |
 
 sherpa-onnx comes as an AAR from JitPack (`com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4`; the
 version can be overridden with `sherpaOnnxVersion` in `android/variables.gradle`). The app packages

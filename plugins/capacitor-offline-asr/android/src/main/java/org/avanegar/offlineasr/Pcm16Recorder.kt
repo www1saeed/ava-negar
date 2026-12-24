@@ -20,7 +20,7 @@ class Pcm16Recorder(
     private val outputDir: File,
     /** Loudness of the last [LEVELS_PER_SECOND]th of a second as root mean square, 0 to 1. */
     private val onLevel: (Double) -> Unit = {},
-    /** Reading or writing failed: nothing is recorded any more, [stop] delivers what came before. */
+    /** Reading or writing failed, or the limit is reached: [stop] delivers what came before. */
     private val onInterrupted: () -> Unit = {},
 ) {
 
@@ -76,6 +76,15 @@ class Pcm16Recorder(
         thread.start()
     }
 
+    /** Ends the capture and frees the microphone; [stop] still delivers the recording. */
+    @Synchronized
+    fun finish() {
+        val s = session ?: return
+        s.running = false
+        // Stopped already, e.g. pressed twice: then this does nothing.
+        runCatching { s.record.stop() }
+    }
+
     @Synchronized
     fun stop(): Result {
         val s = session ?: error("No recording is running")
@@ -125,9 +134,17 @@ class Pcm16Recorder(
                 }
                 s.file.write(bytes, 0, n * 2)
                 s.bytesWritten += n * 2
+                if (s.bytesWritten >= MAX_BYTES_PER_HZ * sampleRateHz) {
+                    // Forgotten, most likely: longer audio would be refused. What is there is fine.
+                    s.running = false
+                    runCatching { s.record.stop() }
+                    runCatching { onInterrupted() }
+                }
                 // Only a display: whatever goes wrong there must not end the recording.
                 runCatching { onLevel(sqrt(sum / n) / 32768) }
             }
+            // Complete already now, in case the app ends before stop() fetches it.
+            writeWavHeader(s.file, s.bytesWritten, sampleRateHz)
         } catch (t: Throwable) {
             // stop() can end a read with an error; that is no interruption.
             if (!s.running) return
@@ -141,6 +158,30 @@ class Pcm16Recorder(
         private const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
         private const val LEVELS_PER_SECOND = 10
         const val WAV_HEADER_BYTES = 44
+        /** Two bytes a sample, a minute less than the converter takes. */
+        private const val MAX_BYTES_PER_HZ = (AudioDecoder.MAX_SECONDS - 60) * 2L
+
+        /**
+         * Recordings that never became text, oldest first: the process ended before. A header that
+         * was not finished, because the process ended while recording, is completed.
+         */
+        fun leftovers(dir: File, sampleRateHz: Int): List<Result> =
+            dir.listFiles { f -> f.name.startsWith("rec-") }.orEmpty().sortedBy { it.name }.mapNotNull { path ->
+                val dataBytes = (path.length() - WAV_HEADER_BYTES) / 2 * 2
+                if (dataBytes <= 0) {
+                    path.delete()
+                    return@mapNotNull null
+                }
+                // One that cannot be read must not hide the others.
+                runCatching {
+                    RandomAccessFile(path, "rw").use { file ->
+                        file.seek(WAV_HEADER_BYTES - 4L)
+                        val finished = Integer.reverseBytes(file.readInt()).toLong() == dataBytes
+                        if (!finished) writeWavHeader(file, dataBytes, sampleRateHz)
+                        Result(path, dataBytes / 2 * 1000 / sampleRateHz, interrupted = !finished)
+                    }
+                }.getOrNull()
+            }
 
         /** Writes a canonical 44-byte PCM16 mono WAV header at the start of [file]. */
         fun writeWavHeader(file: RandomAccessFile, dataBytes: Long, sampleRateHz: Int) {

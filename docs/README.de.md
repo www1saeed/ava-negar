@@ -480,6 +480,7 @@ Android (`plugins/capacitor-offline-asr/android/src/main/java/org/avanegar/offli
 | Datei                 | Aufgabe                                                                                             |
 | --------------------- | --------------------------------------------------------------------------------------------------- |
 | `OfflineAsrPlugin.kt` | Capacitor-Methoden, Dateiauswahl (`ACTION_OPEN_DOCUMENT`); Inferenz auf eigenem Thread              |
+| `RecordingService.kt` | Behält das Mikrofon im Hintergrund (Vordergrunddienst), Benachrichtigung mit Stopp-Knopf            |
 | `Pcm16Recorder.kt`    | Aufnahme mit `AudioRecord`, 16 kHz mono PCM16, als WAV                                              |
 | `AudioDecoder.kt`     | alle Formate (auch WAV) über MediaCodec → 16 kHz mono, gestreamt, max. 6 h                          |
 | `ModelDownloader.kt`  | Download mit Fortsetzen (HTTP Range), SHA-256-Prüfung                                               |
