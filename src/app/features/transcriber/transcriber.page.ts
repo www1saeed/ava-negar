@@ -358,7 +358,7 @@ export class TranscriberPage implements OnInit {
       run: () => {
         const moved = offer.accept();
         if (!moved) return;
-        this.flash(offer.replaces ? t.selectionReplaced : t.inserted, moved.undo);
+        this.flash(moved.replaced ? t.selectionReplaced : t.inserted, moved.undo);
         const place = () => {
           const editor = this.editor().nativeElement;
           editor.focus();
