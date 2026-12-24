@@ -88,9 +88,13 @@ appTest('a small screen shows all tools without scrolling', async ({ page, pages
     sessionStorage.setItem('ava.carryOver', JSON.stringify({ text: 'خاست برود', raw: 'خاست' }));
   });
   await page.reload();
-  await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible();
+  // The word lists load first, which takes some seconds in WebKit.
+  await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible({ timeout: 20_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  for (const name of ['Half-space and punctuation bar', 'Compare', 'Copy', 'Clear']) {
+  // Some WebKit builds cannot store models and say so instead.
+  await expect(page.getByText('Checking the model')).toHaveCount(0);
+  await expect(page.getByRole('checkbox')).toBeInViewport({ ratio: 1 });
+  for (const name of ['Persian keyboard', 'Written style', 'Compare', 'Copy', 'Clear']) {
     const button = page.getByRole('button', { name, exact: true });
     // Hit at its centre: neither below the screen nor under the action bar.
     expect(
@@ -100,6 +104,24 @@ appTest('a small screen shows all tools without scrolling', async ({ page, pages
       }),
       name,
     ).toBe(true);
+  }
+  // The labels are of another length in the other languages; the row must not wrap or get covered.
+  for (const [language, compare] of [
+    ['de', 'Vergleich'],
+    ['fa', 'مقایسه'],
+  ]) {
+    await page.evaluate(
+      (code) => localStorage.setItem('CapacitorStorage.app.language', code),
+      language,
+    );
+    await page.reload();
+    await expect(page.getByRole('button', { name: compare, exact: true })).toBeVisible();
+    await expect(page.locator('.mark-uncertain').first()).toBeAttached({ timeout: 20_000 });
+    const tops = await page
+      .locator('.btn-tool')
+      .evaluateAll((all) => all.map((element) => element.getBoundingClientRect().top));
+    expect(tops, language).toEqual([tops[0], tops[0]]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   }
 });
 

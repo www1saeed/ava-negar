@@ -134,7 +134,7 @@ export class TranscriberPage implements OnInit {
     let before = this.store.modelStatus();
     effect((onCleanup) => {
       const status = this.store.modelStatus();
-      const arrived = status === 'ready' && before !== 'checking';
+      const arrived = status === 'ready' && before === 'downloading';
       before = status;
       this.readyNotice.set(arrived);
       if (!arrived) return;
@@ -187,7 +187,10 @@ export class TranscriberPage implements OnInit {
     const status = this.store.recordingStatus();
     const model = this.store.modelStatus();
     const t = this.t();
-    return status !== 'idle' || model === 'ready' ? t.status[status] : t.status.model[model];
+    if (status !== 'idle' || model === 'ready') return t.status[status];
+    // Started in the settings, perhaps for another model: it goes on after they are closed.
+    if (model !== 'downloading' && this.settings.job()) return t.status.model.busy;
+    return t.status.model[model];
   });
   /** The main button records, or downloads the model while there is none; null: disabled. */
   protected readonly mainAction = computed(() => {
@@ -259,7 +262,10 @@ export class TranscriberPage implements OnInit {
   }
 
   protected onTextInput(event: Event): void {
-    this.store.editText((event.target as HTMLTextAreaElement).value);
+    const editor = event.target as HTMLTextAreaElement;
+    this.store.editText(editor.value);
+    // Pasting from a menu, voice input and autocorrect move the cursor without a key or click.
+    this.trackCaret(editor);
   }
 
   protected trackCaret(editor: HTMLTextAreaElement): void {

@@ -66,6 +66,20 @@ describe('word suggestions in the editor', () => {
     expect(root.querySelector('.mark-uncertain')).toBeNull();
   });
 
+  it('follows the cursor when text is inserted without a key press', async () => {
+    const { fixture, root, editor } = await setup('');
+    editor.focus();
+    await fixture.whenStable();
+    // As a paste from a menu or voice input: only an input event, the cursor after the text.
+    // Setting the value moves the cursor to its end; no select event, which would update it.
+    editor.value = 'من به خانه';
+    editor.dispatchEvent(new Event('input'));
+    await wait(400);
+    await fixture.whenStable();
+    const bar = root.querySelector('app-suggestion-bar [role="toolbar"]') as HTMLElement;
+    expect(bar.getAttribute('aria-label')).toContain('خانه');
+  });
+
   it('marks an unknown word without suggestions and lets the user type its replacement', async () => {
     const { fixture, root, editor } = await setup('او زنبلیک گفت');
     expect(Array.from(root.querySelectorAll('.mark-unknown')).map((m) => m.textContent)).toEqual([

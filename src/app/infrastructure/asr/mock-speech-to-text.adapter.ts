@@ -1,6 +1,7 @@
 import {
   DownloadCancelledError,
   type DownloadProgressCallback,
+  SpeechError,
   type SpeechModelManager,
   type FileTranscriptionResult,
   type SpeechToTextEngine,
@@ -89,7 +90,8 @@ export class MockSpeechToTextAdapter implements SpeechToTextEngine {
   }
 
   private async assertModel(): Promise<void> {
-    if (!(await this.ready())) throw new Error('The speech model is not downloaded yet.');
+    if (!(await this.ready()))
+      throw new SpeechError('MODEL_MISSING', 'The speech model is not downloaded yet.');
   }
 
   private sleep(ms: number): Promise<void> {

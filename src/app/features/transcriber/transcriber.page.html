@@ -188,7 +188,9 @@
   }
 
   @if (store.error(); as error) {
-    <p class="rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert" dir="auto">{{ error }}</p>
+    <p class="rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert" dir="auto">
+      {{ i18n.errorText(error) }}
+    </p>
   }
 
   <!-- Editor and character bar count as one for the focus, so Tab can reach the bar. -->
@@ -220,7 +222,7 @@
         class="editor-text relative flex-1 resize-none overflow-y-auto bg-transparent outline-none"
         dir="rtl"
         lang="fa"
-        [placeholder]="t().editor.placeholder"
+        [placeholder]="mainAction() === 'download' ? '' : t().editor.placeholder"
         [value]="store.text()"
         [readOnly]="!draft.ready()"
         [appPersianTyping]="keyboard.mode() === 'keyboard' && keyboard.physicalPersian()"
@@ -311,6 +313,7 @@
           class="btn-tool"
           [appTooltip]="t().editor.writtenHint"
           [tooltipLabel]="t().editor.written"
+          [attr.aria-description]="t().editor.writtenHint"
           [disabled]="!suggestions.colloquialCount() || busy()"
           (click)="toWritten()"
         >
@@ -323,6 +326,7 @@
         class="btn-tool"
         [appTooltip]="t().editor.compareHint"
         [tooltipLabel]="t().editor.compare"
+        [attr.aria-description]="t().editor.compareHint"
         [disabled]="!store.rawText()"
         [attr.aria-pressed]="showDiff()"
         (click)="showDiff.set(!showDiff())"
