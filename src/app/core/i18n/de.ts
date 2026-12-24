@@ -56,7 +56,7 @@ export const DE: Messages = {
   },
   recording: {
     kept: (n: number, shown: string) =>
-      `${n === 1 ? 'Eine Aufnahme ist' : `${shown} Aufnahmen sind`} noch kein Text und ${n === 1 ? 'geht' : 'gehen'} beim Schließen der App verloren.`,
+      `${n === 1 ? 'Eine Aufnahme ist' : `${shown} Aufnahmen sind`} noch kein Text und ${n === 1 ? 'geht' : 'gehen'} beim Schließen der App verloren.${n === 1 ? '' : ' Die älteste kommt zuerst dran.'}`,
     reloadWaits: 'Das Neuladen wartet so lange.',
     again: 'Noch einmal umwandeln',
     time: 'Aufnahmezeit',

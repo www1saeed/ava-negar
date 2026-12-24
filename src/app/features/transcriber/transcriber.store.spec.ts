@@ -103,6 +103,20 @@ describe('TranscriberStore', () => {
     expect(store.hasText()).toBe(true);
   });
 
+  it('does not show a recording that broke off while it was starting', async () => {
+    const store = setup();
+    await store.init();
+    const engine: SpeechToTextEngine = fakes.engine;
+    const start = engine.startRecording.bind(engine);
+    vi.spyOn(engine, 'startRecording').mockImplementation(async (onLevel, onInterrupted) => {
+      await start(onLevel);
+      onInterrupted!();
+    });
+    await store.toggleRecording();
+    await vi.waitFor(() => expect(store.recordingStatus()).toBe('idle'));
+    expect(store.hasText()).toBe(true);
+  });
+
   it('offers a failed recording again until it is text', async () => {
     const store = setup();
     await store.init();

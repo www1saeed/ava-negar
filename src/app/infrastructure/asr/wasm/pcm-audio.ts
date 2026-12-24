@@ -233,11 +233,13 @@ export async function startMicrophoneCapture(
   });
   const startedAt = performance.now();
   let durationMs = 0;
+  let ended = false;
   let stopping = false;
   let interrupted = false;
   // Also comes by itself, after an error or when the microphone is gone: then free it now, and
   // stop() delivers what was recorded until here.
   recorder.addEventListener('stop', () => {
+    ended = true;
     durationMs = Math.round(performance.now() - startedAt);
     releaseMicrophone();
     if (stopping) return;
@@ -257,12 +259,14 @@ export async function startMicrophoneCapture(
             .arrayBuffer()
             .then((bytes) => resolve({ bytes, durationMs, interrupted }), reject);
         };
-        if (recorder.state === 'inactive') {
+        if (ended || failure) {
           finish();
           return;
         }
-        stopping = true;
         recorder.addEventListener('stop', finish, { once: true });
+        // Already stopping by itself: its last audio and the event are on their way.
+        if (recorder.state === 'inactive') return;
+        stopping = true;
         try {
           recorder.stop();
         } catch (e) {
