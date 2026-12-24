@@ -41,6 +41,9 @@ object AudioDecoder {
                 FileInputStream(source)
             }
         }
+        // A file that is gone or no longer allowed fails here with its own exception; the readers
+        // below would hide it.
+        open().close()
         if (AdpcmWav.isAdpcm(open)) return AdpcmWav.decode(open, sink, MAX_SAMPLES) { tooLong() }
         val extractor = MediaExtractor()
         try {

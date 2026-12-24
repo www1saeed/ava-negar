@@ -308,7 +308,7 @@ class OfflineAsrPlugin : Plugin() {
     private fun transcribeErrorCode(e: Throwable) = when (e) {
         is AudioDecoder.TooLongException -> "AUDIO_TOO_LONG"
         // Moved or deleted since it was picked, or a cloud file while offline.
-        is FileNotFoundException -> "AUDIO_MISSING"
+        is FileNotFoundException, is SecurityException -> "AUDIO_MISSING"
         // Another app took the decoder: the file is fine and a second attempt may work.
         is MediaCodec.CodecException -> when (e.errorCode) {
             MediaCodec.CodecException.ERROR_INSUFFICIENT_RESOURCE, MediaCodec.CodecException.ERROR_RECLAIMED -> "TRANSCRIBE_FAILED"
