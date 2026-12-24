@@ -97,6 +97,25 @@ export const DE: Messages = {
     noSpace: (mb: string) => `Nicht genug Speicher für das Modell (${mb} MB nötig).`,
     downloadFailed:
       'Der Modell-Download ist fehlgeschlagen. Bitte die Internetverbindung prüfen und erneut versuchen.',
+    micDenied:
+      'Das Mikrofon ist nicht freigegeben. Bitte in den Browser- oder Geräteeinstellungen für AVA Negar erlauben.',
+    micUnavailable:
+      'Das Mikrofon lässt sich nicht starten. Bitte prüfen, ob eines angeschlossen ist und keine andere App es nutzt.',
+    recordingFailed: 'Die Aufnahme wurde unterbrochen. Bitte noch einmal aufnehmen.',
+    audioUnsupported:
+      'Diese Audiodatei lässt sich nicht lesen. Sie ist beschädigt oder hat ein nicht unterstütztes Format; MP3, M4A oder WAV versuchen.',
+    audioTooLong: (minutes: string | null) =>
+      `Das Audio ist zu lang${minutes ? ` (Grenze: ${minutes} Minuten)` : ''}. Bitte kürzere Teile verwenden.`,
+    audioMissing: 'Die Audiodatei lässt sich nicht mehr öffnen. Bitte erneut auswählen.',
+    pickFailed: 'Die Dateiauswahl lässt sich auf diesem Gerät nicht öffnen.',
+    noSpeech:
+      'Es wurde keine Sprache erkannt. Bitte Mikrofon oder Datei prüfen und erneut versuchen.',
+    modelMissing: 'Das Sprachmodell ist noch nicht auf dem Gerät. Bitte zuerst laden.',
+    modelLoadFailed:
+      'Das Sprachmodell ließ sich nicht laden. Andere Apps oder Tabs schließen oder ein kleineres Modell wählen. Erst wenn das nicht hilft, das Modell löschen und neu laden.',
+    outOfMemory:
+      'Der Arbeitsspeicher reicht nicht. Andere Apps oder Tabs schließen oder eine kürzere Datei oder ein kleineres Modell verwenden.',
+    transcribeFailed: 'Die Umwandlung in Text ist fehlgeschlagen. Bitte erneut versuchen.',
     opfsUnsupported:
       'Dieser Browser kann keine Modelle speichern. Bitte ein aktuelles Chrome, Edge oder Firefox verwenden.',
   },

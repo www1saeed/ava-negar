@@ -1,9 +1,11 @@
 import type { AsrModelSpec } from 'capacitor-offline-asr';
-import type {
-  DownloadProgressCallback,
-  FileTranscriptionResult,
-  SpeechToTextEngine,
-  TranscriptionResult,
+import {
+  type DownloadProgressCallback,
+  type FileTranscriptionResult,
+  SpeechError,
+  type SpeechErrorCode,
+  type SpeechToTextEngine,
+  type TranscriptionResult,
 } from '../../core/domain';
 import type { CatalogModelManager } from './catalog-model-manager';
 import {
@@ -14,6 +16,7 @@ import {
 } from './wasm/pcm-audio';
 import { SherpaWorkerClient } from './wasm/sherpa-worker-client';
 import { HotwordSpecs } from './hotwords';
+import { toSpeechError } from './speech-errors';
 
 /** Browser audio input; replaced in tests. */
 export interface WasmAudio {
@@ -60,28 +63,33 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   async startRecording(): Promise<void> {
     if (this.capture) throw new Error('Recording is already running.');
     await this.assertModel();
-    this.capture = await this.audio.startCapture();
+    this.capture = await coded('MIC_UNAVAILABLE', () => this.audio.startCapture());
   }
 
   async stopAndTranscribe(): Promise<TranscriptionResult> {
     const capture = this.capture;
     if (!capture) throw new Error('No recording is running.');
     this.capture = null;
-    const { bytes, durationMs } = await capture.stop();
-    return { rawText: await this.transcribeBytes(bytes), durationMs };
+    const { bytes, durationMs } = await coded('RECORDING_FAILED', () => capture.stop());
+    // Stopped before the browser delivered anything.
+    if (!bytes.byteLength) throw new SpeechError('NO_SPEECH');
+    return { rawText: await this.transcribeBytes(bytes, 'RECORDING_FAILED'), durationMs };
   }
 
   async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {
     if (!filePath) throw new Error('filePath is empty.');
     await this.assertModel();
-    return { rawText: await this.transcribeBytes(await this.audio.read(filePath)) };
+    const bytes = await coded('AUDIO_UNSUPPORTED', () => this.audio.read(filePath));
+    return { rawText: await this.transcribeBytes(bytes, 'AUDIO_UNSUPPORTED') };
   }
 
-  private async transcribeBytes(bytes: ArrayBuffer): Promise<string> {
-    const samples = await this.audio.decode(bytes);
-    await this.loadModel();
+  private async transcribeBytes(bytes: ArrayBuffer, unreadable: SpeechErrorCode): Promise<string> {
+    const samples = await coded(unreadable, () => this.audio.decode(bytes));
+    await coded('MODEL_LOAD_FAILED', () => this.loadModel());
     const texts: string[] = [];
-    for (const piece of splitAtPauses(samples)) texts.push(await this.worker.transcribe(piece));
+    for (const piece of splitAtPauses(samples)) {
+      texts.push(await coded('TRANSCRIBE_FAILED', () => this.worker.transcribe(piece)));
+    }
     return texts.filter((t) => t.length > 0).join(' ');
   }
 
@@ -107,7 +115,7 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
 
   private async assertModel(): Promise<void> {
     if (!(await this.engineModelInstalled())) {
-      throw new Error('The speech model is not downloaded yet.');
+      throw new SpeechError('MODEL_MISSING', 'The speech model is not downloaded yet.');
     }
   }
 
@@ -125,5 +133,14 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
       .catch(() => {
         // A failed warm-up shows up again (with its error) on the first transcription.
       });
+  }
+}
+
+/** Runs one step; its failure gets `code`, unless the error says more. */
+async function coded<T>(code: SpeechErrorCode, step: () => Promise<T>): Promise<T> {
+  try {
+    return await step();
+  } catch (e) {
+    throw toSpeechError(e, code);
   }
 }

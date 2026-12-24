@@ -94,6 +94,24 @@ export const EN: Messages = {
     checksum: 'The model files are incomplete or damaged (SHA-256 check failed).',
     noSpace: (mb: string) => `Not enough space for the model (${mb} MB needed).`,
     downloadFailed: 'The model download failed. Check the internet connection and try again.',
+    micDenied:
+      'The microphone is not allowed. Allow it for AVA Negar in the settings of your browser or device.',
+    micUnavailable:
+      'The microphone could not be started. Check that one is connected and no other app is using it.',
+    recordingFailed: 'The recording was interrupted. Please record again.',
+    audioUnsupported:
+      'This audio file cannot be read. It may be damaged or in an unsupported format; try MP3, M4A or WAV.',
+    audioTooLong: (minutes: string | null) =>
+      `The audio is too long${minutes ? ` (limit: ${minutes} minutes)` : ''}. Use shorter parts.`,
+    audioMissing: 'The audio file cannot be opened any more. Please choose it again.',
+    pickFailed: 'The file selection could not be opened on this device.',
+    noSpeech: 'No speech was recognized. Check the microphone or the file and try again.',
+    modelMissing: 'The speech model is not on this device yet. Download it first.',
+    modelLoadFailed:
+      'The speech model could not be loaded. Close other apps or tabs or choose a smaller model. Only if that does not help, delete the model and download it again.',
+    outOfMemory:
+      'There is not enough memory. Close other apps or tabs, or use a shorter file or a smaller model.',
+    transcribeFailed: 'Converting to text failed. Please try again.',
     opfsUnsupported:
       'This browser cannot store models. Please use a current Chrome, Edge or Firefox.',
   },
