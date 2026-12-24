@@ -56,6 +56,14 @@ export const FA = {
     undo: 'برگرداندن',
     cleared: 'متن پاک شد',
   },
+  recording: {
+    time: 'زمان ضبط',
+    discard: 'دور انداختن',
+    discardConfirm: 'مطمئنید؟',
+    discardConfirmLabel: 'مطمئنید؟ ضبط دور انداخته شود',
+    discarded: 'ضبط دور انداخته شد',
+    silent: 'صدایی شنیده نمی‌شود. آیا میکروفون روشن و نزدیک است؟',
+  },
   status: {
     idle: 'آماده',
     recording: 'در حال ضبط…',

@@ -1,7 +1,9 @@
+import type { PluginListenerHandle } from '@capacitor/core';
 import type { AsrModelSpec, OfflineAsrPlugin } from 'capacitor-offline-asr';
 import {
   type DownloadProgressCallback,
   type FileTranscriptionResult,
+  type LevelCallback,
   SpeechError,
   type SpeechToTextEngine,
   type TranscriptionResult,
@@ -24,6 +26,7 @@ const NO_OPTIONAL_FILES: OptionalModelFiles = {
 export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
   private readonly spec: () => AsrModelSpec;
   private readonly hotwordSpecs: HotwordSpecs;
+  private levels: PluginListenerHandle | undefined;
 
   constructor(
     private readonly plugin: OfflineAsrPlugin,
@@ -64,19 +67,34 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     this.warmUp();
   }
 
-  async startRecording(): Promise<void> {
+  async startRecording(onLevel?: LevelCallback): Promise<void> {
     const { microphone } = await this.plugin.requestPermissions();
     if (microphone !== 'granted') {
       throw new SpeechError('MIC_DENIED', 'Microphone permission denied.');
     }
+    if (onLevel) {
+      this.levels = await this.plugin.addListener('recordingLevel', (e) => onLevel(e.rms));
+    }
     try {
       await this.plugin.startRecording();
     } catch (e) {
+      this.stopLevels();
       throw toSpeechError(e, 'MIC_UNAVAILABLE');
     }
   }
 
+  async discardRecording(): Promise<void> {
+    this.stopLevels();
+    await this.plugin.discardRecording();
+  }
+
+  private stopLevels(): void {
+    this.levels?.remove().catch(() => undefined);
+    this.levels = undefined;
+  }
+
   async stopAndTranscribe(): Promise<TranscriptionResult> {
+    this.stopLevels();
     const { filePath, durationMs } = await this.plugin.stopRecording().catch((e: unknown) => {
       throw toSpeechError(e, 'RECORDING_FAILED');
     });

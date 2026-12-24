@@ -1,12 +1,17 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
+  type ElementRef,
   inject,
+  Injector,
+  linkedSignal,
   type OnInit,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
 import { ShareService } from '../../infrastructure/platform/share.service';
@@ -192,6 +197,21 @@ export class TranscriberPage implements OnInit {
     if (model !== 'downloading' && this.settings.job()) return t.status.model.busy;
     return t.status.model[model];
   });
+  /** Minutes and seconds in the digits of the interface language: 3:07. */
+  protected readonly recordingTime = computed(() => {
+    const seconds = this.store.recording.seconds();
+    const [zero, tens] = [this.i18n.number(0), Math.floor((seconds % 60) / 10)];
+    const minutes = this.i18n.number(Math.floor(seconds / 60));
+    return `${minutes}:${tens ? '' : zero}${this.i18n.number(seconds % 60)}`;
+  });
+  private readonly injector = inject(Injector);
+  private readonly mainButton = viewChild.required<ElementRef<HTMLButtonElement>>('mainButton');
+  /** Discard was pressed once: the next press does it. */
+  protected readonly confirmDiscard = linkedSignal({
+    source: this.store.recordingStatus,
+    computation: () => false,
+  });
+
   /** The main button records, or downloads the model while there is none; null: disabled. */
   protected readonly mainAction = computed(() => {
     if (this.store.recordingStatus() === 'recording' || this.store.canRecord()) return 'record';
@@ -209,6 +229,19 @@ export class TranscriberPage implements OnInit {
     // The warm-up loads the model with the hotwords: first the learned ones must be known.
     void this.store.init(this.settings.ready());
     void this.updates.start();
+  }
+
+  /** Asks once, on the button itself: a long dictation is not lost to a slip of the finger. */
+  protected async discardRecording(): Promise<void> {
+    if (!this.confirmDiscard()) {
+      this.confirmDiscard.set(true);
+      return;
+    }
+    this.confirmDiscard.set(false);
+    await this.store.discardRecording();
+    if (!this.store.error()) this.flash(this.t().recording.discarded);
+    // The pressed button is gone; the main button can be focused once it is enabled again.
+    afterNextRender(() => this.mainButton().nativeElement.focus(), { injector: this.injector });
   }
 
   /** Android: open the release page. Web: switch to the new version; the text comes along. */

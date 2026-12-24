@@ -102,5 +102,24 @@ describe('App', () => {
     await fixture.whenStable();
     expect(el.textContent).toContain('Ready');
     expect(el.textContent).toContain('The Persian model is ready');
+
+    // While recording: the time, and a discard that asks once.
+    const press = async (name: string) => {
+      const all = Array.from(el.querySelectorAll('button'));
+      const button = all.find(
+        (b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === name,
+      );
+      button!.click();
+      await fixture.whenStable();
+    };
+    await press('Start recording');
+    await vi.waitFor(() => expect(el.querySelector('[role=timer]')?.textContent).toBe('0:00'));
+    await press('Discard');
+    expect(el.querySelector('[role=timer]')).not.toBeNull();
+    await press('Really? Discard the recording');
+    await vi.waitFor(() => expect(el.querySelector('[role=timer]')).toBeNull());
+    expect(el.textContent).toContain('Recording discarded');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Start recording');
+    expect(el.querySelector('textarea')!.value).toBe('');
   });
 });

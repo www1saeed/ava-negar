@@ -155,8 +155,43 @@ export interface AudioCapture {
   stop(): Promise<RecordedAudio>;
 }
 
+/** Reports the loudness of `stream` ten times a second until the returned function is called. */
+function watchLevel(stream: MediaStream, onLevel: (rms: number) => void): () => void {
+  let context: AudioContext | undefined;
+  let analyser: AnalyserNode;
+  try {
+    context = new AudioContext();
+    analyser = context.createAnalyser();
+    analyser.fftSize = 4096; // 85 ms at 48 kHz
+    context.createMediaStreamSource(stream).connect(analyser);
+  } catch {
+    // Only the meter is missing; the recording works without it.
+    context?.close().catch(() => undefined);
+    return () => undefined;
+  }
+  const running = context;
+  const samples = new Float32Array(analyser.fftSize);
+  const timer = setInterval(() => {
+    if (running.state !== 'running') {
+      // Started or put to sleep by the browser: it would only deliver zeros.
+      running.resume().catch(() => undefined);
+      return;
+    }
+    analyser.getFloatTimeDomainData(samples);
+    let sum = 0;
+    for (const s of samples) sum += s * s;
+    onLevel(Math.sqrt(sum / samples.length));
+  }, 100);
+  return () => {
+    clearInterval(timer);
+    running.close().catch(() => undefined);
+  };
+}
+
 /** Records the microphone with MediaRecorder; the audio is decoded when recording stops. */
-export async function startMicrophoneCapture(): Promise<AudioCapture> {
+export async function startMicrophoneCapture(
+  onLevel?: (rms: number) => void,
+): Promise<AudioCapture> {
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -168,7 +203,10 @@ export async function startMicrophoneCapture(): Promise<AudioCapture> {
     }
     throw e;
   }
+  let stopLevel: (() => void) | undefined;
   const releaseMicrophone = () => {
+    stopLevel?.();
+    stopLevel = undefined;
     for (const track of stream.getTracks()) track.stop();
   };
   let recorder: MediaRecorder;
@@ -180,6 +218,7 @@ export async function startMicrophoneCapture(): Promise<AudioCapture> {
     releaseMicrophone();
     throw e;
   }
+  if (onLevel) stopLevel = watchLevel(stream, onLevel);
   const chunks: Blob[] = [];
   let failure: unknown = null;
   recorder.addEventListener('dataavailable', (e) => {

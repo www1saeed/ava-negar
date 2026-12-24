@@ -139,6 +139,44 @@ describe('startMicrophoneCapture', () => {
     expect(track.stop).toHaveBeenCalled();
   });
 
+  it('reports the level until the recording ends', async () => {
+    vi.useFakeTimers();
+    try {
+      fakeDevices();
+      const close = vi.fn(async () => undefined);
+      vi.stubGlobal(
+        'AudioContext',
+        vi.fn(function () {
+          return {
+            state: 'running',
+            createAnalyser: () => ({
+              fftSize: 0,
+              getFloatTimeDomainData: (samples: Float32Array) => samples.fill(-0.5),
+            }),
+            createMediaStreamSource: () => ({ connect: vi.fn() }),
+            close,
+          };
+        }),
+      );
+      const onLevel = vi.fn();
+      const capture = await startMicrophoneCapture(onLevel);
+      vi.advanceTimersByTime(250);
+      expect(onLevel.mock.calls).toEqual([[0.5], [0.5]]);
+      await capture.stop();
+      vi.advanceTimersByTime(1000);
+      expect(onLevel).toHaveBeenCalledTimes(2);
+      expect(close).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('records without a level where there is no AudioContext', async () => {
+    fakeDevices();
+    const capture = await startMicrophoneCapture(vi.fn());
+    expect((await capture.stop()).bytes.byteLength).toBe(3);
+  });
+
   it('frees the microphone when the recorder cannot start', async () => {
     const { track } = fakeDevices({ startThrows: true });
     await expect(startMicrophoneCapture()).rejects.toThrow('busy');

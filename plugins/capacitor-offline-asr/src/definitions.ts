@@ -119,6 +119,12 @@ export interface DownloadProgressEvent {
   totalBytes: number;
 }
 
+/** Emitted ten times a second while recording. */
+export interface RecordingLevelEvent {
+  /** Root mean square of the last 100 ms, 0 to 1. */
+  rms: number;
+}
+
 export interface OfflineAsrPlugin {
   checkPermissions(): Promise<MicrophonePermissionStatus>;
   requestPermissions(): Promise<MicrophonePermissionStatus>;
@@ -143,6 +149,8 @@ export interface OfflineAsrPlugin {
 
   startRecording(): Promise<void>;
   stopRecording(): Promise<RecordingResult>;
+  /** Ends the recording and deletes it; does nothing when none is running. */
+  discardRecording(): Promise<void>;
 
   transcribe(options: TranscribeOptions): Promise<TranscribeResult>;
 
@@ -152,6 +160,10 @@ export interface OfflineAsrPlugin {
   addListener(
     eventName: 'downloadProgress',
     listener: (event: DownloadProgressEvent) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'recordingLevel',
+    listener: (event: RecordingLevelEvent) => void,
   ): Promise<PluginListenerHandle>;
   removeAllListeners(): Promise<void>;
 }

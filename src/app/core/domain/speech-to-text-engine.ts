@@ -17,6 +17,9 @@ export interface FileTranscriptionResult {
 
 export type DownloadProgressCallback = (percent: number) => void;
 
+/** Loudness of the last moment of a recording (root mean square, 0 to 1), several times a second. */
+export type LevelCallback = (rms: number) => void;
+
 export interface SpeechToTextEngine {
   /** True when the local Persian model is present and usable. */
   isModelDownloaded(): Promise<boolean>;
@@ -25,8 +28,13 @@ export interface SpeechToTextEngine {
    * partial files and rejects with a {@link DownloadCancelledError}.
    */
   downloadModel(onProgress?: DownloadProgressCallback, signal?: AbortSignal): Promise<void>;
-  /** Starts recording 16 kHz mono audio from the microphone. */
-  startRecording(): Promise<void>;
+  /**
+   * Starts recording 16 kHz mono audio from the microphone. `onLevel` is never called where the
+   * device offers no level.
+   */
+  startRecording(onLevel?: LevelCallback): Promise<void>;
+  /** Ends the recording and throws it away; does nothing when none is running. */
+  discardRecording(): Promise<void>;
   /** Stops recording and transcribes the audio locally. */
   stopAndTranscribe(): Promise<TranscriptionResult>;
   /** Transcribes an existing audio file (WAV/M4A) locally. */

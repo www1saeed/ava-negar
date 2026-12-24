@@ -4,6 +4,7 @@ import {
   type FileTranscriptionResult,
   SpeechError,
   type SpeechErrorCode,
+  type LevelCallback,
   type SpeechToTextEngine,
   type TranscriptionResult,
 } from '../../core/domain';
@@ -21,7 +22,7 @@ import { toSpeechError } from './speech-errors';
 /** Browser audio input; replaced in tests. */
 export interface WasmAudio {
   decode(bytes: ArrayBuffer): Promise<Float32Array>;
-  startCapture(): Promise<AudioCapture>;
+  startCapture(onLevel?: LevelCallback): Promise<AudioCapture>;
   /** Reads a picked file (a `blob:` URL from the web file picker). */
   read(uri: string): Promise<ArrayBuffer>;
 }
@@ -60,10 +61,17 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
     this.warmUp();
   }
 
-  async startRecording(): Promise<void> {
+  async startRecording(onLevel?: LevelCallback): Promise<void> {
     if (this.capture) throw new Error('Recording is already running.');
     await this.assertModel();
-    this.capture = await coded('MIC_UNAVAILABLE', () => this.audio.startCapture());
+    this.capture = await coded('MIC_UNAVAILABLE', () => this.audio.startCapture(onLevel));
+  }
+
+  async discardRecording(): Promise<void> {
+    const capture = this.capture;
+    this.capture = null;
+    // Whatever fails here belongs to audio nobody wants; the microphone is free either way.
+    await capture?.stop().catch(() => undefined);
   }
 
   async stopAndTranscribe(): Promise<TranscriptionResult> {

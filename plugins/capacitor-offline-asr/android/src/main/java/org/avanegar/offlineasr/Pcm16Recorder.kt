@@ -7,6 +7,7 @@ import android.media.MediaRecorder
 import java.io.File
 import java.io.RandomAccessFile
 import kotlin.math.max
+import kotlin.math.sqrt
 
 /**
  * Records mono PCM 16-bit audio at [sampleRateHz] into a WAV file.
@@ -14,7 +15,12 @@ import kotlin.math.max
  * A dedicated thread reads from [AudioRecord] and appends to the file behind a 44-byte
  * header; [stop] patches the RIFF sizes. The caller must hold RECORD_AUDIO.
  */
-class Pcm16Recorder(private val sampleRateHz: Int, private val outputDir: File) {
+class Pcm16Recorder(
+    private val sampleRateHz: Int,
+    private val outputDir: File,
+    /** Loudness of the last [LEVELS_PER_SECOND]th of a second as root mean square, 0 to 1. */
+    private val onLevel: (Double) -> Unit = {},
+) {
 
     data class Result(val file: File, val durationMs: Long)
 
@@ -51,7 +57,7 @@ class Pcm16Recorder(private val sampleRateHz: Int, private val outputDir: File) 
         }
 
         lateinit var s: Session
-        val thread = Thread({ readLoop(s, bufferBytes / 2) }, "OfflineAsr-recorder")
+        val thread = Thread({ readLoop(s, sampleRateHz / LEVELS_PER_SECOND) }, "OfflineAsr-recorder")
         s = Session(record, file, path, thread)
         try {
             record.startRecording()
@@ -104,13 +110,17 @@ class Pcm16Recorder(private val sampleRateHz: Int, private val outputDir: File) 
                 val n = s.record.read(shorts, 0, shorts.size)
                 if (n < 0) error("AudioRecord.read returned $n")
                 if (n == 0) continue
+                var sum = 0.0
                 for (i in 0 until n) {
                     val v = shorts[i].toInt()
+                    sum += (v * v).toDouble()
                     bytes[2 * i] = (v and 0xFF).toByte() // little-endian
                     bytes[2 * i + 1] = (v shr 8 and 0xFF).toByte()
                 }
                 s.file.write(bytes, 0, n * 2)
                 s.bytesWritten += n * 2
+                // Only a display: whatever goes wrong there must not end the recording.
+                runCatching { onLevel(sqrt(sum / n) / 32768) }
             }
         } catch (t: Throwable) {
             s.error = t
@@ -120,6 +130,7 @@ class Pcm16Recorder(private val sampleRateHz: Int, private val outputDir: File) 
     companion object {
         private const val CHANNEL = AudioFormat.CHANNEL_IN_MONO
         private const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
+        private const val LEVELS_PER_SECOND = 10
         const val WAV_HEADER_BYTES = 44
 
         /** Writes a canonical 44-byte PCM16 mono WAV header at the start of [file]. */
