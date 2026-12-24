@@ -1,3 +1,4 @@
+import { SpeechError } from '../../../core/domain';
 import { adpcmWavInfo, decodeAdpcmWav, resampleLinear } from './adpcm-wav';
 
 /** Sample rate the sherpa-onnx models expect. */
@@ -44,7 +45,8 @@ export async function decodeToPcm16k(bytes: ArrayBuffer): Promise<Float32Array> 
 
 function checkDuration(seconds: number): void {
   if (seconds > MAX_AUDIO_SECONDS) {
-    throw new Error(
+    throw new SpeechError(
+      'AUDIO_TOO_LONG',
       `Audio is ${Math.floor(seconds / 60)} min long; the limit is ${MAX_AUDIO_SECONDS / 60} min`,
     );
   }
@@ -162,7 +164,7 @@ export async function startMicrophoneCapture(): Promise<AudioCapture> {
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'NotAllowedError') {
-      throw new Error('Microphone permission denied.', { cause: e });
+      throw new SpeechError('MIC_DENIED', 'Microphone permission denied.', { cause: e });
     }
     throw e;
   }

@@ -188,7 +188,9 @@
   }
 
   @if (store.error(); as error) {
-    <p class="rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert" dir="auto">{{ error }}</p>
+    <p class="rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert" dir="auto">
+      {{ i18n.errorText(error) }}
+    </p>
   }
 
   <!-- Editor and character bar count as one for the focus, so Tab can reach the bar. -->

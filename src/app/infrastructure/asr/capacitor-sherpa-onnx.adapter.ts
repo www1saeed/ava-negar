@@ -1,12 +1,14 @@
 import type { AsrModelSpec, OfflineAsrPlugin } from 'capacitor-offline-asr';
-import type {
-  DownloadProgressCallback,
-  FileTranscriptionResult,
-  SpeechToTextEngine,
-  TranscriptionResult,
+import {
+  type DownloadProgressCallback,
+  type FileTranscriptionResult,
+  SpeechError,
+  type SpeechToTextEngine,
+  type TranscriptionResult,
 } from '../../core/domain';
 import { DEFAULT_ASR_MODEL } from './asr-models';
 import { cancellableDownload } from './capacitor-speech-model-manager';
+import { toSpeechError } from './speech-errors';
 import { HotwordSpecs, type OptionalModelFiles } from './hotwords';
 
 const NO_OPTIONAL_FILES: OptionalModelFiles = {
@@ -64,23 +66,32 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
 
   async startRecording(): Promise<void> {
     const { microphone } = await this.plugin.requestPermissions();
-    if (microphone !== 'granted') throw new Error('Microphone permission denied.');
-    await this.plugin.startRecording();
+    if (microphone !== 'granted') {
+      throw new SpeechError('MIC_DENIED', 'Microphone permission denied.');
+    }
+    try {
+      await this.plugin.startRecording();
+    } catch (e) {
+      throw toSpeechError(e, 'MIC_UNAVAILABLE');
+    }
   }
 
   async stopAndTranscribe(): Promise<TranscriptionResult> {
-    const { filePath, durationMs } = await this.plugin.stopRecording();
+    const { filePath, durationMs } = await this.plugin.stopRecording().catch((e: unknown) => {
+      throw toSpeechError(e, 'RECORDING_FAILED');
+    });
     const { rawText } = await this.transcribeAudioFile(filePath);
     return { rawText, durationMs };
   }
 
   async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {
-    const { text } = await this.plugin.transcribe({
-      model: await this.loadableModel(),
-      filePath,
-      threads: this.threads,
-    });
-    return { rawText: text.trim() };
+    const model = await this.loadableModel();
+    try {
+      const { text } = await this.plugin.transcribe({ model, filePath, threads: this.threads });
+      return { rawText: text.trim() };
+    } catch (e) {
+      throw toSpeechError(e, 'TRANSCRIBE_FAILED');
+    }
   }
 
   /** The active spec with hotwords only while their vocabulary is on the device. */

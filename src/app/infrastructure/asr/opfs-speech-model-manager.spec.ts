@@ -437,6 +437,12 @@ describe('OpfsSpeechModelManager', () => {
     expect((await manager.state(ID)).installed).toBe(false);
   });
 
+  it('says that the download failed when the network is away', async () => {
+    const { manager, fetchFn } = setup();
+    fetchFn.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await expect(manager.download(ID)).rejects.toThrow('DOWNLOAD_FAILED: Failed to fetch');
+  });
+
   it('stops a cancelled download mid-stream and leaves nothing behind', async () => {
     const { manager, fetchFn, modelFolder } = setup();
     const abort = new AbortController();
