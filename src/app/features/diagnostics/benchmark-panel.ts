@@ -35,7 +35,7 @@ const NO_FALLBACK: WordSuggester = {
   selector: 'app-benchmark-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section class="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm">
       <h3 class="mb-2 font-bold text-slate-800">{{ t().bench.title }}</h3>
       <p class="mb-3 text-sm text-slate-600">{{ t().bench.about }}</p>
 

@@ -1,7 +1,7 @@
 <!-- Native modal dialog: background inert, focus inside, Esc closes (cancel → close). -->
 <dialog
   #dialog
-  class="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-slate-50 p-0 backdrop:bg-slate-900/40"
+  class="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-slate-50 p-0 backdrop:bg-black/50"
   aria-labelledby="model-settings-title"
   (close)="onClose()"
 >
@@ -34,7 +34,7 @@
     <ul class="flex flex-col gap-3">
       @for (row of store.rows(); track row.model.id) {
         <li
-          class="rounded-2xl border bg-white p-4 shadow-sm"
+          class="rounded-2xl border bg-surface p-4 shadow-sm"
           [class.border-brand-500]="row.active"
           [class.border-slate-200]="!row.active"
         >
@@ -108,7 +108,7 @@
                   aria-valuemax="100"
                   [attr.aria-valuenow]="job.percent"
                 >
-                  <div class="h-full bg-brand-600" [style.width.%]="job.percent"></div>
+                  <div class="h-full bg-accent" [style.width.%]="job.percent"></div>
                 </div>
               </div>
             }
@@ -155,7 +155,7 @@
 
     @if (store.hotwordsOffered) {
       <section
-        class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+        class="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm"
         aria-labelledby="hotwords-title"
       >
         <h3 id="hotwords-title" class="font-bold text-brand-800">
