@@ -239,7 +239,8 @@ export class SuggestionsStore {
       if (w.best === w.text || w.start < at) continue;
       // Colloquial words stay as spoken unless the setting says to write them. Another spelling the
       // suggester is unsure about is only offered: applied, it replaced more right words by wrong
-      // ones than it repaired (12.24 % against 12.04 % word errors on 324 FLEURS sentences).
+      // ones than it repaired (12.24 % against 12.04 % word errors on 324 FLEURS sentences, method in
+      // https://github.com/www1saeed/ava-negar/issues/105).
       const apply = w.reasons.includes('colloquial')
         ? this.settings.colloquial() === 'replace'
         : !w.uncertain || w.reasons.includes('learned');

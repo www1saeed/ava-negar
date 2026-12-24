@@ -224,8 +224,8 @@ Model files (`*.onnx`, `*.bin`, `*.gguf`) do not belong in the repository (`.git
 ## Word suggestions
 
 Speech recognizers mishear letters that sound the same (ت/ط, س/ص/ث, ز/ذ/ض/ظ, ه/ح, ق/غ, ا/ع), write
-words the dictionary does not know and run words together. As in Negar, the editor shows the most
-likely spelling and offers the others:
+words the dictionary does not know and run words together. The editor corrects what is clear
+and offers other spellings for the rest:
 
 - **A safe correction is applied** to each new transcript (موزوع → موضوع). A changed word gets a
   thin underline. Tapping it brings back what the recognizer wrote.

@@ -228,8 +228,8 @@ adb shell "run-as org.avanegar.app sh -c 'mkdir -p files/models/fa-shenava-kooch
 ## Wortvorschläge
 
 Spracherkenner verwechseln gleich klingende Buchstaben (ت/ط, س/ص/ث, ز/ذ/ض/ظ, ه/ح, ق/غ, ا/ع),
-schreiben Wörter, die das Wörterbuch nicht kennt, und ziehen Wörter zusammen. Wie bei Negar zeigt
-der Editor die wahrscheinlichste Schreibung und bietet die anderen an:
+schreiben Wörter, die das Wörterbuch nicht kennt, und ziehen Wörter zusammen. Der Editor
+korrigiert, was eindeutig ist, und bietet sonst andere Schreibungen an:
 
 - **Eine sichere Korrektur wird übernommen**, bei jedem neuen Transkript (موزوع → موضوع).
   Ein geändertes Wort bekommt eine feine Unterstreichung. Ein Tipp darauf holt zurück, was der

@@ -67,6 +67,31 @@ describe('SuggestionsStore', () => {
     });
   });
 
+  it('offers a doubtful split and applies a certain half-space', async () => {
+    const store = setup();
+    const text = await dictate(store, 'هیچوقت خانه ها');
+    expect(text).toBe('هیچوقت خانه\u200cها');
+    expect(store.at(text, 2)).toMatchObject({ kind: 'uncertain', corrected: false });
+    expect(store.at(text, 2)!.options).toContain('هیچ وقت');
+  });
+
+  it('writes out a doubtful colloquial word when the setting says so', async () => {
+    const doubt = {
+      start: 0,
+      end: 4,
+      text: 'دیگه',
+      best: 'دیگر',
+      candidates: [],
+      confidence: 0.6,
+      reasons: ['colloquial'],
+      uncertain: true,
+    } as const;
+    const store = setup({ suggest: async () => [doubt], candidates: async () => [] });
+    expect((await store.correct('دیگه')).text).toBe('دیگه');
+    TestBed.inject(AppSettings).setColloquial('replace');
+    expect((await store.correct('دیگه')).text).toBe('دیگر');
+  });
+
   it('applies a learned correction even if the suggester is unsure', async () => {
     const learned = {
       start: 0,
