@@ -96,6 +96,16 @@ describe('WasmSherpaOnnxAdapter', () => {
     expect(engine.keptRecordings()).toBe(0);
   });
 
+  it('hands quiet speech to the recognizer at a higher level', async () => {
+    const { engine, worker, audio } = setup();
+    vi.mocked(audio.decode).mockResolvedValue(
+      Float32Array.from({ length: SECOND }, (_, i) => (i < SECOND / 4 ? 0.01 : 0)),
+    );
+    await engine.transcribeAudioFile('quiet.wav');
+    const [piece] = worker.transcribe.mock.calls[0] as unknown as [Float32Array];
+    expect(piece[0]).toBeCloseTo(0.1);
+  });
+
   it('forgets a kept recording on request', async () => {
     const { engine, worker } = setup();
     worker.transcribe.mockRejectedValueOnce(new Error('broken'));

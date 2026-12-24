@@ -346,7 +346,7 @@ class OfflineAsrPlugin : Plugin() {
                 // Decoding and inference are interleaved window by window (bounded memory).
                 val result = engine.transcribeStream(spec, threads) { sink -> AudioDecoder.decode(context, source, sink) }
                 if (result.audioSamples == 0L) return@execute call.reject("The audio file contains no sound", "AUDIO_EMPTY")
-                // Our own recording is not kept once it is text (a file the user picked is theirs).
+                // The app deletes its own recording once the text has arrived (deleteRecording).
                 call.resolve(JSObject().apply {
                     put("text", result.text)
                     put("elapsedMs", (System.nanoTime() - started) / 1_000_000)
