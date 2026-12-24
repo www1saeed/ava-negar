@@ -152,6 +152,17 @@ describe('TranscriberStore', () => {
       expect(store.error()).toBeNull();
     });
 
+    it('says so when nothing was recognized, and keeps the text', async () => {
+      const store = setup();
+      await store.init();
+      store.editText('قبلی');
+      vi.spyOn(fakes.engine, 'transcribeAudioFile').mockResolvedValue({ rawText: ' ' });
+      await store.transcribeFile();
+      expect(store.error()).toBe('NO_SPEECH');
+      expect(store.text()).toBe('قبلی');
+      expect(store.modelStatus()).toBe('ready');
+    });
+
     it('shows decoder errors without breaking the model state', async () => {
       const store = setup();
       await store.init();
