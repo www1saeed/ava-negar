@@ -89,8 +89,11 @@ appTest('a small screen shows all tools without scrolling', async ({ page, pages
   });
   await page.reload();
   await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible();
+  await expect(page.getByText('not on this device yet', { exact: false })).toBeVisible();
+  await expect(page.getByRole('checkbox')).toBeInViewport({ ratio: 1 });
   for (const name of [
     'Half-space and punctuation bar',
+    'Written language',
     'Compare raw and edited text',
     'Copy',
     'Clear',
