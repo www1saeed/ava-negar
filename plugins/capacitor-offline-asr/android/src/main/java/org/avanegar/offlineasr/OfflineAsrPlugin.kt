@@ -347,7 +347,6 @@ class OfflineAsrPlugin : Plugin() {
                 val result = engine.transcribeStream(spec, threads) { sink -> AudioDecoder.decode(context, source, sink) }
                 if (result.audioSamples == 0L) return@execute call.reject("The audio file contains no sound", "AUDIO_EMPTY")
                 // Our own recording is not kept once it is text (a file the user picked is theirs).
-                if (!isUri) ownRecording(source)?.delete()
                 call.resolve(JSObject().apply {
                     put("text", result.text)
                     put("elapsedMs", (System.nanoTime() - started) / 1_000_000)

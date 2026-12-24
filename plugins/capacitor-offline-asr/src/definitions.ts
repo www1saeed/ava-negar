@@ -153,7 +153,7 @@ export interface OfflineAsrPlugin {
   getRecordings(): Promise<{ recordings: RecordingResult[] }>;
   /** Deletes earlier recordings, except those at `keep`. */
   startRecording(options?: { keep?: string[] }): Promise<void>;
-  /** Deletes a recording that `transcribe` did not (it deletes only after success). */
+  /** Deletes a recording once its text has arrived or the user discards it. */
   deleteRecording(options: { filePath: string }): Promise<void>;
   stopRecording(): Promise<RecordingResult>;
   /** Ends the recording and deletes it; does nothing when none is running. */

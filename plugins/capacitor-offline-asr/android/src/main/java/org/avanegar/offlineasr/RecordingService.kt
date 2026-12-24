@@ -47,8 +47,9 @@ class RecordingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            // Pressed too late, or the app was restarted: there is nothing to stop but this service.
-            onStopPressed?.invoke() ?: stopSelf()
+            onStopPressed?.invoke()
+            // The microphone is off now, or was before if pressed too late.
+            stopSelf()
             return START_NOT_STICKY
         }
         try {

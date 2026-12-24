@@ -117,7 +117,10 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
       ({ recordings }) => {
         this.kept = [...recordings, ...this.kept];
       },
-      (e: unknown) => console.warn(e),
+      (e: unknown) => {
+        console.warn(e);
+        this.restored = undefined; // Asked again before the next recording.
+      },
     ));
   }
 
@@ -138,19 +141,19 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
   /** The recording is let go only once it is text, or when another try cannot help. */
   private async transcribeKept(recorded: RecordingResult): Promise<TranscriptionResult> {
     const { filePath, durationMs, interrupted } = recorded;
-    const letGo = () => (this.kept = this.kept.filter((r) => r !== recorded));
+    // Deleted only here, once the text has arrived: a conversion can outlive the page.
+    const letGo = async () => {
+      this.kept = this.kept.filter((r) => r !== recorded);
+      await this.plugin.deleteRecording({ filePath }).catch(() => undefined);
+    };
     try {
       const { rawText } = await this.transcribeAudioFile(filePath);
-      letGo();
+      await letGo();
       return { rawText, durationMs, interrupted };
     } catch (e) {
       // Nothing in it, or the system has cleared the cache.
       const code = e instanceof SpeechError ? e.code : null;
-      if (code === 'NO_SPEECH' || code === 'AUDIO_MISSING') {
-        letGo();
-        // Or it would be offered again at the next start.
-        await this.plugin.deleteRecording({ filePath }).catch(() => undefined);
-      }
+      if (code === 'NO_SPEECH' || code === 'AUDIO_MISSING') await letGo();
       throw e;
     }
   }
