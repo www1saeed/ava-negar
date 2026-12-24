@@ -1,7 +1,7 @@
 import { APP_PREFS } from '../../core/settings/app-settings';
 import { memoryStore } from '../../infrastructure/platform/key-value-store';
 import { TestBed } from '@angular/core/testing';
-import type { AudioFilePicker, PickedAudioFile } from '../../core/domain';
+import type { AudioFilePicker, PickedAudioFile, SpeechToTextEngine } from '../../core/domain';
 import {
   AUDIO_FILE_PICKER,
   SPEECH_TO_TEXT_ENGINE,
@@ -61,6 +61,57 @@ describe('TranscriberStore', () => {
     expect(store.text()).toBe('سلام');
     expect(transcribe).not.toHaveBeenCalled();
     await record(store); // The engine is free for the next one.
+  });
+
+  it('converts at once what is there when the microphone is lost', async () => {
+    const store = setup();
+    await store.init();
+    const start = vi.spyOn(fakes.engine as SpeechToTextEngine, 'startRecording');
+    await store.toggleRecording();
+    start.mock.calls[0][1]!();
+    await vi.waitFor(() => expect(store.recordingStatus()).toBe('idle'));
+    expect(store.hasText()).toBe(true);
+  });
+
+  it('does not show a recording that broke off while it was starting', async () => {
+    const store = setup();
+    await store.init();
+    const engine: SpeechToTextEngine = fakes.engine;
+    const start = engine.startRecording.bind(engine);
+    vi.spyOn(engine, 'startRecording').mockImplementation(async (onLevel, onInterrupted) => {
+      await start(onLevel);
+      onInterrupted!();
+    });
+    await store.toggleRecording();
+    await vi.waitFor(() => expect(store.recordingStatus()).toBe('idle'));
+    expect(store.hasText()).toBe(true);
+  });
+
+  it('offers a failed recording again until it is text', async () => {
+    const store = setup();
+    await store.init();
+    const { engine } = fakes;
+    let kept = 1;
+    vi.spyOn(engine, 'keptRecordings').mockImplementation(() => kept);
+    vi.spyOn(engine, 'stopAndTranscribe').mockRejectedValueOnce(new Error('OUT_OF_MEMORY'));
+    const again = vi.spyOn(engine, 'transcribeKeptRecording');
+    await record(store);
+    expect(store.keptRecordings()).toBe(1);
+    expect(store.error()).toContain('OUT_OF_MEMORY');
+
+    again.mockRejectedValueOnce(new Error('TRANSCRIBE_FAILED'));
+    await store.retryRecording();
+    expect(store.keptRecordings()).toBe(1);
+    expect(store.recordingStatus()).toBe('idle');
+
+    again.mockImplementationOnce(async () => {
+      kept = 0;
+      return { rawText: 'سلام', durationMs: 1, interrupted: true };
+    });
+    await store.retryRecording();
+    expect(store.text()).toBe('سلام');
+    expect(store.keptRecordings()).toBe(0);
+    expect(store.error()).toContain('RECORDING_CUT'); // The text is there, but not all of it.
   });
 
   it('reports a missing model and downloads it', async () => {
@@ -210,7 +261,7 @@ describe('TranscriberStore', () => {
       vi.mocked(fakes.picker.pickAudioFile).mockImplementation(
         () => new Promise((resolve) => (resolvePick = resolve)),
       );
-      const startSpy = vi.spyOn(fakes.engine, 'startRecording');
+      const startSpy = vi.spyOn(fakes.engine as SpeechToTextEngine, 'startRecording');
 
       const first = store.transcribeFile();
       expect(store.pendingAction()).toBe('picking');

@@ -134,8 +134,9 @@ describe('startMicrophoneCapture', () => {
   it('records and frees the microphone on stop', async () => {
     const { track } = fakeDevices();
     const capture = await startMicrophoneCapture();
-    const { bytes } = await capture.stop();
+    const { bytes, interrupted } = await capture.stop();
     expect(bytes.byteLength).toBe(3);
+    expect(interrupted).toBe(false);
     expect(track.stop).toHaveBeenCalled();
   });
 
@@ -190,5 +191,23 @@ describe('startMicrophoneCapture', () => {
     recorder.emit('error', { error: new Error('device lost') });
     expect(track.stop).toHaveBeenCalled();
     await expect(capture.stop()).rejects.toThrow('device lost');
+  });
+
+  it('waits for the audio when the recorder is just ending by itself', async () => {
+    const { recorder } = fakeDevices();
+    const capture = await startMicrophoneCapture();
+    recorder.state = 'inactive'; // The events come a moment later.
+    const stopped = capture.stop();
+    recorder.stop();
+    expect(await stopped).toMatchObject({ interrupted: true, bytes: { byteLength: 3 } });
+  });
+
+  it('delivers what was recorded before the microphone was lost', async () => {
+    const { recorder } = fakeDevices();
+    const onInterrupted = vi.fn();
+    const capture = await startMicrophoneCapture(undefined, onInterrupted);
+    recorder.stop(); // The microphone is gone: the browser hands over the audio and stops itself.
+    expect(onInterrupted).toHaveBeenCalledTimes(1);
+    expect(await capture.stop()).toMatchObject({ interrupted: true, bytes: { byteLength: 3 } });
   });
 });

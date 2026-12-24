@@ -20,9 +20,12 @@ class Pcm16Recorder(
     private val outputDir: File,
     /** Loudness of the last [LEVELS_PER_SECOND]th of a second as root mean square, 0 to 1. */
     private val onLevel: (Double) -> Unit = {},
+    /** Reading or writing failed: nothing is recorded any more, [stop] delivers what came before. */
+    private val onInterrupted: () -> Unit = {},
 ) {
 
-    data class Result(val file: File, val durationMs: Long)
+    /** [interrupted]: reading or writing failed on the way; the file holds what came before. */
+    data class Result(val file: File, val durationMs: Long, val interrupted: Boolean)
 
     private class Session(val record: AudioRecord, val file: RandomAccessFile, val path: File, val thread: Thread) {
         @Volatile var running = true
@@ -36,7 +39,7 @@ class Pcm16Recorder(
 
     @SuppressLint("MissingPermission") // Checked by OfflineAsrPlugin before calling start().
     @Synchronized
-    fun start() {
+    fun start(keep: List<File> = emptyList()) {
         check(session == null) { "Recording is already running" }
         val minBuffer = AudioRecord.getMinBufferSize(sampleRateHz, CHANNEL, ENCODING)
         require(minBuffer > 0) { "16 kHz mono PCM16 is not supported on this device ($minBuffer)" }
@@ -49,7 +52,7 @@ class Pcm16Recorder(
         }
 
         outputDir.mkdirs()
-        outputDir.listFiles { f -> f.name.startsWith("rec-") }?.forEach { it.delete() } // keep only the latest
+        outputDir.listFiles { f -> f.name.startsWith("rec-") && keep.none { it.name == f.name } }?.forEach { it.delete() }
         val path = File(outputDir, "rec-${System.currentTimeMillis()}.wav")
         val file = RandomAccessFile(path, "rw").apply {
             setLength(0)
@@ -61,6 +64,8 @@ class Pcm16Recorder(
         s = Session(record, file, path, thread)
         try {
             record.startRecording()
+            // A failed start does not throw, it only shows here (e.g. another app has the microphone).
+            check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Microphone did not start" }
         } catch (e: Exception) {
             record.release()
             file.close()
@@ -85,9 +90,10 @@ class Pcm16Recorder(
         s.record.release()
         writeWavHeader(s.file, s.bytesWritten, sampleRateHz)
         s.file.close()
-        s.error?.let { throw IllegalStateException("Recording failed: ${it.message}", it) }
+        val error = s.error
+        if (error != null && s.bytesWritten == 0L) throw IllegalStateException("Recording failed: ${error.message}", error)
         val samples = s.bytesWritten / 2
-        return Result(s.path, samples * 1000 / sampleRateHz)
+        return Result(s.path, samples * 1000 / sampleRateHz, interrupted = error != null)
     }
 
     @Synchronized
@@ -123,7 +129,10 @@ class Pcm16Recorder(
                 runCatching { onLevel(sqrt(sum / n) / 32768) }
             }
         } catch (t: Throwable) {
+            // stop() can end a read with an error; that is no interruption.
+            if (!s.running) return
             s.error = t
+            runCatching { onInterrupted() }
         }
     }
 

@@ -9,6 +9,8 @@ export interface TranscriptionResult {
   readonly rawText: string;
   /** Length of the recorded audio in milliseconds. */
   readonly durationMs: number;
+  /** The recording ended early (e.g. the microphone was lost); the text is what came before. */
+  readonly interrupted?: boolean;
 }
 
 export interface FileTranscriptionResult {
@@ -30,13 +32,23 @@ export interface SpeechToTextEngine {
   downloadModel(onProgress?: DownloadProgressCallback, signal?: AbortSignal): Promise<void>;
   /**
    * Starts recording 16 kHz mono audio from the microphone. `onLevel` is never called where the
-   * device offers no level.
+   * device offers no level. `onInterrupted`: nothing is recorded any more (e.g. the microphone was
+   * unplugged); `stopAndTranscribe` then delivers what came before.
    */
-  startRecording(onLevel?: LevelCallback): Promise<void>;
+  startRecording(onLevel?: LevelCallback, onInterrupted?: () => void): Promise<void>;
   /** Ends the recording and throws it away; does nothing when none is running. */
   discardRecording(): Promise<void>;
-  /** Stops recording and transcribes the audio locally. */
+  /**
+   * Stops recording and transcribes the audio locally. If that fails, the recording is kept (see
+   * {@link keptRecordings}).
+   */
   stopAndTranscribe(): Promise<TranscriptionResult>;
+  /** How many recordings are there that could not be transcribed. */
+  keptRecordings(): number;
+  /** Transcribes the oldest kept recording once more; it stays if that fails again. */
+  transcribeKeptRecording(): Promise<TranscriptionResult>;
+  /** Throws the oldest kept recording away. */
+  dropKeptRecording(): Promise<void>;
   /** Transcribes an existing audio file (WAV/M4A) locally. */
   transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult>;
 }

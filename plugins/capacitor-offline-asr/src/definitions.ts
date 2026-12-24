@@ -78,6 +78,8 @@ export interface RecordingResult {
   /** Absolute path of the recorded WAV (16 kHz, mono, PCM 16-bit). */
   filePath: string;
   durationMs: number;
+  /** The recording ended early by an error; the file holds what came before. */
+  interrupted?: boolean;
 }
 
 export interface TranscribeOptions extends ModelOptions {
@@ -147,7 +149,10 @@ export interface OfflineAsrPlugin {
   /** Optional warm-up: loads the model into memory so the first transcription is fast. */
   loadModel(options: ModelOptions & { threads?: number }): Promise<void>;
 
-  startRecording(): Promise<void>;
+  /** Deletes earlier recordings, except those at `keep`. */
+  startRecording(options?: { keep?: string[] }): Promise<void>;
+  /** Deletes a recording that `transcribe` did not (it deletes only after success). */
+  deleteRecording(options: { filePath: string }): Promise<void>;
   stopRecording(): Promise<RecordingResult>;
   /** Ends the recording and deletes it; does nothing when none is running. */
   discardRecording(): Promise<void>;
@@ -164,6 +169,11 @@ export interface OfflineAsrPlugin {
   addListener(
     eventName: 'recordingLevel',
     listener: (event: RecordingLevelEvent) => void,
+  ): Promise<PluginListenerHandle>;
+  /** The running recording has failed; `stopRecording` delivers what came before. */
+  addListener(
+    eventName: 'recordingInterrupted',
+    listener: () => void,
   ): Promise<PluginListenerHandle>;
   removeAllListeners(): Promise<void>;
 }

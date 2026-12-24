@@ -30,6 +30,7 @@ function fakePlugin(overrides: Partial<OfflineAsrPlugin> = {}) {
     loadModel: vi.fn(async () => undefined),
     startRecording: vi.fn(async () => undefined),
     discardRecording: vi.fn(async () => undefined),
+    deleteRecording: vi.fn(async () => undefined),
     stopRecording: vi.fn(async () => ({ filePath: '/data/rec.wav', durationMs: 1500 })),
     transcribe: vi.fn(async () => ({ text: '  سلام  ', elapsedMs: 10, audioMs: 1500 })),
     addListener: vi.fn(async (_name: string, listener: (e: DownloadProgressEvent) => void) => {
@@ -48,6 +49,39 @@ describe('CapacitorSherpaOnnxAdapter', () => {
     expect(await new CapacitorSherpaOnnxAdapter(plugin, MODEL).isModelDownloaded()).toBe(true);
     expect(plugin.getModelInfo).toHaveBeenCalledWith({ model: MODEL });
     expect(plugin.loadModel).toHaveBeenCalledWith({ model: MODEL, threads: 2 });
+  });
+
+  it('keeps the file of a recording that failed and tries it again', async () => {
+    const { plugin } = fakePlugin();
+    const engine = new CapacitorSherpaOnnxAdapter(plugin, MODEL);
+    vi.mocked(plugin.transcribe).mockRejectedValueOnce(new Error('native failure'));
+    await engine.startRecording();
+    await expect(engine.stopAndTranscribe()).rejects.toMatchObject({ code: 'TRANSCRIBE_FAILED' });
+    expect(engine.keptRecordings()).toBe(1);
+
+    // A further recording must not delete it, and works on its own.
+    await engine.startRecording();
+    expect(plugin.startRecording).toHaveBeenLastCalledWith({ keep: ['/data/rec.wav'] });
+    await engine.stopAndTranscribe();
+    expect(engine.keptRecordings()).toBe(1);
+
+    expect((await engine.transcribeKeptRecording()).rawText).toBe('سلام');
+    expect(engine.keptRecordings()).toBe(0);
+  });
+
+  it('keeps nothing where another try cannot help, and deletes on request', async () => {
+    const { plugin } = fakePlugin();
+    const engine = new CapacitorSherpaOnnxAdapter(plugin, MODEL);
+    const failWith = (code: string) =>
+      vi.mocked(plugin.transcribe).mockRejectedValueOnce(Object.assign(new Error(code), { code }));
+    failWith('AUDIO_EMPTY');
+    await engine.stopAndTranscribe().catch(() => undefined);
+    expect(engine.keptRecordings()).toBe(0);
+    failWith('OUT_OF_MEMORY');
+    await engine.stopAndTranscribe().catch(() => undefined);
+    await engine.dropKeptRecording();
+    expect(plugin.deleteRecording).toHaveBeenCalledWith({ filePath: '/data/rec.wav' });
+    expect(engine.keptRecordings()).toBe(0);
   });
 
   it('listens to the level only while recording', async () => {

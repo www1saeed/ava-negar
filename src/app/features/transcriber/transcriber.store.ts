@@ -6,6 +6,7 @@ import {
   isDownloadCancelled,
   RECOGNIZER_GAP,
   SpeechError,
+  type TranscriptionResult,
 } from '../../core/domain';
 import { AppSettings } from '../../core/settings/app-settings';
 import {
@@ -36,6 +37,8 @@ export class TranscriberStore {
   private download: AbortController | null = null;
   /** Time and level of the running recording. */
   readonly recording = new RecordingMonitor();
+  /** How many recordings could not be converted and can be tried again. */
+  readonly keptRecordings = signal(0);
   readonly recordingStatus = signal<RecordingStatus>('idle');
   private readonly settings = inject(AppSettings);
   /** Clean up new text with Negar (a remembered setting). */
@@ -260,9 +263,18 @@ export class TranscriberStore {
     this.error.set(null);
     this.pendingAction.set('starting');
     try {
-      await this.engine.startRecording((rms) => this.recording.report(rms));
+      let interrupted = false;
+      await this.engine.startRecording(
+        (rms) => this.recording.report(rms),
+        // Do not let the user talk to a dead microphone: what is there becomes text at once.
+        () => {
+          interrupted = true;
+          if (this.recordingStatus() === 'recording') void this.stop();
+        },
+      );
       this.recordingStatus.set('recording');
       this.recording.start();
+      if (interrupted) void this.stop(); // It came before the start was through.
     } catch (e) {
       this.fail(e, false);
     } finally {
@@ -290,13 +302,40 @@ export class TranscriberStore {
     this.recording.stop();
     this.recordingStatus.set('transcribing');
     try {
-      const { rawText } = await this.engine.stopAndTranscribe();
-      await this.append(rawText);
+      await this.appendRecording(await this.engine.stopAndTranscribe());
     } catch (e) {
       this.fail(e, false);
     } finally {
+      this.keptRecordings.set(this.engine.keptRecordings());
       this.recordingStatus.set('idle');
     }
+  }
+
+  /** Tries the oldest kept recording again, e.g. after other apps were closed or with another model. */
+  async retryRecording(): Promise<void> {
+    if (!this.canRecord() || !this.keptRecordings()) return;
+    this.error.set(null);
+    this.recordingStatus.set('transcribing');
+    try {
+      await this.appendRecording(await this.engine.transcribeKeptRecording());
+    } catch (e) {
+      this.fail(e, false);
+    } finally {
+      this.keptRecordings.set(this.engine.keptRecordings());
+      this.recordingStatus.set('idle');
+    }
+  }
+
+  async dropKeptRecording(): Promise<void> {
+    if (this.recordingStatus() === 'transcribing') return;
+    this.error.set(null);
+    await this.engine.dropKeptRecording().catch((e: unknown) => console.warn(e));
+    this.keptRecordings.set(this.engine.keptRecordings());
+  }
+
+  private async appendRecording(result: TranscriptionResult): Promise<void> {
+    await this.append(result.rawText);
+    if (result.interrupted) this.fail(new SpeechError('RECORDING_CUT'), false);
   }
 
   private async append(segment: string): Promise<void> {
