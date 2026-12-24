@@ -24,9 +24,11 @@ import com.getcapacitor.annotation.PermissionCallback
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * On-device Persian speech recognition with sherpa-onnx.
@@ -326,6 +328,15 @@ class OfflineAsrPlugin : Plugin() {
 
     // ---------------------------------------------------------------- inference
 
+    /** For the running conversion; each one gets its own, so a late cancel cannot hit the next. */
+    @Volatile private var cancelled = AtomicBoolean()
+
+    @PluginMethod
+    fun cancelTranscription(call: PluginCall) {
+        cancelled.set(true)
+        call.resolve()
+    }
+
     @PluginMethod
     fun transcribe(call: PluginCall) {
         val spec = spec(call) ?: return
@@ -335,6 +346,7 @@ class OfflineAsrPlugin : Plugin() {
         val isUri = source.startsWith("content://") || source.startsWith("file://")
         if (!isUri && !File(source).isFile) return call.reject("Audio file not found: $source", "AUDIO_MISSING")
 
+        val cancelled = AtomicBoolean().also { cancelled = it }
         inference.execute {
             try {
                 engine.load(spec, threads) // no-op when already loaded
@@ -345,7 +357,19 @@ class OfflineAsrPlugin : Plugin() {
             try {
                 val started = System.nanoTime()
                 // Decoding and inference are interleaved window by window (bounded memory).
-                val result = engine.transcribeStream(spec, threads) { sink -> AudioDecoder.decode(context, source, sink) }
+                var totalMs: Long? = null
+                val result = engine.transcribeStream(
+                    spec,
+                    threads,
+                    isCancelled = cancelled::get,
+                    onPiece = { text, samples ->
+                        notifyListeners("transcriptionProgress", JSObject().apply {
+                            put("text", text)
+                            put("audioMs", samples * 1000 / AudioDecoder.TARGET_RATE)
+                            totalMs?.let { put("totalMs", it) }
+                        })
+                    },
+                ) { sink -> AudioDecoder.decode(context, source, { totalMs = it }, sink) }
                 if (result.audioSamples == 0L) return@execute call.reject("The audio file contains no sound", "AUDIO_EMPTY")
                 // The app deletes its own recording once the text has arrived (deleteRecording).
                 call.resolve(JSObject().apply {
@@ -363,6 +387,7 @@ class OfflineAsrPlugin : Plugin() {
         generateSequence(e) { it.cause }.any { it is ErrnoException && it.errno == OsConstants.ENOSPC }
 
     private fun transcribeErrorCode(e: Throwable) = when (e) {
+        is CancellationException -> "CANCELLED"
         is AudioDecoder.TooLongException -> "AUDIO_TOO_LONG"
         // Moved or deleted since it was picked, or a cloud file while offline.
         is FileNotFoundException, is SecurityException -> "AUDIO_MISSING"

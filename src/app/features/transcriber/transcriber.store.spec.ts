@@ -1,7 +1,12 @@
 import { APP_PREFS } from '../../core/settings/app-settings';
 import { memoryStore } from '../../infrastructure/platform/key-value-store';
 import { TestBed } from '@angular/core/testing';
-import type { AudioFilePicker, PickedAudioFile, SpeechToTextEngine } from '../../core/domain';
+import type {
+  AudioFilePicker,
+  PickedAudioFile,
+  SpeechToTextEngine,
+  TranscriptionOptions,
+} from '../../core/domain';
 import {
   AUDIO_FILE_PICKER,
   SPEECH_TO_TEXT_ENGINE,
@@ -113,6 +118,64 @@ describe('TranscriberStore', () => {
     expect(convert).toHaveBeenLastCalledWith(files[0].uri);
     expect(store.sharedFiles()).toEqual([files[1]]);
     expect(store.hasText()).toBe(true);
+  });
+
+  describe('long audio', () => {
+    /** Reports one piece, then waits: the test cancels it or lets it fail. */
+    function longEngine(fail?: Error) {
+      return async (options?: TranscriptionOptions): Promise<never> => {
+        options!.onProgress!({ rawText: 'بخش یک', percent: 40 });
+        if (fail) throw fail;
+        return new Promise((_, reject) => {
+          options!.signal!.addEventListener('abort', () => reject(new Error('aborted')));
+        });
+      };
+    }
+
+    async function withFile(fail?: Error) {
+      const store = setup();
+      store.setNegarEnabled(false);
+      await store.init();
+      store.sharedFiles.set([{ uri: 'content://x/a', name: 'a' }]);
+      const engine: SpeechToTextEngine = fakes.engine;
+      vi.spyOn(engine, 'transcribeAudioFile').mockImplementation((_, o) => longEngine(fail)(o));
+      return store;
+    }
+
+    it('shows the text so far and keeps it when a file is cancelled', async () => {
+      const store = await withFile();
+      const done = store.transcribeShared();
+      await vi.waitFor(() => expect(store.progress()?.percent).toBe(40));
+      store.cancelTranscription();
+      await done;
+      expect(store.text()).toBe('بخش یک');
+      expect(store.error()).toBeNull();
+      expect(store.progress()).toBeNull();
+      expect(store.recordingStatus()).toBe('idle');
+    });
+
+    it('keeps the text so far when a later piece fails, and says so', async () => {
+      const store = await withFile(new Error('broken'));
+      await store.transcribeShared();
+      expect(store.text()).toBe('بخش یک');
+      expect(store.error()).not.toBeNull();
+    });
+
+    it('adds nothing of a cancelled recording, which can be converted again', async () => {
+      const store = setup();
+      await store.init();
+      const engine: SpeechToTextEngine = fakes.engine;
+      vi.spyOn(engine, 'stopAndTranscribe').mockImplementation(longEngine());
+      vi.spyOn(fakes.engine, 'keptRecordings').mockReturnValue(1);
+      await store.toggleRecording();
+      const done = store.toggleRecording();
+      await vi.waitFor(() => expect(store.progress()).not.toBeNull());
+      store.cancelTranscription();
+      await done;
+      expect(store.hasText()).toBe(false);
+      expect(store.keptRecordings()).toBe(1);
+      expect(store.error()).toBeNull();
+    });
   });
 
   it('discards a recording without touching the text', async () => {

@@ -8,6 +8,7 @@ import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
 import java.io.File
+import java.util.concurrent.CancellationException
 
 /**
  * Wraps one sherpa-onnx [OfflineRecognizer]. Loading takes seconds and hundreds of MB, so the
@@ -105,24 +106,35 @@ class SherpaEngine(private val modelsRoot: File) {
      *
      * Samples are collected into one window of [CHUNK_SECONDS]; when it is full, it is cut at the
      * end of a sentence ([PauseSplitter]) and the rest starts the next piece. Memory stays at one
-     * window however long the audio is. Whisper only sees 30 s per decode anyway, and long CTC
+     * window however long the audio is. [onPiece] gets the text of each piece and the samples so far. Whisper only sees 30 s per decode anyway, and long CTC
      * inputs would need a lot of memory.
      */
-    fun transcribeStream(spec: ModelSpec, threads: Int, feed: (SampleSink) -> Long): Result {
+    fun transcribeStream(
+        spec: ModelSpec,
+        threads: Int,
+        isCancelled: () -> Boolean = { false },
+        onPiece: (text: String, samples: Long) -> Unit = { _, _ -> },
+        feed: (SampleSink) -> Long,
+    ): Result {
         load(spec, threads)
         val rec = recognizer ?: error("Recognizer not loaded")
         val window = FloatArray(CHUNK_SECONDS * AudioDecoder.TARGET_RATE)
         var filled = 0
         val parts = mutableListOf<String>()
+        var converted = 0L
 
         /** Recognizes the first [n] samples of the window and keeps the rest for the next piece. */
         fun decodePiece(n: Int) {
             if (n <= 0) return
+            if (isCancelled()) throw CancellationException("Cancelled")
             val stream = rec.createStream()
             try {
                 stream.acceptWaveform(window.copyOf(n).also(LevelRaiser::raise), AudioDecoder.TARGET_RATE)
                 rec.decode(stream)
-                rec.getResult(stream).text.trim().takeIf { it.isNotEmpty() }?.let(parts::add)
+                val text = rec.getResult(stream).text.trim()
+                if (text.isNotEmpty()) parts.add(text)
+                converted += n
+                onPiece(text, converted)
             } finally {
                 stream.release()
             }

@@ -419,6 +419,31 @@
     </section>
   }
 
+  @if (store.progress(); as progress) {
+    <div class="flex flex-col gap-2 rounded-2xl bg-slate-50 p-3 text-sm">
+      <div class="flex items-center justify-between gap-2">
+        @if (progress.percent !== null) {
+          <progress
+            class="h-2 grow accent-brand-600"
+            max="100"
+            [value]="progress.percent"
+            [attr.aria-label]="t().recording.progress"
+          ></progress>
+          <span class="tabular-nums" aria-hidden="true">{{ i18n.number(progress.percent) }} %</span>
+        }
+        <button
+          type="button"
+          class="btn-tool"
+          [disabled]="store.cancelling()"
+          (click)="store.cancelTranscription()"
+        >
+          {{ store.cancelling() ? t().recording.cancelling : t().recording.cancel }}
+        </button>
+      </div>
+      <!-- The end of it, which changes; not announced, the whole text comes into the editor. -->
+      <p class="line-clamp-3 text-slate-600" dir="rtl" lang="fa">{{ tail(progress.rawText) }}</p>
+    </div>
+  }
   @if (store.transcribingFile(); as fileName) {
     <p class="rounded-xl bg-brand-50 p-3 text-sm text-brand-900" role="status">
       {{ t().editor.transcribingFile(fileName) }}

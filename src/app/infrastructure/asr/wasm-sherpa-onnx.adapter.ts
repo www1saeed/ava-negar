@@ -6,6 +6,7 @@ import {
   type SpeechErrorCode,
   type LevelCallback,
   type SpeechToTextEngine,
+  type TranscriptionOptions,
   type TranscriptionResult,
 } from '../../core/domain';
 import type { CatalogModelManager } from './catalog-model-manager';
@@ -80,7 +81,7 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
     await capture?.stop().catch(() => undefined);
   }
 
-  async stopAndTranscribe(): Promise<TranscriptionResult> {
+  async stopAndTranscribe(options?: TranscriptionOptions): Promise<TranscriptionResult> {
     const capture = this.capture;
     if (!capture) throw new Error('No recording is running.');
     this.capture = null;
@@ -88,16 +89,16 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
     // Stopped before the browser delivered anything.
     if (!recorded.bytes.byteLength) throw new SpeechError('NO_SPEECH');
     this.kept.push(recorded);
-    return this.transcribeKept(recorded);
+    return this.transcribeKept(recorded, options);
   }
 
   keptRecordings(): number {
     return this.kept.length;
   }
 
-  async transcribeKeptRecording(): Promise<TranscriptionResult> {
+  async transcribeKeptRecording(options?: TranscriptionOptions): Promise<TranscriptionResult> {
     if (!this.kept.length) throw new Error('No recording is kept.');
-    return this.transcribeKept(this.kept[0]);
+    return this.transcribeKept(this.kept[0], options);
   }
 
   async dropKeptRecording(): Promise<void> {
@@ -105,30 +106,52 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   }
 
   /** The recording is let go only once it is text. */
-  private async transcribeKept(recorded: RecordedAudio): Promise<TranscriptionResult> {
+  private async transcribeKept(
+    recorded: RecordedAudio,
+    options?: TranscriptionOptions,
+  ): Promise<TranscriptionResult> {
     const { bytes, durationMs, interrupted } = recorded;
     // A copy: decoding takes the buffer away.
-    const rawText = await this.transcribeBytes(bytes.slice(0), 'TRANSCRIBE_FAILED');
+    const rawText = await this.transcribeBytes(bytes.slice(0), 'TRANSCRIBE_FAILED', options);
     this.kept = this.kept.filter((r) => r !== recorded);
     return { rawText, durationMs, interrupted };
   }
 
-  async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {
+  async transcribeAudioFile(
+    filePath: string,
+    options?: TranscriptionOptions,
+  ): Promise<FileTranscriptionResult> {
     if (!filePath) throw new Error('filePath is empty.');
     await this.assertModel();
     const bytes = await coded('AUDIO_UNSUPPORTED', () => this.audio.read(filePath));
-    return { rawText: await this.transcribeBytes(bytes, 'AUDIO_UNSUPPORTED') };
+    return { rawText: await this.transcribeBytes(bytes, 'AUDIO_UNSUPPORTED', options) };
   }
 
-  private async transcribeBytes(bytes: ArrayBuffer, unreadable: SpeechErrorCode): Promise<string> {
+  private async transcribeBytes(
+    bytes: ArrayBuffer,
+    unreadable: SpeechErrorCode,
+    { onProgress, signal }: TranscriptionOptions = {},
+  ): Promise<string> {
     const samples = await coded(unreadable, () => this.audio.decode(bytes));
     await coded('MODEL_LOAD_FAILED', () => this.loadModel());
     const texts: string[] = [];
+    let done = 0;
     for (const piece of splitAtPauses(samples)) {
+      signal?.throwIfAborted();
+      // Before the worker takes the piece away.
+      done += piece.length;
       raiseLevel(piece);
-      texts.push(await coded('TRANSCRIBE_FAILED', () => this.worker.transcribe(piece)));
+      const text = await coded('TRANSCRIBE_FAILED', () => this.worker.transcribe(piece));
+      if (text) texts.push(text);
+      signal?.throwIfAborted();
+      if (done < samples.length) {
+        onProgress?.({
+          rawText: texts.join(' '),
+          percent: Math.round((done / samples.length) * 100),
+        });
+      }
     }
-    return texts.filter((t) => t.length > 0).join(' ');
+    return texts.join(' ');
   }
 
   /**

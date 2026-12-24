@@ -55,6 +55,10 @@ export class OfflineAsrWeb extends WebPlugin implements OfflineAsrPlugin {
     throw this.unimplemented('stopRecording is not available on web yet.');
   }
 
+  async cancelTranscription(): Promise<void> {
+    throw this.unimplemented('cancelTranscription is not available on web yet.');
+  }
+
   async takeSharedAudio(): Promise<PickAudioFileResult> {
     return { cancelled: true };
   }

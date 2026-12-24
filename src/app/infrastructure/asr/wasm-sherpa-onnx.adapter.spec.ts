@@ -96,6 +96,27 @@ describe('WasmSherpaOnnxAdapter', () => {
     expect(engine.keptRecordings()).toBe(0);
   });
 
+  it('reports each piece but the last, and stops after the current one', async () => {
+    const { engine, worker } = setup({ samples: 80 * SECOND });
+    const seen: (number | null)[] = [];
+    const abort = new AbortController();
+    const onProgress = ({ percent }: { percent: number | null }) => void seen.push(percent);
+    await engine.transcribeAudioFile('long.wav', { onProgress, signal: abort.signal });
+    const pieces = worker.transcribe.mock.calls.length;
+    expect(seen).toHaveLength(pieces - 1);
+    expect(seen.at(-1)).toBeLessThan(100);
+
+    worker.transcribe.mockImplementation(async () => {
+      abort.abort();
+      return 'text';
+    });
+    await expect(
+      engine.transcribeAudioFile('long.wav', { onProgress, signal: abort.signal }),
+    ).rejects.toBeDefined();
+    expect(worker.transcribe).toHaveBeenCalledTimes(pieces + 1);
+    expect(seen).toHaveLength(pieces - 1);
+  });
+
   it('hands quiet speech to the recognizer at a higher level', async () => {
     const { engine, worker, audio } = setup();
     vi.mocked(audio.decode).mockResolvedValue(

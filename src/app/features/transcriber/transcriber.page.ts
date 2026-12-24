@@ -282,6 +282,11 @@ export class TranscriberPage implements OnInit {
     if (!this.store.keptRecordings()) this.focusMainButton();
   }
 
+  /** The last words, as much as three short lines hold. */
+  protected tail(text: string): string {
+    return text.length > 120 ? `… ${text.slice(text.indexOf(' ', text.length - 120) + 1)}` : text;
+  }
+
   protected async retryRecording(button: HTMLElement): Promise<void> {
     await this.store.retryRecording();
     if (!this.store.keptRecordings()) this.focusMainButton();
