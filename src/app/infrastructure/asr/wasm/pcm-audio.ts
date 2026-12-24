@@ -149,6 +149,8 @@ export function findSentenceEnd(piece: Float32Array, options: SplitOptions = {})
 export interface RecordedAudio {
   readonly bytes: ArrayBuffer;
   readonly durationMs: number;
+  /** The recorder failed on the way; the audio is what it had delivered by then. */
+  readonly interrupted?: boolean;
 }
 
 export interface AudioCapture {
@@ -229,14 +231,14 @@ export async function startMicrophoneCapture(
       new Promise<RecordedAudio>((resolve, reject) => {
         const finish = () => {
           releaseMicrophone();
-          if (failure) {
+          if (failure && !chunks.length) {
             reject(failure);
             return;
           }
           const durationMs = Math.round(performance.now() - startedAt);
           new Blob(chunks, { type: recorder.mimeType })
             .arrayBuffer()
-            .then((bytes) => resolve({ bytes, durationMs }), reject);
+            .then((bytes) => resolve({ bytes, durationMs, interrupted: failure !== null }), reject);
         };
         if (recorder.state === 'inactive') {
           finish();

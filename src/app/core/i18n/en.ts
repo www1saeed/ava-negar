@@ -53,6 +53,8 @@ export const EN: Messages = {
     cleared: 'Text cleared',
   },
   recording: {
+    kept: 'The last recording is not text yet. It is lost when the app closes.',
+    again: 'Transcribe again',
     time: 'Recording time',
     discard: 'Discard',
     discardConfirm: 'Really?',
@@ -115,6 +117,7 @@ export const EN: Messages = {
     micUnavailable:
       'The microphone could not be started. Check that one is connected and no other app is using it.',
     recordingFailed: 'The recording was interrupted. Please record again.',
+    recordingCut: 'The recording was cut off. The text goes up to that point.',
     audioUnsupported:
       'This audio file cannot be read. It may be damaged or in an unsupported format; try MP3, M4A or WAV.',
     audioTooLong: (minutes: string | null) =>

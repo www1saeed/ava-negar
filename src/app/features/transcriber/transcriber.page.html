@@ -200,6 +200,29 @@
       {{ i18n.errorText(error) }}
     </p>
   }
+  @if (store.keptRecording()) {
+    <div class="flex flex-col gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+      <p>{{ t().recording.kept }}</p>
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="!store.canRecord()"
+          (click)="store.retryRecording()"
+        >
+          {{ t().recording.again }}
+        </button>
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="busy()"
+          (click)="store.dropKeptRecording()"
+        >
+          {{ t().recording.discard }}
+        </button>
+      </div>
+    </div>
+  }
 
   <!-- Editor and character bar count as one for the focus, so Tab can reach the bar. -->
   <div class="flex min-h-0 flex-1 flex-col gap-3" (appFocusWithin)="editorFocused.set($event)">

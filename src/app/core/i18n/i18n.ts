@@ -116,6 +116,8 @@ export class I18n {
         return e.micUnavailable;
       case 'RECORDING_FAILED':
         return e.recordingFailed;
+      case 'RECORDING_CUT':
+        return e.recordingCut;
       case 'AUDIO_UNSUPPORTED':
         return e.audioUnsupported;
       case 'AUDIO_TOO_LONG': {

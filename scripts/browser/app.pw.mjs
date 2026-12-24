@@ -105,7 +105,7 @@ appTest('a small screen shows all tools without scrolling', async ({ page, pages
       name,
     ).toBe(true);
   }
-  // The labels are of another length in the other languages; the row must not wrap or get covered.
+  // The labels are of another length in the other languages; the row must not wrap.
   for (const [language, compare] of [
     ['de', 'Vergleich'],
     ['fa', 'مقایسه'],

@@ -191,4 +191,12 @@ describe('startMicrophoneCapture', () => {
     expect(track.stop).toHaveBeenCalled();
     await expect(capture.stop()).rejects.toThrow('device lost');
   });
+
+  it('delivers what was recorded before an error', async () => {
+    const { recorder } = fakeDevices();
+    const capture = await startMicrophoneCapture();
+    recorder.emit('error', { error: new Error('device lost') });
+    recorder.stop(); // The browser hands over the audio so far and stops.
+    expect(await capture.stop()).toMatchObject({ interrupted: true, bytes: { byteLength: 3 } });
+  });
 });

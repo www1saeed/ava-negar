@@ -63,6 +63,33 @@ describe('TranscriberStore', () => {
     await record(store); // The engine is free for the next one.
   });
 
+  it('offers a failed recording again until it is text', async () => {
+    const store = setup();
+    await store.init();
+    const { engine } = fakes;
+    let kept = true;
+    vi.spyOn(engine, 'hasKeptRecording').mockImplementation(() => kept);
+    vi.spyOn(engine, 'stopAndTranscribe').mockRejectedValueOnce(new Error('OUT_OF_MEMORY'));
+    const again = vi.spyOn(engine, 'transcribeKeptRecording');
+    await record(store);
+    expect(store.keptRecording()).toBe(true);
+    expect(store.error()).toContain('OUT_OF_MEMORY');
+
+    again.mockRejectedValueOnce(new Error('TRANSCRIBE_FAILED'));
+    await store.retryRecording();
+    expect(store.keptRecording()).toBe(true);
+    expect(store.recordingStatus()).toBe('idle');
+
+    again.mockImplementationOnce(async () => {
+      kept = false;
+      return { rawText: 'سلام', durationMs: 1, interrupted: true };
+    });
+    await store.retryRecording();
+    expect(store.text()).toBe('سلام');
+    expect(store.keptRecording()).toBe(false);
+    expect(store.error()).toContain('RECORDING_CUT'); // The text is there, but not all of it.
+  });
+
   it('reports a missing model and downloads it', async () => {
     const store = setup(false);
     await store.init();

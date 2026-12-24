@@ -249,12 +249,22 @@ class OfflineAsrPlugin : Plugin() {
             return call.reject("Microphone permission not granted", "PERMISSION_DENIED")
         }
         try {
-            recorder.start()
+            recorder.start(keep = call.getString("keep")?.let(::File))
             call.resolve()
         } catch (e: Exception) {
             call.fail(e, "MIC_UNAVAILABLE")
         }
     }
+
+    @PluginMethod
+    fun deleteRecording(call: PluginCall) {
+        call.getString("filePath")?.let(::ownRecording)?.delete()
+        call.resolve()
+    }
+
+    /** The file at [path] if it is a recording of this app, else null: nothing else may be deleted. */
+    private fun ownRecording(path: String): File? =
+        File(path).takeIf { it.parentFile?.canonicalFile == recordings.canonicalFile }
 
     @PluginMethod
     fun discardRecording(call: PluginCall) {
@@ -269,6 +279,7 @@ class OfflineAsrPlugin : Plugin() {
             call.resolve(JSObject().apply {
                 put("filePath", result.file.absolutePath)
                 put("durationMs", result.durationMs)
+                put("interrupted", result.interrupted)
             })
         } catch (e: Exception) {
             call.fail(e, "RECORDING_FAILED")
@@ -299,7 +310,7 @@ class OfflineAsrPlugin : Plugin() {
                 val result = engine.transcribeStream(spec, threads) { sink -> AudioDecoder.decode(context, source, sink) }
                 if (result.audioSamples == 0L) return@execute call.reject("The audio file contains no sound", "AUDIO_EMPTY")
                 // Our own recording is not kept once it is text (a file the user picked is theirs).
-                if (!isUri) File(source).takeIf { it.parentFile?.canonicalFile == recordings.canonicalFile }?.delete()
+                if (!isUri) ownRecording(source)?.delete()
                 call.resolve(JSObject().apply {
                     put("text", result.text)
                     put("elapsedMs", (System.nanoTime() - started) / 1_000_000)

@@ -53,6 +53,8 @@ export const DE: Messages = {
     cleared: 'Text geleert',
   },
   recording: {
+    kept: 'Die letzte Aufnahme ist noch kein Text. Beim Schließen der App geht sie verloren.',
+    again: 'Noch einmal umwandeln',
     time: 'Aufnahmezeit',
     discard: 'Verwerfen',
     discardConfirm: 'Wirklich?',
@@ -68,7 +70,7 @@ export const DE: Messages = {
       missing: 'Modell fehlt noch',
       downloading: 'Modell wird geladen…',
       error: 'Modell nicht verfügbar',
-      busy: 'Modell wird geladen …',
+      busy: 'Modell wird geladen…',
     },
   },
   settings: {
@@ -118,6 +120,7 @@ export const DE: Messages = {
     micUnavailable:
       'Das Mikrofon lässt sich nicht starten. Bitte prüfen, ob eines angeschlossen ist und keine andere App es nutzt.',
     recordingFailed: 'Die Aufnahme wurde unterbrochen. Bitte noch einmal aufnehmen.',
+    recordingCut: 'Die Aufnahme brach ab. Der Text reicht bis zu dieser Stelle.',
     audioUnsupported:
       'Diese Audiodatei lässt sich nicht lesen. Sie ist beschädigt oder hat ein nicht unterstütztes Format; MP3, M4A oder WAV versuchen.',
     audioTooLong: (minutes: string | null) =>

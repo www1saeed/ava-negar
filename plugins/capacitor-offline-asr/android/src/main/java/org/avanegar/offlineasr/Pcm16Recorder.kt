@@ -22,7 +22,8 @@ class Pcm16Recorder(
     private val onLevel: (Double) -> Unit = {},
 ) {
 
-    data class Result(val file: File, val durationMs: Long)
+    /** [interrupted]: reading or writing failed on the way; the file holds what came before. */
+    data class Result(val file: File, val durationMs: Long, val interrupted: Boolean)
 
     private class Session(val record: AudioRecord, val file: RandomAccessFile, val path: File, val thread: Thread) {
         @Volatile var running = true
@@ -36,7 +37,7 @@ class Pcm16Recorder(
 
     @SuppressLint("MissingPermission") // Checked by OfflineAsrPlugin before calling start().
     @Synchronized
-    fun start() {
+    fun start(keep: File? = null) {
         check(session == null) { "Recording is already running" }
         val minBuffer = AudioRecord.getMinBufferSize(sampleRateHz, CHANNEL, ENCODING)
         require(minBuffer > 0) { "16 kHz mono PCM16 is not supported on this device ($minBuffer)" }
@@ -49,7 +50,7 @@ class Pcm16Recorder(
         }
 
         outputDir.mkdirs()
-        outputDir.listFiles { f -> f.name.startsWith("rec-") }?.forEach { it.delete() } // keep only the latest
+        outputDir.listFiles { f -> f.name.startsWith("rec-") && f.name != keep?.name }?.forEach { it.delete() }
         val path = File(outputDir, "rec-${System.currentTimeMillis()}.wav")
         val file = RandomAccessFile(path, "rw").apply {
             setLength(0)
@@ -85,9 +86,10 @@ class Pcm16Recorder(
         s.record.release()
         writeWavHeader(s.file, s.bytesWritten, sampleRateHz)
         s.file.close()
-        s.error?.let { throw IllegalStateException("Recording failed: ${it.message}", it) }
+        val error = s.error
+        if (error != null && s.bytesWritten == 0L) throw IllegalStateException("Recording failed: ${error.message}", error)
         val samples = s.bytesWritten / 2
-        return Result(s.path, samples * 1000 / sampleRateHz)
+        return Result(s.path, samples * 1000 / sampleRateHz, interrupted = error != null)
     }
 
     @Synchronized

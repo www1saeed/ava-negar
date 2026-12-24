@@ -56,6 +56,41 @@ describe('WasmSherpaOnnxAdapter', () => {
     expect(capture.stop).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps a recording that failed until it is text, over further recordings', async () => {
+    const { engine, worker, audio } = setup();
+    const take = async () => {
+      await engine.startRecording();
+      return engine.stopAndTranscribe();
+    };
+    worker.transcribe.mockRejectedValueOnce(new Error('memory allocation of 9 bytes failed'));
+    await expect(take()).rejects.toMatchObject({ code: 'OUT_OF_MEMORY' });
+    expect(engine.hasKeptRecording()).toBe(true);
+
+    await take(); // The next one works and does not replace it.
+    expect(engine.hasKeptRecording()).toBe(true);
+
+    // As decodeAudioData does: the buffer it gets is gone afterwards.
+    vi.mocked(audio.decode).mockImplementation(async (bytes) => {
+      expect(bytes.byteLength).toBe(8);
+      structuredClone(bytes, { transfer: [bytes] });
+      return new Float32Array(SECOND).fill(0.3);
+    });
+    worker.transcribe.mockRejectedValueOnce(new Error('again'));
+    await expect(engine.transcribeKeptRecording()).rejects.toThrow('again');
+    expect(await engine.transcribeKeptRecording()).toMatchObject({ durationMs: 4200 });
+    expect(engine.hasKeptRecording()).toBe(false);
+  });
+
+  it('forgets a kept recording on request', async () => {
+    const { engine, worker } = setup();
+    worker.transcribe.mockRejectedValueOnce(new Error('broken'));
+    await engine.startRecording();
+    await engine.stopAndTranscribe().catch(() => undefined);
+    await engine.dropKeptRecording();
+    expect(engine.hasKeptRecording()).toBe(false);
+    await expect(engine.transcribeKeptRecording()).rejects.toThrow('No recording');
+  });
+
   it('loads the successor when another page deleted the stand-in meanwhile', async () => {
     const [retired] = RETIRED_ASR_MODELS;
     const models = new MockSpeechModelManager({ delayMs: 0, installed: [retired.model.id] });

@@ -11,6 +11,7 @@ import {
 import type { CatalogModelManager } from './catalog-model-manager';
 import {
   type AudioCapture,
+  type RecordedAudio,
   decodeToPcm16k,
   splitAtPauses,
   startMicrophoneCapture,
@@ -40,6 +41,8 @@ export const browserAudio: WasmAudio = {
  */
 export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   private capture: AudioCapture | null = null;
+  /** Recorded, but not text yet: in memory only, it ends with the page. */
+  private kept: RecordedAudio | null = null;
   private readonly hotwordSpecs: HotwordSpecs;
 
   constructor(
@@ -78,10 +81,32 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
     const capture = this.capture;
     if (!capture) throw new Error('No recording is running.');
     this.capture = null;
-    const { bytes, durationMs } = await coded('RECORDING_FAILED', () => capture.stop());
+    const recorded = await coded('RECORDING_FAILED', () => capture.stop());
     // Stopped before the browser delivered anything.
-    if (!bytes.byteLength) throw new SpeechError('NO_SPEECH');
-    return { rawText: await this.transcribeBytes(bytes, 'RECORDING_FAILED'), durationMs };
+    if (!recorded.bytes.byteLength) throw new SpeechError('NO_SPEECH');
+    const earlier = this.kept;
+    this.kept = recorded;
+    const result = await this.transcribeKeptRecording();
+    // An earlier one that is still waiting waits on.
+    this.kept = earlier;
+    return result;
+  }
+
+  hasKeptRecording(): boolean {
+    return this.kept !== null;
+  }
+
+  async transcribeKeptRecording(): Promise<TranscriptionResult> {
+    if (!this.kept) throw new Error('No recording is kept.');
+    const { bytes, durationMs, interrupted } = this.kept;
+    // A copy: decoding takes the buffer away.
+    const rawText = await this.transcribeBytes(bytes.slice(0), 'RECORDING_FAILED');
+    this.kept = null;
+    return { rawText, durationMs, interrupted };
+  }
+
+  async dropKeptRecording(): Promise<void> {
+    this.kept = null;
   }
 
   async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {

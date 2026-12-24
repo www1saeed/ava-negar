@@ -73,6 +73,19 @@ export class MockSpeechToTextAdapter implements SpeechToTextEngine {
     this.recordingStartedAt = null;
   }
 
+  // The simulated recognition never fails, so there is nothing to keep.
+  hasKeptRecording(): boolean {
+    return false;
+  }
+
+  async transcribeKeptRecording(): Promise<TranscriptionResult> {
+    throw new Error('No recording is kept.');
+  }
+
+  async dropKeptRecording(): Promise<void> {
+    // Nothing is kept.
+  }
+
   async stopAndTranscribe(): Promise<TranscriptionResult> {
     if (this.recordingStartedAt === null) throw new Error('No recording is running.');
     clearInterval(this.levels);

@@ -9,6 +9,8 @@ export interface TranscriptionResult {
   readonly rawText: string;
   /** Length of the recorded audio in milliseconds. */
   readonly durationMs: number;
+  /** The recording ended early (e.g. the microphone was lost); the text is what came before. */
+  readonly interrupted?: boolean;
 }
 
 export interface FileTranscriptionResult {
@@ -35,8 +37,17 @@ export interface SpeechToTextEngine {
   startRecording(onLevel?: LevelCallback): Promise<void>;
   /** Ends the recording and throws it away; does nothing when none is running. */
   discardRecording(): Promise<void>;
-  /** Stops recording and transcribes the audio locally. */
+  /**
+   * Stops recording and transcribes the audio locally. If that fails, the recording is kept (see
+   * {@link hasKeptRecording}), replacing one kept earlier.
+   */
   stopAndTranscribe(): Promise<TranscriptionResult>;
+  /** A recording is there that could not be transcribed. It survives further recordings. */
+  hasKeptRecording(): boolean;
+  /** Transcribes the kept recording once more; it stays if that fails again. */
+  transcribeKeptRecording(): Promise<TranscriptionResult>;
+  /** Throws the kept recording away. */
+  dropKeptRecording(): Promise<void>;
   /** Transcribes an existing audio file (WAV/M4A) locally. */
   transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult>;
 }
