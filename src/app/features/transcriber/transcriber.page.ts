@@ -143,6 +143,12 @@ export class TranscriberPage implements OnInit {
 
   constructor() {
     this.store.cursor = () => this.cursor();
+    this.store.listenForShared();
+    effect(() => {
+      if (this.store.sharedFiles().length && this.store.canTranscribeFile()) {
+        untracked(() => void this.store.transcribeShared());
+      }
+    });
     effect(() => {
       const offer = this.store.cursorOffer();
       if (offer) untracked(() => this.offerCursor(offer));

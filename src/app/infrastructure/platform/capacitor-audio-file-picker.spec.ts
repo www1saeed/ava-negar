@@ -29,4 +29,25 @@ describe('CapacitorAudioFilePicker', () => {
   it('returns null when cancelled', async () => {
     expect(await pickerReturning({ cancelled: true }).pickAudioFile()).toBeNull();
   });
+
+  it('hands over what was shared before and while the app is open', async () => {
+    const waiting = ['a', 'b'];
+    let notify = () => undefined as void;
+    const plugin = {
+      takeSharedAudio: async () => {
+        const name = waiting.shift();
+        return name ? { cancelled: false, uri: `content://x/${name}`, name } : { cancelled: true };
+      },
+      addListener: async (_: string, listener: () => void) => {
+        notify = listener;
+        return { remove: async () => undefined };
+      },
+    } as unknown as OfflineAsrPlugin;
+    const names: string[] = [];
+    new CapacitorAudioFilePicker(plugin).onShared((file) => names.push(file.name));
+    await vi.waitFor(() => expect(names).toEqual(['a', 'b']));
+    waiting.push('c');
+    notify();
+    await vi.waitFor(() => expect(names).toEqual(['a', 'b', 'c']));
+  });
 });

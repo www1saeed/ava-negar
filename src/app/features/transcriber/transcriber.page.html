@@ -37,6 +37,12 @@
     </div>
   </header>
 
+  @if (store.sharedFiles()[0]; as file) {
+    <p class="rounded-2xl bg-slate-50 p-3 text-sm" role="status" dir="auto">
+      {{ t().recording.sharedWaits(file.name) }}
+    </p>
+  }
+
   @if (updates.broken()) {
     <div
       class="flex items-center justify-between gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-800"

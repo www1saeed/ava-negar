@@ -4,6 +4,7 @@ import {
   fillGaps,
   GAP_SLOT,
   isDownloadCancelled,
+  type PickedAudioFile,
   RECOGNIZER_GAP,
   SpeechError,
   type TranscriptionResult,
@@ -157,15 +158,34 @@ export class TranscriberStore {
     }
   }
 
+  /** Shared from other apps and waiting: for the model, or for a recording to end. */
+  readonly sharedFiles = signal<readonly PickedAudioFile[]>([]);
+
+  listenForShared(): void {
+    this.picker.onShared?.((file) => this.sharedFiles.update((files) => [...files, file]));
+  }
+
+  /** Appends the transcription of the file that has waited longest. */
+  async transcribeShared(): Promise<void> {
+    const [file] = this.sharedFiles();
+    if (!file || !this.canTranscribeFile()) return;
+    this.sharedFiles.update((files) => files.slice(1));
+    await this.transcribePicked(async () => file);
+  }
+
   /** Lets the user choose an audio file and appends its transcription. */
-  async transcribeFile(): Promise<void> {
+  transcribeFile(): Promise<void> {
+    return this.transcribePicked(() => this.picker.pickAudioFile());
+  }
+
+  private async transcribePicked(pick: () => Promise<PickedAudioFile | null>): Promise<void> {
     if (!this.canTranscribeFile()) return;
     this.error.set(null);
     // Claimed before the first await: no second pick or recording can start meanwhile.
     this.pendingAction.set('picking');
     let transcribing = false;
     try {
-      const file = await this.picker.pickAudioFile();
+      const file = await pick();
       if (!file) return;
       this.recordingStatus.set('transcribing');
       this.transcribingFile.set(file.name);
