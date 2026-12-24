@@ -24,6 +24,7 @@ export const DE: Messages = {
     negar: 'Automatisch mit Negar bearbeiten',
     openKeyboard: 'Persische Tastatur',
     written: 'Schriftsprache',
+    writtenHint: 'Umgangssprachliche Wörter in Schriftsprache umwandeln',
     writtenDone: (shown: string) => `${shown} umgangssprachliche Wörter in Schriftsprache`,
     learnedElsewhere: (key: string, value: string, n: number, shown: string) =>
       `„\u2068${key}\u2069“ auch an ${n === 1 ? 'einer weiteren Stelle' : `${shown} weiteren Stellen`} zu „\u2068${value}\u2069“ ändern?`,
@@ -32,7 +33,8 @@ export const DE: Messages = {
     learnedApplied: (n: number, shown: string) =>
       n === 1 ? 'An einer weiteren Stelle geändert' : `An ${shown} weiteren Stellen geändert`,
     characterBar: 'Leiste für Halbleerzeichen und Satzzeichen',
-    compare: 'Rohtext und bearbeiteten Text vergleichen',
+    compare: 'Vergleich',
+    compareHint: 'Rohtext und bearbeiteten Text vergleichen',
     comparison: 'Vergleich',
     raw: 'Rohausgabe',
     edited: 'Nach Negar',

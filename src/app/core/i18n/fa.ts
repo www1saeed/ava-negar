@@ -26,6 +26,7 @@ export const FA = {
     negar: 'ویرایش خودکار با نگار',
     openKeyboard: 'صفحه‌کلید فارسی',
     written: 'زبان نوشتاری',
+    writtenHint: 'تبدیل واژه‌های گفتاری به نوشتاری',
     writtenDone: (shown: string) => `${shown} واژهٔ گفتاری به نوشتاری برگشت`,
     /** After a correction was learned: the same change for the other places it applies to. */
     learnedElsewhere: (key: string, value: string, n: number, shown: string) =>
@@ -35,7 +36,8 @@ export const FA = {
     learnedApplied: (n: number, shown: string) =>
       n === 1 ? 'یک جای دیگر تغییر کرد' : `${shown} جای دیگر تغییر کرد`,
     characterBar: 'نوار نیم‌فاصله و نشانه‌ها',
-    compare: 'مقایسهٔ متن خام و ویرایش‌شده',
+    compare: 'مقایسه',
+    compareHint: 'مقایسهٔ متن خام و ویرایش‌شده',
     comparison: 'مقایسه',
     raw: 'خروجی خام',
     edited: 'پس از ویرایش نگار',

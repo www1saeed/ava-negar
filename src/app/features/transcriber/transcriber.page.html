@@ -285,7 +285,7 @@
       />
       {{ t().editor.negar }}
     </label>
-    <div class="flex gap-1.5">
+    <div class="flex flex-wrap gap-1.5">
       @if (keyboard.mode() === 'keyboard') {
         <button
           type="button"
@@ -310,23 +310,29 @@
       @if (store.suggestionsEnabled() && appSettings.colloquial() !== 'keep') {
         <button
           type="button"
-          class="btn-icon"
-          [appTooltip]="t().editor.written"
+          class="btn-tool"
+          [appTooltip]="t().editor.writtenHint"
+          [tooltipLabel]="t().editor.written"
+          [attr.aria-description]="t().editor.writtenHint"
           [disabled]="!suggestions.colloquialCount() || busy()"
           (click)="toWritten()"
         >
-          <app-icon name="written" />
+          <app-icon name="written" [size]="18" />
+          {{ t().editor.written }}
         </button>
       }
       <button
         type="button"
-        class="btn-icon"
-        [appTooltip]="t().editor.compare"
+        class="btn-tool"
+        [appTooltip]="t().editor.compareHint"
+        [tooltipLabel]="t().editor.compare"
+        [attr.aria-description]="t().editor.compareHint"
         [disabled]="!store.rawText()"
         [attr.aria-pressed]="showDiff()"
         (click)="showDiff.set(!showDiff())"
       >
-        <app-icon name="compare" />
+        <app-icon name="compare" [size]="18" />
+        {{ t().editor.compare }}
       </button>
     </div>
   </div>
