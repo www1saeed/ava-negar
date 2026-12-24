@@ -405,13 +405,17 @@ export class TranscriberStore {
       return this.insert(segment, shown, to, correction, gaps);
     };
     type Spans = ReturnType<SuggestionsStore['snapshot']> | undefined;
+    const replaces = point.start !== point.end;
     this.cursorOffer.set({
       forText: appended.text,
-      replaces: point.start !== point.end,
+      replaces,
       accept: () => {
         // The user may have tapped another place in the text before the dictation since.
         const now = insertionPoint(this.text(), this.cursor());
-        const to = now && now.end <= before.text.length ? now : point;
+        const inText = now && now.end <= before.text.length;
+        // Only a selection the offer named is replaced; one made since is a place to insert behind.
+        const place = replaces ? now : now && { start: now.end, end: now.end };
+        const to = inText && place ? place : point;
         // As they are now, as a word may have been kept meanwhile; without those of the new piece.
         const spans = this.suggestions?.snapshot().filter((s) => s.end <= before.text.length);
         const moved = move(appended.text, spans, to);

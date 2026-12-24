@@ -14,7 +14,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
+import { FileSaver } from '../../infrastructure/platform/file-saver';
 import { ShareService } from '../../infrastructure/platform/share.service';
+import { ExportDialog } from '../export/export.dialog';
 import { InfoPanel } from '../info/info.panel';
 import { CharacterBar } from '../keyboard/character-bar';
 import { AppSettings } from '../../core/settings/app-settings';
@@ -42,6 +44,7 @@ import { TranscriberStore } from './transcriber.store';
   imports: [
     ModelSettingsPanel,
     InfoPanel,
+    ExportDialog,
     PersianKeyboard,
     CharacterBar,
     PersianTyping,
@@ -60,9 +63,11 @@ export class TranscriberPage implements OnInit {
   protected readonly suggestions = inject(SuggestionsStore);
   protected readonly updates = inject(UpdateStore);
   private readonly shareService = inject(ShareService);
+  private readonly fileSaver = inject(FileSaver);
   protected readonly draft = inject(DraftKeeper);
 
   protected readonly showDiff = signal(false);
+  protected readonly showExport = signal(false);
   protected readonly showSettings = signal(false);
   protected readonly showInfo = signal(false);
   protected readonly showPrefs = signal(false);
@@ -238,6 +243,7 @@ export class TranscriberPage implements OnInit {
   protected readonly readyNotice = signal(false);
 
   ngOnInit(): void {
+    void this.fileSaver.cleanUp();
     // Text carried over an update wins over the stored draft.
     this.takeCarryOver();
     void this.draft.restore();

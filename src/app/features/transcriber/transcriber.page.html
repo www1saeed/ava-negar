@@ -456,7 +456,7 @@
           class="btn-icon"
           [appTooltip]="t().actions.share"
           [disabled]="!store.hasText()"
-          (click)="share()"
+          (click)="showExport.set(true)"
         >
           <app-icon name="share" />
         </button>
@@ -593,6 +593,14 @@
       (closed)="showPrefs.set(false)"
       (models)="showSettings.set(true)"
       (about)="showInfo.set(true)"
+    />
+  }
+
+  @if (showExport()) {
+    <app-export-dialog
+      [text]="store.text()"
+      (shareText)="share()"
+      (closed)="showExport.set(false)"
     />
   }
 

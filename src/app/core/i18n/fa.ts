@@ -20,6 +20,14 @@ export const FA = {
     unavailable: 'مدل در دسترس نیست.',
     retry: 'تلاش دوباره',
   },
+  export: {
+    title: 'اشتراک یا ذخیره',
+    text: 'اشتراک به صورت متن',
+    txt: 'فایل متنی (.txt)',
+    docx: 'سند Word (.docx)',
+    cancel: 'لغو',
+    failed: 'فایل ذخیره نشد.',
+  },
   editor: {
     label: 'متن',
     placeholder: 'برای شروع، دکمهٔ میکروفون را بزنید و صحبت کنید…',
@@ -51,7 +59,7 @@ export const FA = {
   },
   actions: {
     copy: 'کپی',
-    share: 'اشتراک',
+    share: 'اشتراک یا ذخیره',
     transcribeFile: 'تبدیل فایل صوتی',
     clear: 'پاک کردن',
     startRecording: 'شروع ضبط',

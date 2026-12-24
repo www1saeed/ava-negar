@@ -18,6 +18,14 @@ export const DE: Messages = {
     unavailable: 'Das Modell ist nicht verfügbar.',
     retry: 'Erneut versuchen',
   },
+  export: {
+    title: 'Teilen oder speichern',
+    text: 'Als Text teilen',
+    txt: 'Textdatei (.txt)',
+    docx: 'Word-Dokument (.docx)',
+    cancel: 'Abbrechen',
+    failed: 'Die Datei konnte nicht gespeichert werden.',
+  },
   editor: {
     label: 'Text',
     placeholder: 'Mikrofon antippen und Persisch sprechen',
@@ -47,7 +55,7 @@ export const DE: Messages = {
   },
   actions: {
     copy: 'Kopieren',
-    share: 'Teilen',
+    share: 'Teilen oder speichern',
     transcribeFile: 'Audiodatei umwandeln',
     clear: 'Leeren',
     startRecording: 'Aufnahme starten',

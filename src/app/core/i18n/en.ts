@@ -18,6 +18,14 @@ export const EN: Messages = {
     unavailable: 'The model is not available.',
     retry: 'Try again',
   },
+  export: {
+    title: 'Share or save',
+    text: 'Share as text',
+    txt: 'Text file (.txt)',
+    docx: 'Word document (.docx)',
+    cancel: 'Cancel',
+    failed: 'The file could not be saved.',
+  },
   editor: {
     label: 'Text',
     placeholder: 'Tap the microphone and speak Persian',
@@ -47,7 +55,7 @@ export const EN: Messages = {
   },
   actions: {
     copy: 'Copy',
-    share: 'Share',
+    share: 'Share or save',
     transcribeFile: 'Convert audio file',
     clear: 'Clear',
     startRecording: 'Start recording',
