@@ -486,6 +486,7 @@ Android (`plugins/capacitor-offline-asr/android/src/main/java/org/avanegar/offli
 | `ModelDownloader.kt`  | Download mit Fortsetzen (HTTP Range), SHA-256-Prüfung                                               |
 | `ModelImporter.kt`    | Offline-Import aus einem Ordner (SAF-Ordner-URI oder Pfad), Größe und SHA-256 beim Kopieren geprüft |
 | `SherpaEngine.kt`     | `OfflineRecognizer` laden/cachen; dekodiert den Stream in Stücken bis 28 s (eines im Speicher)      |
+| `LevelRaiser.kt`      | hebt leise Aufnahmen vor der Erkennung an                                                           |
 | `PauseSplitter.kt`    | findet die Schnittstelle in langem Audio: an einer Pause, sonst an der leisesten Stelle             |
 | `ModelSpec.kt`        | Modellbeschreibung prüfen (sichere Dateinamen, nur https)                                           |
 
