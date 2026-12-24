@@ -6,6 +6,8 @@ import android.content.Intent
 import android.media.MediaCodec
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.system.ErrnoException
+import android.system.OsConstants
 import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
@@ -17,6 +19,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
@@ -128,6 +131,9 @@ class OfflineAsrPlugin : Plugin() {
                     // Partial files would only take space: an incomplete model goes entirely.
                     if (!spec.isComplete(modelsRoot)) spec.dir(modelsRoot).deleteRecursively()
                     call.fail(e, "CANCELLED")
+                } else if (isStorageFull(e)) {
+                    val mb = spec.files.sumOf { it.sizeBytes ?: 0L } / 1_000_000
+                    call.reject("NO_SPACE: $mb MB", "DOWNLOAD_FAILED", e)
                 } else {
                     call.fail(e, "DOWNLOAD_FAILED")
                 }
@@ -243,7 +249,7 @@ class OfflineAsrPlugin : Plugin() {
             recorder.start()
             call.resolve()
         } catch (e: Exception) {
-            call.fail(e, "RECORDING_FAILED")
+            call.fail(e, "MIC_UNAVAILABLE")
         }
     }
 
@@ -296,10 +302,20 @@ class OfflineAsrPlugin : Plugin() {
         }
     }
 
+    private fun isStorageFull(e: Throwable): Boolean =
+        generateSequence(e) { it.cause }.any { it is ErrnoException && it.errno == OsConstants.ENOSPC }
+
     private fun transcribeErrorCode(e: Throwable) = when (e) {
         is AudioDecoder.TooLongException -> "AUDIO_TOO_LONG"
-        // Damaged and foreign files: MediaExtractor throws IOException, the codec CodecException.
-        is IllegalArgumentException, is IOException, is MediaCodec.CodecException -> "AUDIO_UNSUPPORTED"
+        // Moved or deleted since it was picked, or a cloud file while offline.
+        is FileNotFoundException -> "AUDIO_MISSING"
+        // Another app took the decoder: the file is fine and a second attempt may work.
+        is MediaCodec.CodecException -> when (e.errorCode) {
+            MediaCodec.CodecException.ERROR_INSUFFICIENT_RESOURCE, MediaCodec.CodecException.ERROR_RECLAIMED -> "TRANSCRIBE_FAILED"
+            else -> "AUDIO_UNSUPPORTED"
+        }
+        // Damaged and foreign files: MediaExtractor throws IOException.
+        is IllegalArgumentException, is IOException -> "AUDIO_UNSUPPORTED"
         is OutOfMemoryError -> "OUT_OF_MEMORY"
         else -> "TRANSCRIBE_FAILED"
     }

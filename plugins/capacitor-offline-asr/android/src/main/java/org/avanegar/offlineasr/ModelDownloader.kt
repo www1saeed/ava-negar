@@ -86,7 +86,7 @@ class ModelDownloader(private val modelsRoot: File) {
             val actual = sha256(part, this::checkCancelled)
             if (actual != f.sha256) {
                 part.delete()
-                throw IOException("${f.fileName}: checksum mismatch")
+                throw IOException("CHECKSUM_MISMATCH: ${f.fileName}")
             }
         }
         // The last check before the file counts: a cancel during the hash must not install it.

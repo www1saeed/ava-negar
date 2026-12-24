@@ -4,6 +4,7 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import {
   DownloadCancelledError,
   isDownloadCancelled,
+  SpeechError,
   type ModelProgressCallback,
   type SpeechModelState,
 } from '../../core/domain';
@@ -173,6 +174,11 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
             throw new Error(`DOWNLOAD_FAILED: ${file.fileName} (HTTP ${response.status})`);
           }
           return response.body;
+        }).catch((e: unknown) => {
+          // How fetch and its stream report a lost connection.
+          throw e instanceof TypeError
+            ? new SpeechError('DOWNLOAD_FAILED', e.message, { cause: e })
+            : e;
         });
       },
       signal,

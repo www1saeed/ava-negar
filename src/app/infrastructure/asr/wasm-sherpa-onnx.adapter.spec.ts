@@ -219,11 +219,18 @@ describe('WasmSherpaOnnxAdapter', () => {
   });
 
   it('says which step failed', async () => {
-    const { engine, audio, worker } = setup();
+    const { engine, audio, worker, capture } = setup();
     vi.mocked(audio.decode).mockRejectedValueOnce(new DOMException('bad', 'EncodingError'));
     await expect(engine.transcribeAudioFile('blob:x')).rejects.toMatchObject({
       code: 'AUDIO_UNSUPPORTED',
     });
+    // The same failure of a recording is not about a file.
+    vi.mocked(audio.decode).mockRejectedValueOnce(new DOMException('bad', 'EncodingError'));
+    await engine.startRecording();
+    await expect(engine.stopAndTranscribe()).rejects.toMatchObject({ code: 'RECORDING_FAILED' });
+    capture.stop.mockResolvedValueOnce({ bytes: new ArrayBuffer(0), durationMs: 10 });
+    await engine.startRecording();
+    await expect(engine.stopAndTranscribe()).rejects.toMatchObject({ code: 'NO_SPEECH' });
     worker.transcribe.mockRejectedValueOnce(new Error('abort'));
     await expect(engine.transcribeAudioFile('blob:x')).rejects.toMatchObject({
       code: 'TRANSCRIBE_FAILED',

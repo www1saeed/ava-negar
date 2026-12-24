@@ -3,7 +3,6 @@ import { SPEECH_ERROR_CODES, SpeechError, type SpeechErrorCode } from '../../cor
 /** The plugin's codes that have another name in the domain; the others are the same. */
 const PLUGIN_CODES: Readonly<Record<string, SpeechErrorCode>> = {
   PERMISSION_DENIED: 'MIC_DENIED',
-  AUDIO_MISSING: 'AUDIO_UNSUPPORTED',
   AUDIO_EMPTY: 'NO_SPEECH',
 };
 

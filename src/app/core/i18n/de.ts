@@ -105,12 +105,14 @@ export const DE: Messages = {
     audioUnsupported:
       'Diese Audiodatei lässt sich nicht lesen. Sie ist beschädigt oder hat ein nicht unterstütztes Format; MP3, M4A oder WAV versuchen.',
     audioTooLong: (minutes: string | null) =>
-      `Das Audio ist zu lang${minutes ? ` (Grenze: ${minutes} Minuten)` : ''}. Bitte in kürzere Teile schneiden.`,
+      `Das Audio ist zu lang${minutes ? ` (Grenze: ${minutes} Minuten)` : ''}. Bitte kürzere Teile verwenden.`,
+    audioMissing: 'Die Audiodatei lässt sich nicht mehr öffnen. Bitte erneut auswählen.',
+    pickFailed: 'Die Dateiauswahl lässt sich auf diesem Gerät nicht öffnen.',
     noSpeech:
       'Es wurde keine Sprache erkannt. Bitte Mikrofon oder Datei prüfen und erneut versuchen.',
     modelMissing: 'Das Sprachmodell ist noch nicht auf dem Gerät. Bitte zuerst laden.',
     modelLoadFailed:
-      'Das Sprachmodell ließ sich nicht laden. Falls das wieder passiert, unter „Modelle“ löschen und neu laden.',
+      'Das Sprachmodell ließ sich nicht laden. Andere Apps oder Tabs schließen oder ein kleineres Modell wählen. Erst wenn das nicht hilft, das Modell löschen und neu laden.',
     outOfMemory:
       'Der Arbeitsspeicher reicht nicht. Andere Apps oder Tabs schließen oder eine kürzere Datei oder ein kleineres Modell verwenden.',
     transcribeFailed: 'Die Umwandlung in Text ist fehlgeschlagen. Bitte erneut versuchen.',

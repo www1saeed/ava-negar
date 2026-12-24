@@ -105,6 +105,8 @@ export async function cancellableDownload<T>(
     return await run();
   } catch (e) {
     if (isDownloadCancelled(e) || signal?.aborted) throw new DownloadCancelledError();
+    // The message names a reason with its own text (I18n.errorText).
+    if (e instanceof Error && /^(?:NO_SPACE|CHECKSUM_MISMATCH):/.test(e.message)) throw e;
     throw toSpeechError(e, 'DOWNLOAD_FAILED');
   } finally {
     signal?.removeEventListener('abort', cancel);

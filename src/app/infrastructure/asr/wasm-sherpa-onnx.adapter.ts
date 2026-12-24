@@ -71,18 +71,20 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
     if (!capture) throw new Error('No recording is running.');
     this.capture = null;
     const { bytes, durationMs } = await coded('RECORDING_FAILED', () => capture.stop());
-    return { rawText: await this.transcribeBytes(bytes), durationMs };
+    // Stopped before the browser delivered anything.
+    if (!bytes.byteLength) throw new SpeechError('NO_SPEECH');
+    return { rawText: await this.transcribeBytes(bytes, 'RECORDING_FAILED'), durationMs };
   }
 
   async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {
     if (!filePath) throw new Error('filePath is empty.');
     await this.assertModel();
     const bytes = await coded('AUDIO_UNSUPPORTED', () => this.audio.read(filePath));
-    return { rawText: await this.transcribeBytes(bytes) };
+    return { rawText: await this.transcribeBytes(bytes, 'AUDIO_UNSUPPORTED') };
   }
 
-  private async transcribeBytes(bytes: ArrayBuffer): Promise<string> {
-    const samples = await coded('AUDIO_UNSUPPORTED', () => this.audio.decode(bytes));
+  private async transcribeBytes(bytes: ArrayBuffer, unreadable: SpeechErrorCode): Promise<string> {
+    const samples = await coded(unreadable, () => this.audio.decode(bytes));
     await coded('MODEL_LOAD_FAILED', () => this.loadModel());
     const texts: string[] = [];
     for (const piece of splitAtPauses(samples)) {

@@ -103,6 +103,19 @@ describe('CapacitorSherpaOnnxAdapter', () => {
     ).rejects.toMatchObject({ code: 'AUDIO_UNSUPPORTED' });
   });
 
+  it('says that the microphone is not available when the start fails', async () => {
+    const { plugin } = fakePlugin({
+      startRecording: async () => {
+        throw Object.assign(new Error('Microphone could not be initialized'), {
+          code: 'MIC_UNAVAILABLE',
+        });
+      },
+    });
+    await expect(
+      new CapacitorSherpaOnnxAdapter(plugin, MODEL).startRecording(),
+    ).rejects.toMatchObject({ code: 'MIC_UNAVAILABLE' });
+  });
+
   it('does not record without microphone permission', async () => {
     const { plugin } = fakePlugin({ requestPermissions: async () => ({ microphone: 'denied' }) });
     await expect(new CapacitorSherpaOnnxAdapter(plugin, MODEL).startRecording()).rejects.toThrow(

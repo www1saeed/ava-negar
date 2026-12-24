@@ -122,6 +122,10 @@ export class I18n {
         const limit = /limit is (\d+) min/.exec(message);
         return e.audioTooLong(limit ? this.number(Number(limit[1])) : null);
       }
+      case 'AUDIO_MISSING':
+        return e.audioMissing;
+      case 'PICK_FAILED':
+        return e.pickFailed;
       case 'NO_SPEECH':
         return e.noSpeech;
       case 'MODEL_MISSING':
