@@ -221,9 +221,10 @@
       <div class="flex flex-wrap gap-2">
         <button
           type="button"
+          #again
           class="btn-primary"
           [disabled]="!store.canRecord()"
-          (click)="retryRecording()"
+          (click)="retryRecording(again)"
         >
           {{ t().recording.again }}
         </button>

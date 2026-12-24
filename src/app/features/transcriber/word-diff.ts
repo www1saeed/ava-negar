@@ -13,8 +13,24 @@ export const MAX_DIFF_CELLS = 1_000_000;
  * table (MAX_DIFF_CELLS) is shown as removed and added, so typing never stalls.
  */
 export function diffWords(before: string, after: string): DiffToken[] {
-  const a = before.split(/\s+/u).filter(Boolean);
-  const b = after.split(/\s+/u).filter(Boolean);
+  const a = splitWords(before);
+  const b = splitWords(after);
+  const { head, tail } = commonEnds(a, b);
+  const same = (t: string): DiffToken => ({ text: t, kind: 'same' });
+  return [
+    ...a.slice(0, head).map(same),
+    ...diffMiddle(a.slice(head, a.length - tail), b.slice(head, b.length - tail)),
+    ...a.slice(a.length - tail).map(same),
+  ];
+}
+
+export const splitWords = (text: string) => text.split(/\s+/u).filter(Boolean);
+
+/** How many words two texts share at the start and at the end. */
+export function commonEnds(
+  a: readonly string[],
+  b: readonly string[],
+): { head: number; tail: number } {
   let head = 0;
   while (head < a.length && head < b.length && a[head] === b[head]) head++;
   let tail = 0;
@@ -25,12 +41,7 @@ export function diffWords(before: string, after: string): DiffToken[] {
   ) {
     tail++;
   }
-  const same = (t: string): DiffToken => ({ text: t, kind: 'same' });
-  return [
-    ...a.slice(0, head).map(same),
-    ...diffMiddle(a.slice(head, a.length - tail), b.slice(head, b.length - tail)),
-    ...a.slice(a.length - tail).map(same),
-  ];
+  return { head, tail };
 }
 
 function diffMiddle(a: string[], b: string[]): DiffToken[] {

@@ -21,6 +21,11 @@ export const DE: Messages = {
   editor: {
     label: 'Text',
     placeholder: 'Mikrofon antippen und Persisch sprechen',
+    addedAtEnd: 'Am Ende angefügt',
+    insertAtCursor: 'An der Schreibmarke einfügen',
+    replaceSelection: 'Auswahl ersetzen',
+    inserted: 'An der Schreibmarke eingefügt',
+    selectionReplaced: 'Auswahl ersetzt',
     negar: 'Automatisch mit Negar bearbeiten',
     openKeyboard: 'Persische Tastatur',
     written: 'Schriftsprache',
