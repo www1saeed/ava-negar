@@ -237,7 +237,10 @@ export class TranscriberPage implements OnInit {
   }
 
   protected onTextInput(event: Event): void {
-    this.store.editText((event.target as HTMLTextAreaElement).value);
+    const editor = event.target as HTMLTextAreaElement;
+    this.store.editText(editor.value);
+    // Pasting from a menu, voice input and autocorrect move the cursor without a key or click.
+    this.trackCaret(editor);
   }
 
   protected trackCaret(editor: HTMLTextAreaElement): void {
