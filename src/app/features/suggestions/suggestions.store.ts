@@ -310,7 +310,7 @@ export class SuggestionsStore {
     if (!edit) return;
     this.editorText.set(next);
     if (byUser) this.track(old, edit);
-    this.movePending(edit, next);
+    this.movePending(edit, next, byUser);
     let spans = shiftSpans(this.spans(), edit, next);
     const typed = byUser ? editedWords(edit, next, old) : null;
     if (typed) spans = addQuiet(spans, typed);
@@ -672,9 +672,14 @@ export class SuggestionsStore {
    * Keeps the place of the word being changed in step with the edit. A space or punctuation typed
    * right after it finishes the word: it is learned at once, without the separator.
    */
-  private movePending(edit: TextEdit, next: string): void {
+  private movePending(edit: TextEdit, next: string, byUser: boolean): void {
     const p = this.pending;
     if (!p) return;
+    if (!byUser && edit.start < p.end && edit.oldEnd > p.start) {
+      // The app put something else there, such as a dictation: nothing the user corrected.
+      this.pending = null;
+      return;
+    }
     const delta = edit.newEnd - edit.oldEnd;
     const inserted = next.slice(edit.start, edit.newEnd);
     if (edit.start === p.end && edit.oldEnd === p.end && inserted && !WORD_START.test(inserted)) {

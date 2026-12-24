@@ -70,12 +70,17 @@ export class TranscriberStore {
 
   /** Set by the page: the cursor or selection in the editor, null if it was never used. */
   cursor: () => TextRange | null = () => null;
-  /** The last dictation went to the cursor, not to the end; `moveToEnd` changes that. */
-  readonly inserted = signal<{
-    /** Behind the new text, where the next dictation goes on. */
-    readonly cursor: number;
-    /** False if the text has changed since. */
-    readonly moveToEnd: () => boolean;
+  /**
+   * The last dictation was added at the end while the cursor was elsewhere. It goes there only when
+   * the user says so: a cursor may be left from correcting a word, a selection from copying.
+   */
+  readonly cursorOffer = signal<{
+    /** The offer is for this text; it ends with the next change. */
+    readonly forText: string;
+    /** There is a selection, which the dictation would replace. */
+    readonly replaces: boolean;
+    /** Moves it: the new cursor position and the way back, or null if the text has changed. */
+    readonly accept: () => { cursor: number; undo: () => boolean } | null;
   } | null>(null);
 
   /** What changed from the recognizer's text to the editor's: cleanup, corrections, edits. */
@@ -386,23 +391,26 @@ export class TranscriberStore {
     for (let at = shown.indexOf(GAP_SLOT); at >= 0; at = shown.indexOf(GAP_SLOT, at + 1))
       gaps.push(at);
     shown = shown.replaceAll(GAP_SLOT, RECOGNIZER_GAP);
+    // Read before the text changes, which puts the cursor of a textarea at its end.
     const point = insertionPoint(this.text(), this.cursor());
-    if (!point) {
-      this.insert(segment, shown, null, correction, gaps);
-      return;
-    }
     const before = { raw: this.rawText(), text: this.text() };
     const spans = this.suggestions?.snapshot();
-    const inserted = this.insert(segment, shown, point, correction, gaps);
-    this.inserted.set({
-      cursor: inserted.at.end,
-      moveToEnd: () => {
-        if (this.text() !== inserted.text) return false;
-        this.rawText.set(before.raw);
-        this.text.set(before.text);
-        if (spans) this.suggestions?.restore(spans);
-        this.insert(segment, shown, null, correction, gaps);
-        return true;
+    const appended = this.insert(segment, shown, null, correction, gaps);
+    if (!point) return;
+    /** From one place to the other, as long as nobody has changed the text. */
+    const move = (from: string, to: TextRange | null): Insertion | null => {
+      if (this.text() !== from) return null;
+      this.rawText.set(before.raw);
+      this.text.set(before.text);
+      if (spans) this.suggestions?.restore(spans);
+      return this.insert(segment, shown, to, correction, gaps);
+    };
+    this.cursorOffer.set({
+      forText: appended.text,
+      replaces: point.start !== point.end,
+      accept: () => {
+        const moved = move(appended.text, point);
+        return moved && { cursor: moved.at.end, undo: () => move(moved.text, null) !== null };
       },
     });
   }
