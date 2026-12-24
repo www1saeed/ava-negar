@@ -70,4 +70,23 @@ describe('App', () => {
     expect(hrefs).toContain('https://ava.1irani.com/de/guide');
     expect(hrefs).toContain('https://negar.1irani.com/');
   });
+
+  it('names the missing model under the main button, which then downloads it', async () => {
+    const i18n = TestBed.inject(I18n);
+    await i18n.ready;
+    i18n.setLanguage('en');
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Model not downloaded');
+    const main = el.querySelector<HTMLButtonElement>('button[aria-label="Download model"]')!;
+    expect(main.disabled).toBe(false);
+    main.click();
+    await vi.waitFor(() => {
+      expect(el.querySelector('button[aria-label="Start recording"]:enabled')).not.toBeNull();
+    }, 5000);
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Ready');
+    expect(el.textContent).toContain('The Persian model is ready');
+  });
 });

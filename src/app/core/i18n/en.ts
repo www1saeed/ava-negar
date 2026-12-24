@@ -54,6 +54,12 @@ export const EN: Messages = {
     idle: 'Ready',
     recording: 'Recording…',
     transcribing: 'Converting on this device…',
+    model: {
+      checking: 'Checking the model…',
+      missing: 'Model not downloaded',
+      downloading: 'Downloading the model…',
+      error: 'Model not available',
+    },
   },
   settings: {
     title: 'Speech models',

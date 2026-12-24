@@ -131,6 +131,16 @@ export class TranscriberPage implements OnInit {
     effect(() => {
       if (this.store.hasText() && untracked(this.toast)?.undo) this.toast.set(null);
     });
+    let before = this.store.modelStatus();
+    effect((onCleanup) => {
+      const status = this.store.modelStatus();
+      const arrived = status === 'ready' && before !== 'checking';
+      before = status;
+      this.readyNotice.set(arrived);
+      if (!arrived) return;
+      const timer = setTimeout(() => this.readyNotice.set(false), 5000);
+      onCleanup(() => clearTimeout(timer));
+    });
     // Suggestions follow the text; with them (or Negar) off nothing is marked.
     effect(() => {
       const text = this.store.text();
@@ -172,7 +182,22 @@ export class TranscriberPage implements OnInit {
     forText?: string;
   } | null>(null);
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
-  protected readonly statusLabel = computed(() => this.t().status[this.store.recordingStatus()]);
+  /** Under the main button: what it does now, or why it can do nothing. */
+  protected readonly statusLabel = computed(() => {
+    const status = this.store.recordingStatus();
+    const model = this.store.modelStatus();
+    const t = this.t();
+    return status !== 'idle' || model === 'ready' ? t.status[status] : t.status.model[model];
+  });
+  /** The main button records, or downloads the model while there is none; null: disabled. */
+  protected readonly mainAction = computed(() => {
+    if (this.store.recordingStatus() === 'recording' || this.store.canRecord()) return 'record';
+    const model = this.store.modelStatus();
+    const missing = model === 'missing' || model === 'error';
+    return missing && this.settings.job() === null ? 'download' : null;
+  });
+  /** Says for a moment that the model has arrived; at a normal start there is nothing to say. */
+  protected readonly readyNotice = signal(false);
 
   ngOnInit(): void {
     // Text carried over an update wins over the stored draft.

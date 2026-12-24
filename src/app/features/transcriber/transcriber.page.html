@@ -163,9 +163,11 @@
       </div>
     }
     @case ('ready') {
-      <div class="rounded-xl bg-brand-50 p-3 text-sm text-brand-800" role="status">
-        {{ t().model.ready }}
-      </div>
+      @if (readyNotice()) {
+        <div class="rounded-xl bg-brand-50 p-3 text-sm text-brand-800" role="status">
+          {{ t().model.ready }}
+        </div>
+      }
     }
     @case ('error') {
       <div
@@ -386,25 +388,31 @@
       <button
         type="button"
         class="grid size-20 place-items-center rounded-full text-white shadow-lg transition active:scale-95"
-        [class.bg-brand-700]="store.recordingStatus() === 'idle' && store.canRecord()"
-        [class.bg-slate-300]="store.recordingStatus() === 'idle' && !store.canRecord()"
-        [class.shadow-none]="store.recordingStatus() === 'idle' && !store.canRecord()"
+        [class.bg-brand-700]="store.recordingStatus() === 'idle' && mainAction() !== null"
+        [class.bg-slate-300]="store.recordingStatus() === 'idle' && mainAction() === null"
+        [class.shadow-none]="store.recordingStatus() === 'idle' && mainAction() === null"
         [class.bg-red-600]="store.recordingStatus() === 'recording'"
         [class.animate-pulse]="store.recordingStatus() !== 'idle'"
         [class.bg-brand-400]="store.recordingStatus() === 'transcribing'"
-        [disabled]="!store.canRecord() && store.recordingStatus() !== 'recording'"
-        [attr.aria-pressed]="store.recordingStatus() === 'recording'"
-        [attr.aria-label]="
-          store.recordingStatus() === 'recording'
-            ? t().actions.stopRecording
-            : t().actions.startRecording
+        [disabled]="mainAction() === null"
+        [attr.aria-pressed]="
+          mainAction() === 'download' ? null : store.recordingStatus() === 'recording'
         "
-        (click)="store.toggleRecording()"
+        [attr.aria-label]="
+          mainAction() === 'download'
+            ? t().model.download
+            : store.recordingStatus() === 'recording'
+              ? t().actions.stopRecording
+              : t().actions.startRecording
+        "
+        (click)="mainAction() === 'download' ? store.downloadModel() : store.toggleRecording()"
       >
         @if (store.recordingStatus() === 'recording') {
           <svg viewBox="0 0 24 24" class="size-8" fill="currentColor" aria-hidden="true">
             <rect x="6" y="6" width="12" height="12" rx="2" />
           </svg>
+        } @else if (mainAction() === 'download') {
+          <app-icon name="download" [size]="32" />
         } @else {
           <svg viewBox="0 0 24 24" class="size-9" fill="currentColor" aria-hidden="true">
             <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z" />
@@ -414,7 +422,7 @@
           </svg>
         }
       </button>
-      <span class="text-xs text-slate-600" role="status" aria-live="polite">{{
+      <span class="text-center text-xs text-slate-600" role="status" aria-live="polite">{{
         statusLabel()
       }}</span>
     </div>

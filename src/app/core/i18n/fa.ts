@@ -58,6 +58,12 @@ export const FA = {
     idle: 'آماده',
     recording: 'در حال ضبط…',
     transcribing: 'در حال تبدیل روی دستگاه…',
+    model: {
+      checking: 'بررسی مدل…',
+      missing: 'مدل دانلود نشده',
+      downloading: 'دانلود مدل…',
+      error: 'مدل در دسترس نیست',
+    },
   },
   settings: {
     title: 'مدل‌های گفتار',
