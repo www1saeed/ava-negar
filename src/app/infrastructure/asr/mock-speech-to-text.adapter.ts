@@ -74,8 +74,8 @@ export class MockSpeechToTextAdapter implements SpeechToTextEngine {
   }
 
   // The simulated recognition never fails, so there is nothing to keep.
-  hasKeptRecording(): boolean {
-    return false;
+  keptRecordings(): number {
+    return 0;
   }
 
   async transcribeKeptRecording(): Promise<TranscriptionResult> {

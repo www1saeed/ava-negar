@@ -193,6 +193,7 @@ function watchLevel(stream: MediaStream, onLevel: (rms: number) => void): () => 
 /** Records the microphone with MediaRecorder; the audio is decoded when recording stops. */
 export async function startMicrophoneCapture(
   onLevel?: (rms: number) => void,
+  onInterrupted?: () => void,
 ): Promise<AudioCapture> {
   let stream: MediaStream;
   try {
@@ -222,35 +223,45 @@ export async function startMicrophoneCapture(
   }
   if (onLevel) stopLevel = watchLevel(stream, onLevel);
   const chunks: Blob[] = [];
-  let failure: unknown = null;
+  let failure: unknown;
   recorder.addEventListener('dataavailable', (e) => {
     if (e.data.size > 0) chunks.push(e.data);
   });
-  // A recorder error (e.g. the device disappears) ends the recording: free the microphone now and
-  // report the error from stop().
   recorder.addEventListener('error', (e) => {
-    failure = (e as ErrorEvent).error ?? new Error('Recording failed.');
+    failure = (e as ErrorEvent).error;
     releaseMicrophone();
   });
   const startedAt = performance.now();
+  let durationMs = 0;
+  let stopping = false;
+  let interrupted = false;
+  // Also comes by itself, after an error or when the microphone is gone: then free it now, and
+  // stop() delivers what was recorded until here.
+  recorder.addEventListener('stop', () => {
+    durationMs = Math.round(performance.now() - startedAt);
+    releaseMicrophone();
+    if (stopping) return;
+    interrupted = true;
+    onInterrupted?.();
+  });
   return {
     stop: () =>
       new Promise<RecordedAudio>((resolve, reject) => {
         const finish = () => {
           releaseMicrophone();
-          if (failure && !chunks.length) {
-            reject(failure);
+          if ((interrupted || failure) && !chunks.length) {
+            reject(failure ?? new Error('The microphone stopped.'));
             return;
           }
-          const durationMs = Math.round(performance.now() - startedAt);
           new Blob(chunks, { type: recorder.mimeType })
             .arrayBuffer()
-            .then((bytes) => resolve({ bytes, durationMs, interrupted: failure !== null }), reject);
+            .then((bytes) => resolve({ bytes, durationMs, interrupted }), reject);
         };
         if (recorder.state === 'inactive') {
           finish();
           return;
         }
+        stopping = true;
         recorder.addEventListener('stop', finish, { once: true });
         try {
           recorder.stop();

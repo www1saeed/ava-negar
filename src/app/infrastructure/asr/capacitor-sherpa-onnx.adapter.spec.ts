@@ -57,16 +57,16 @@ describe('CapacitorSherpaOnnxAdapter', () => {
     vi.mocked(plugin.transcribe).mockRejectedValueOnce(new Error('native failure'));
     await engine.startRecording();
     await expect(engine.stopAndTranscribe()).rejects.toMatchObject({ code: 'TRANSCRIBE_FAILED' });
-    expect(engine.hasKeptRecording()).toBe(true);
+    expect(engine.keptRecordings()).toBe(1);
 
     // A further recording must not delete it, and works on its own.
     await engine.startRecording();
-    expect(plugin.startRecording).toHaveBeenLastCalledWith({ keep: '/data/rec.wav' });
+    expect(plugin.startRecording).toHaveBeenLastCalledWith({ keep: ['/data/rec.wav'] });
     await engine.stopAndTranscribe();
-    expect(engine.hasKeptRecording()).toBe(true);
+    expect(engine.keptRecordings()).toBe(1);
 
     expect((await engine.transcribeKeptRecording()).rawText).toBe('سلام');
-    expect(engine.hasKeptRecording()).toBe(false);
+    expect(engine.keptRecordings()).toBe(0);
   });
 
   it('keeps nothing where another try cannot help, and deletes on request', async () => {
@@ -76,12 +76,12 @@ describe('CapacitorSherpaOnnxAdapter', () => {
       vi.mocked(plugin.transcribe).mockRejectedValueOnce(Object.assign(new Error(code), { code }));
     failWith('AUDIO_EMPTY');
     await engine.stopAndTranscribe().catch(() => undefined);
-    expect(engine.hasKeptRecording()).toBe(false);
+    expect(engine.keptRecordings()).toBe(0);
     failWith('OUT_OF_MEMORY');
     await engine.stopAndTranscribe().catch(() => undefined);
     await engine.dropKeptRecording();
     expect(plugin.deleteRecording).toHaveBeenCalledWith({ filePath: '/data/rec.wav' });
-    expect(engine.hasKeptRecording()).toBe(false);
+    expect(engine.keptRecordings()).toBe(0);
   });
 
   it('listens to the level only while recording', async () => {

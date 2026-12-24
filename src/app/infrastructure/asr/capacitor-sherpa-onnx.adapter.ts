@@ -26,9 +26,10 @@ const NO_OPTIONAL_FILES: OptionalModelFiles = {
 export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
   private readonly spec: () => AsrModelSpec;
   private readonly hotwordSpecs: HotwordSpecs;
-  /** Recorded, but not text yet: a file in the app's cache. */
-  private kept: RecordingResult | null = null;
-  private levels: PluginListenerHandle | undefined;
+  /** Recorded, but not text yet: files in the app's cache. */
+  private kept: RecordingResult[] = [];
+  /** For the running recording. */
+  private listeners: PluginListenerHandle[] = [];
 
   constructor(
     private readonly plugin: OfflineAsrPlugin,
@@ -69,70 +70,72 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     this.warmUp();
   }
 
-  async startRecording(onLevel?: LevelCallback): Promise<void> {
+  async startRecording(onLevel?: LevelCallback, onInterrupted?: () => void): Promise<void> {
     const { microphone } = await this.plugin.requestPermissions();
     if (microphone !== 'granted') {
       throw new SpeechError('MIC_DENIED', 'Microphone permission denied.');
     }
     if (onLevel) {
-      this.levels = await this.plugin.addListener('recordingLevel', (e) => onLevel(e.rms));
+      this.listeners.push(await this.plugin.addListener('recordingLevel', (e) => onLevel(e.rms)));
+    }
+    if (onInterrupted) {
+      this.listeners.push(await this.plugin.addListener('recordingInterrupted', onInterrupted));
     }
     try {
-      await this.plugin.startRecording({ keep: this.kept?.filePath });
+      await this.plugin.startRecording({ keep: this.kept.map((r) => r.filePath) });
     } catch (e) {
-      this.stopLevels();
+      this.stopListening();
       throw toSpeechError(e, 'MIC_UNAVAILABLE');
     }
   }
 
   async discardRecording(): Promise<void> {
-    this.stopLevels();
+    this.stopListening();
     await this.plugin.discardRecording();
   }
 
-  private stopLevels(): void {
-    this.levels?.remove().catch(() => undefined);
-    this.levels = undefined;
+  private stopListening(): void {
+    for (const listener of this.listeners) listener.remove().catch(() => undefined);
+    this.listeners = [];
   }
 
   async stopAndTranscribe(): Promise<TranscriptionResult> {
-    this.stopLevels();
+    this.stopListening();
     const recorded = await this.plugin.stopRecording().catch((e: unknown) => {
       throw toSpeechError(e, 'RECORDING_FAILED');
     });
-    const earlier = this.kept;
-    this.kept = recorded;
-    try {
-      return await this.transcribeKeptRecording();
-    } finally {
-      // An earlier one that is still waiting waits on, unless this one takes its place.
-      if (!this.kept) this.kept = earlier;
-    }
+    this.kept.push(recorded);
+    return this.transcribeKept(recorded);
   }
 
-  hasKeptRecording(): boolean {
-    return this.kept !== null;
+  keptRecordings(): number {
+    return this.kept.length;
   }
 
   async transcribeKeptRecording(): Promise<TranscriptionResult> {
-    if (!this.kept) throw new Error('No recording is kept.');
-    const { filePath, durationMs, interrupted } = this.kept;
-    try {
-      const { rawText } = await this.transcribeAudioFile(filePath);
-      this.kept = null;
-      return { rawText, durationMs, interrupted };
-    } catch (e) {
-      // Nothing in it, or the system has cleared the cache: another try cannot help.
-      const code = e instanceof SpeechError ? e.code : null;
-      if (code === 'NO_SPEECH' || code === 'AUDIO_MISSING') this.kept = null;
-      throw e;
-    }
+    if (!this.kept.length) throw new Error('No recording is kept.');
+    return this.transcribeKept(this.kept[0]);
   }
 
   async dropKeptRecording(): Promise<void> {
-    const kept = this.kept;
-    this.kept = null;
-    if (kept) await this.plugin.deleteRecording({ filePath: kept.filePath });
+    const dropped = this.kept.shift();
+    if (dropped) await this.plugin.deleteRecording({ filePath: dropped.filePath });
+  }
+
+  /** The recording is let go only once it is text, or when another try cannot help. */
+  private async transcribeKept(recorded: RecordingResult): Promise<TranscriptionResult> {
+    const { filePath, durationMs, interrupted } = recorded;
+    const letGo = () => (this.kept = this.kept.filter((r) => r !== recorded));
+    try {
+      const { rawText } = await this.transcribeAudioFile(filePath);
+      letGo();
+      return { rawText, durationMs, interrupted };
+    } catch (e) {
+      // Nothing in it, or the system has cleared the cache.
+      const code = e instanceof SpeechError ? e.code : null;
+      if (code === 'NO_SPEECH' || code === 'AUDIO_MISSING') letGo();
+      throw e;
+    }
   }
 
   async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {

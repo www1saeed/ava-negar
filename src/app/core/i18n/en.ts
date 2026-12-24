@@ -53,7 +53,9 @@ export const EN: Messages = {
     cleared: 'Text cleared',
   },
   recording: {
-    kept: 'The last recording is not text yet. It is lost when the app closes.',
+    kept: (n: number, shown: string) =>
+      `${n === 1 ? 'A recording is' : `${shown} recordings are`} not text yet and will be lost when the app closes.`,
+    reloadWaits: 'Reloading waits until then.',
     again: 'Transcribe again',
     time: 'Recording time',
     discard: 'Discard',

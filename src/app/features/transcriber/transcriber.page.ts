@@ -204,6 +204,8 @@ export class TranscriberPage implements OnInit {
     const minutes = this.i18n.number(Math.floor(seconds / 60));
     return `${minutes}:${tens ? '' : zero}${this.i18n.number(seconds % 60)}`;
   });
+  /** The same for a kept recording. */
+  protected readonly confirmDrop = signal(false);
   private readonly injector = inject(Injector);
   private readonly mainButton = viewChild.required<ElementRef<HTMLButtonElement>>('mainButton');
   /** Discard was pressed once: the next press does it. */
@@ -240,7 +242,28 @@ export class TranscriberPage implements OnInit {
     this.confirmDiscard.set(false);
     await this.store.discardRecording();
     if (!this.store.error()) this.flash(this.t().recording.discarded);
-    // The pressed button is gone; the main button can be focused once it is enabled again.
+    this.focusMainButton();
+  }
+
+  /** As for a running recording: asks once before a dictation is gone for good. */
+  protected async dropKeptRecording(): Promise<void> {
+    if (!this.confirmDrop()) {
+      this.confirmDrop.set(true);
+      return;
+    }
+    this.confirmDrop.set(false);
+    await this.store.dropKeptRecording();
+    this.flash(this.t().recording.discarded);
+    this.focusMainButton();
+  }
+
+  protected async retryRecording(): Promise<void> {
+    await this.store.retryRecording();
+    this.focusMainButton();
+  }
+
+  /** The pressed button is gone; the main button can be focused once it is enabled again. */
+  private focusMainButton(): void {
     afterNextRender(() => this.mainButton().nativeElement.focus(), { injector: this.injector });
   }
 
@@ -263,7 +286,8 @@ export class TranscriberPage implements OnInit {
    * the user confirmed to reload without it.
    */
   protected reload(withoutText = false): void {
-    if (this.busy()) return;
+    // A kept recording is only in memory: the buttons wait until it is text or discarded.
+    if (this.busy() || this.store.keptRecordings()) return;
     if (!withoutText && this.store.hasText()) {
       try {
         sessionStorage.setItem(

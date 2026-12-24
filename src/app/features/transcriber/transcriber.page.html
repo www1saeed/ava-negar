@@ -43,7 +43,12 @@
       role="alert"
     >
       <span>{{ t().update.broken }}</span>
-      <button type="button" class="btn-primary shrink-0" [disabled]="busy()" (click)="reload()">
+      <button
+        type="button"
+        class="btn-primary shrink-0"
+        [disabled]="busy() || store.keptRecordings() > 0"
+        (click)="reload()"
+      >
         {{ t().update.reload }}
       </button>
     </div>
@@ -59,7 +64,7 @@
         <button
           type="button"
           class="btn-primary min-h-11 disabled:opacity-50"
-          [disabled]="update.action === 'reload' && busy()"
+          [disabled]="update.action === 'reload' && (busy() || store.keptRecordings() > 0)"
           (click)="applyUpdate(update)"
         >
           {{ update.action === 'reload' ? t().update.reload : t().update.download }}
@@ -86,7 +91,12 @@
         <button type="button" class="btn-secondary" (click)="copy()">
           {{ t().actions.copy }}
         </button>
-        <button type="button" class="btn-primary" [disabled]="busy()" (click)="reload(true)">
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="busy() || store.keptRecordings() > 0"
+          (click)="reload(true)"
+        >
           {{ t().update.reloadAnyway }}
         </button>
       </span>
@@ -200,26 +210,37 @@
       {{ i18n.errorText(error) }}
     </p>
   }
-  @if (store.keptRecording()) {
+  @if (store.keptRecordings(); as kept) {
     <div class="flex flex-col gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-      <p>{{ t().recording.kept }}</p>
+      <p>
+        {{ t().recording.kept(kept, i18n.number(kept)) }}
+        @if (updates.broken() || updates.available()?.action === 'reload') {
+          {{ t().recording.reloadWaits }}
+        }
+      </p>
       <div class="flex flex-wrap gap-2">
         <button
           type="button"
           class="btn-primary"
           [disabled]="!store.canRecord()"
-          (click)="store.retryRecording()"
+          (click)="retryRecording()"
         >
           {{ t().recording.again }}
         </button>
         <button
           type="button"
           class="btn-secondary"
+          [class.text-red-700]="confirmDrop()"
+          [attr.aria-label]="confirmDrop() ? t().recording.discardConfirmLabel : null"
           [disabled]="busy()"
-          (click)="store.dropKeptRecording()"
+          (click)="dropKeptRecording()"
+          (blur)="confirmDrop.set(false)"
         >
-          {{ t().recording.discard }}
+          {{ confirmDrop() ? t().recording.discardConfirm : t().recording.discard }}
         </button>
+        <span class="sr-only" role="status">{{
+          confirmDrop() ? t().recording.discardConfirmLabel : ''
+        }}</span>
       </div>
     </div>
   }

@@ -44,9 +44,13 @@ class OfflineAsrPlugin : Plugin() {
     }
 
     private val recordings by lazy { File(context.cacheDir, "recordings") }
-    private val recorder by lazy { Pcm16Recorder(AudioDecoder.TARGET_RATE, recordings) { rms ->
-            notifyListeners("recordingLevel", JSObject().apply { put("rms", rms) })
-        }
+    private val recorder by lazy {
+        Pcm16Recorder(
+            AudioDecoder.TARGET_RATE,
+            recordings,
+            onLevel = { rms -> notifyListeners("recordingLevel", JSObject().apply { put("rms", rms) }) },
+            onInterrupted = { notifyListeners("recordingInterrupted", JSObject()) },
+        )
     }
     private val modelsRoot by lazy { File(context.filesDir, "models").apply { mkdirs() } }
     private val engine by lazy { SherpaEngine(modelsRoot) }
@@ -249,7 +253,7 @@ class OfflineAsrPlugin : Plugin() {
             return call.reject("Microphone permission not granted", "PERMISSION_DENIED")
         }
         try {
-            recorder.start(keep = call.getString("keep")?.let(::File))
+            recorder.start(keep = call.getArray("keep")?.toList<String>().orEmpty().map(::File))
             call.resolve()
         } catch (e: Exception) {
             call.fail(e, "MIC_UNAVAILABLE")

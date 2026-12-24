@@ -23,7 +23,7 @@ import { toSpeechError } from './speech-errors';
 /** Browser audio input; replaced in tests. */
 export interface WasmAudio {
   decode(bytes: ArrayBuffer): Promise<Float32Array>;
-  startCapture(onLevel?: LevelCallback): Promise<AudioCapture>;
+  startCapture(onLevel?: LevelCallback, onInterrupted?: () => void): Promise<AudioCapture>;
   /** Reads a picked file (a `blob:` URL from the web file picker). */
   read(uri: string): Promise<ArrayBuffer>;
 }
@@ -42,7 +42,7 @@ export const browserAudio: WasmAudio = {
 export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   private capture: AudioCapture | null = null;
   /** Recorded, but not text yet: in memory only, it ends with the page. */
-  private kept: RecordedAudio | null = null;
+  private kept: RecordedAudio[] = [];
   private readonly hotwordSpecs: HotwordSpecs;
 
   constructor(
@@ -64,10 +64,12 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
     this.warmUp();
   }
 
-  async startRecording(onLevel?: LevelCallback): Promise<void> {
+  async startRecording(onLevel?: LevelCallback, onInterrupted?: () => void): Promise<void> {
     if (this.capture) throw new Error('Recording is already running.');
     await this.assertModel();
-    this.capture = await coded('MIC_UNAVAILABLE', () => this.audio.startCapture(onLevel));
+    this.capture = await coded('MIC_UNAVAILABLE', () =>
+      this.audio.startCapture(onLevel, onInterrupted),
+    );
   }
 
   async discardRecording(): Promise<void> {
@@ -84,29 +86,30 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
     const recorded = await coded('RECORDING_FAILED', () => capture.stop());
     // Stopped before the browser delivered anything.
     if (!recorded.bytes.byteLength) throw new SpeechError('NO_SPEECH');
-    const earlier = this.kept;
-    this.kept = recorded;
-    const result = await this.transcribeKeptRecording();
-    // An earlier one that is still waiting waits on.
-    this.kept = earlier;
-    return result;
+    this.kept.push(recorded);
+    return this.transcribeKept(recorded);
   }
 
-  hasKeptRecording(): boolean {
-    return this.kept !== null;
+  keptRecordings(): number {
+    return this.kept.length;
   }
 
   async transcribeKeptRecording(): Promise<TranscriptionResult> {
-    if (!this.kept) throw new Error('No recording is kept.');
-    const { bytes, durationMs, interrupted } = this.kept;
-    // A copy: decoding takes the buffer away.
-    const rawText = await this.transcribeBytes(bytes.slice(0), 'RECORDING_FAILED');
-    this.kept = null;
-    return { rawText, durationMs, interrupted };
+    if (!this.kept.length) throw new Error('No recording is kept.');
+    return this.transcribeKept(this.kept[0]);
   }
 
   async dropKeptRecording(): Promise<void> {
-    this.kept = null;
+    this.kept.shift();
+  }
+
+  /** The recording is let go only once it is text. */
+  private async transcribeKept(recorded: RecordedAudio): Promise<TranscriptionResult> {
+    const { bytes, durationMs, interrupted } = recorded;
+    // A copy: decoding takes the buffer away.
+    const rawText = await this.transcribeBytes(bytes.slice(0), 'TRANSCRIBE_FAILED');
+    this.kept = this.kept.filter((r) => r !== recorded);
+    return { rawText, durationMs, interrupted };
   }
 
   async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {

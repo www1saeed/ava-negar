@@ -53,7 +53,9 @@ export const DE: Messages = {
     cleared: 'Text geleert',
   },
   recording: {
-    kept: 'Die letzte Aufnahme ist noch kein Text. Beim Schließen der App geht sie verloren.',
+    kept: (n: number, shown: string) =>
+      `${n === 1 ? 'Eine Aufnahme ist' : `${shown} Aufnahmen sind`} noch kein Text und ${n === 1 ? 'geht' : 'gehen'} beim Schließen der App verloren.`,
+    reloadWaits: 'Das Neuladen wartet so lange.',
     again: 'Noch einmal umwandeln',
     time: 'Aufnahmezeit',
     discard: 'Verwerfen',
