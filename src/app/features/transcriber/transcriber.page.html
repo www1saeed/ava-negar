@@ -1,5 +1,5 @@
 <div
-  class="mx-auto flex min-h-dvh max-w-xl flex-col gap-3 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+  class="mx-auto flex min-h-dvh max-w-xl flex-col gap-3 p-4 short:gap-2 short:pt-3 pb-[calc(env(safe-area-inset-bottom)+1rem)]"
 >
   <header class="flex items-center justify-between gap-2">
     <div>
@@ -199,7 +199,7 @@
     <!-- The layer behind the transparent textarea draws the marks at the same places. -->
     <div
       class="relative flex min-h-32 flex-1 rounded-2xl border border-slate-200 bg-white shadow-sm focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-200"
-      [class.min-h-56]="!keyboardOpen()"
+      [class]="keyboardOpen() ? '' : 'min-h-56 short:min-h-32'"
     >
       <div
         #marks
@@ -389,7 +389,7 @@
     <div class="flex flex-col items-center gap-1">
       <button
         type="button"
-        class="grid size-20 place-items-center rounded-full text-white shadow-lg transition active:scale-95"
+        class="grid size-20 short:size-16 place-items-center rounded-full text-white shadow-lg transition active:scale-95"
         [class.bg-brand-700]="store.recordingStatus() === 'idle' && mainAction() !== null"
         [class.bg-slate-300]="store.recordingStatus() === 'idle' && mainAction() === null"
         [class.shadow-none]="store.recordingStatus() === 'idle' && mainAction() === null"

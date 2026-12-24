@@ -79,6 +79,39 @@ appTest('remembers the selected model and exports learned corrections', async ({
   });
 });
 
+appTest('a small screen shows all tools without scrolling', async ({ page, pages }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(pages.url);
+  // The fullest state: a text with words in doubt, and the notice about the missing model.
+  await expect(page.locator('#transcript')).toBeEditable();
+  await page.evaluate(() => {
+    sessionStorage.setItem('ava.carryOver', JSON.stringify({ text: 'خاست برود', raw: 'خاست' }));
+  });
+  await page.reload();
+  // The word lists load first, which takes some seconds in WebKit.
+  await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible({ timeout: 20_000 });
+  // Some WebKit builds cannot store models and say so instead.
+  await expect(page.getByText('Checking the model')).toHaveCount(0);
+  await expect(page.getByRole('checkbox')).toBeInViewport({ ratio: 1 });
+  for (const name of [
+    'Persian keyboard',
+    'Written language',
+    'Compare raw and edited text',
+    'Copy',
+    'Clear',
+  ]) {
+    const button = page.getByRole('button', { name, exact: true });
+    // Hit at its centre: neither below the screen nor under the action bar.
+    expect(
+      await button.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      }),
+      name,
+    ).toBe(true);
+  }
+});
+
 appTest('keeps the editor text over a reload until it is cleared', async ({ page, pages }) => {
   await page.goto(pages.url);
   const editor = page.locator('#transcript');
