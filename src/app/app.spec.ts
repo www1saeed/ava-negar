@@ -1,8 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { App } from './app';
 import { provideAvaNegar } from './core/di/providers';
 import { I18N_PREFS, I18n } from './core/i18n/i18n';
 import { APP_PREFS } from './core/settings/app-settings';
+import { ModelSettingsStore } from './features/settings/model-settings.store';
+import { TranscriberPage } from './features/transcriber/transcriber.page';
 import { memoryStore } from './infrastructure/platform/key-value-store';
 
 describe('App', () => {
@@ -69,5 +72,35 @@ describe('App', () => {
     const hrefs = Array.from(dialog.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toContain('https://ava.1irani.com/de/guide');
     expect(hrefs).toContain('https://negar.1irani.com/');
+  });
+
+  it('names the missing model under the main button, which then downloads it', async () => {
+    const i18n = TestBed.inject(I18n);
+    await i18n.ready;
+    i18n.setLanguage('en');
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Model not downloaded');
+    const main = el.querySelector<HTMLButtonElement>('button[aria-label="Download model"]')!;
+    expect(main.disabled).toBe(false);
+
+    // A model started in the settings: the button waits, and the text says why.
+    const page = fixture.debugElement.query(By.directive(TranscriberPage));
+    const { job } = page.injector.get(ModelSettingsStore);
+    job.set({ id: 'other', kind: 'import', percent: 0 });
+    await fixture.whenStable();
+    expect(main.disabled).toBe(true);
+    expect(el.textContent).toContain('Loading a model…');
+    job.set(null);
+    await fixture.whenStable();
+
+    main.click();
+    await vi.waitFor(() => {
+      expect(el.querySelector('button[aria-label="Start recording"]:enabled')).not.toBeNull();
+    }, 5000);
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Ready');
+    expect(el.textContent).toContain('The Persian model is ready');
   });
 });

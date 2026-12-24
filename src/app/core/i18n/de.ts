@@ -54,6 +54,13 @@ export const DE: Messages = {
     idle: 'Bereit',
     recording: 'Aufnahme läuft…',
     transcribing: 'Wird auf dem Gerät umgewandelt…',
+    model: {
+      checking: 'Modell wird geprüft…',
+      missing: 'Modell fehlt noch',
+      downloading: 'Modell wird geladen…',
+      error: 'Modell nicht verfügbar',
+      busy: 'Modell wird geladen …',
+    },
   },
   settings: {
     title: 'Sprachmodelle',
