@@ -79,6 +79,20 @@ appTest('remembers the selected model and exports learned corrections', async ({
   });
 });
 
+appTest('keeps the editor text over a reload until it is cleared', async ({ page, pages }) => {
+  await page.goto(pages.url);
+  const editor = page.locator('#transcript');
+  await editor.fill('سلام دنیا');
+  // Right away, before the half second after which a draft is saved.
+  await page.reload();
+  await expect(editor).toHaveValue('سلام دنیا');
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(editor).toHaveValue('');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(editor).toHaveValue('');
+});
+
 const offlineTest = test.extend({
   profile: async ({}, use) => {
     const profile = await mkdtemp(join(tmpdir(), 'ava-pwa-'));

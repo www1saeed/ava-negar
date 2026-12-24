@@ -220,6 +220,7 @@
         lang="fa"
         [placeholder]="t().editor.placeholder"
         [value]="store.text()"
+        [readOnly]="!draft.ready()"
         [appPersianTyping]="keyboard.mode() === 'keyboard' && keyboard.physicalPersian()"
         (input)="onTextInput($event)"
         (scroll)="marks.scrollTop = editor.scrollTop"
