@@ -8,6 +8,9 @@
 
 @import './brand.css';
 
+/* Small phones: tighter, so the sticky action bar does not cover the tools under the editor. */
+@custom-variant short (@media (height < 700px));
+
 @layer base {
   html {
     @apply bg-slate-50 font-sans text-slate-900 antialiased;
