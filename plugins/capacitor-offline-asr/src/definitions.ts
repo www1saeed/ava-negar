@@ -149,6 +149,8 @@ export interface OfflineAsrPlugin {
   /** Optional warm-up: loads the model into memory so the first transcription is fast. */
   loadModel(options: ModelOptions & { threads?: number }): Promise<void>;
 
+  /** Recordings an earlier run of the app left behind, oldest first; none while recording. */
+  getRecordings(): Promise<{ recordings: RecordingResult[] }>;
   /** Deletes earlier recordings, except those at `keep`. */
   startRecording(options?: { keep?: string[] }): Promise<void>;
   /** Deletes a recording that `transcribe` did not (it deletes only after success). */

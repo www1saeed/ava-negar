@@ -45,6 +45,8 @@ export interface SpeechToTextEngine {
   stopAndTranscribe(): Promise<TranscriptionResult>;
   /** How many recordings are there that could not be transcribed. */
   keptRecordings(): number;
+  /** Adds the recordings an earlier run of the app left behind, where they outlive it. */
+  restoreRecordings?(): Promise<void>;
   /** Transcribes the oldest kept recording once more; it stays if that fails again. */
   transcribeKeptRecording(): Promise<TranscriptionResult>;
   /** Throws the oldest kept recording away. */

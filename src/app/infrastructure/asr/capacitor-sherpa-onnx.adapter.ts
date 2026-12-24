@@ -28,6 +28,7 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
   private readonly hotwordSpecs: HotwordSpecs;
   /** Recorded, but not text yet: files in the app's cache. */
   private kept: RecordingResult[] = [];
+  private restored: Promise<void> | undefined;
   /** For the running recording. */
   private listeners: PluginListenerHandle[] = [];
 
@@ -81,6 +82,8 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     if (onInterrupted) {
       this.listeners.push(await this.plugin.addListener('recordingInterrupted', onInterrupted));
     }
+    // Known first: starting deletes every recording it is not told to keep.
+    await this.restoreRecordings();
     try {
       await this.plugin.startRecording({ keep: this.kept.map((r) => r.filePath) });
     } catch (e) {
@@ -108,6 +111,16 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     return this.transcribeKept(recorded);
   }
 
+  /** Recordings of an earlier run that never became text, e.g. because Android ended the app. */
+  restoreRecordings(): Promise<void> {
+    return (this.restored ??= this.plugin.getRecordings().then(
+      ({ recordings }) => {
+        this.kept = [...recordings, ...this.kept];
+      },
+      (e: unknown) => console.warn(e),
+    ));
+  }
+
   keptRecordings(): number {
     return this.kept.length;
   }
@@ -133,7 +146,11 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     } catch (e) {
       // Nothing in it, or the system has cleared the cache.
       const code = e instanceof SpeechError ? e.code : null;
-      if (code === 'NO_SPEECH' || code === 'AUDIO_MISSING') letGo();
+      if (code === 'NO_SPEECH' || code === 'AUDIO_MISSING') {
+        letGo();
+        // Or it would be offered again at the next start.
+        await this.plugin.deleteRecording({ filePath }).catch(() => undefined);
+      }
       throw e;
     }
   }

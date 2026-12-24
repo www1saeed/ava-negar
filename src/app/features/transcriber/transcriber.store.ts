@@ -102,6 +102,8 @@ export class TranscriberStore {
     const done = this.pendingTasks.add();
     try {
       await before;
+      await this.engine.restoreRecordings?.();
+      this.keptRecordings.set(this.engine.keptRecordings());
       this.modelStatus.set((await this.engine.isModelDownloaded()) ? 'ready' : 'missing');
     } catch (e) {
       this.fail(e);

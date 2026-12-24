@@ -31,6 +31,7 @@ function fakePlugin(overrides: Partial<OfflineAsrPlugin> = {}) {
     startRecording: vi.fn(async () => undefined),
     discardRecording: vi.fn(async () => undefined),
     deleteRecording: vi.fn(async () => undefined),
+    getRecordings: vi.fn(async () => ({ recordings: [] })),
     stopRecording: vi.fn(async () => ({ filePath: '/data/rec.wav', durationMs: 1500 })),
     transcribe: vi.fn(async () => ({ text: '  سلام  ', elapsedMs: 10, audioMs: 1500 })),
     addListener: vi.fn(async (_name: string, listener: (e: DownloadProgressEvent) => void) => {
@@ -49,6 +50,19 @@ describe('CapacitorSherpaOnnxAdapter', () => {
     expect(await new CapacitorSherpaOnnxAdapter(plugin, MODEL).isModelDownloaded()).toBe(true);
     expect(plugin.getModelInfo).toHaveBeenCalledWith({ model: MODEL });
     expect(plugin.loadModel).toHaveBeenCalledWith({ model: MODEL, threads: 2 });
+  });
+
+  it('offers what an earlier run left behind and does not let a new recording delete it', async () => {
+    const left = { filePath: '/data/rec-1.wav', durationMs: 9, interrupted: true };
+    const { plugin } = fakePlugin({ getRecordings: vi.fn(async () => ({ recordings: [left] })) });
+    const engine = new CapacitorSherpaOnnxAdapter(plugin, MODEL);
+    await engine.startRecording(); // Before anyone has asked for them.
+    expect(plugin.startRecording).toHaveBeenCalledWith({ keep: ['/data/rec-1.wav'] });
+    await engine.discardRecording();
+    await engine.restoreRecordings();
+    expect(engine.keptRecordings()).toBe(1);
+    expect(await engine.transcribeKeptRecording()).toMatchObject({ interrupted: true });
+    expect(engine.keptRecordings()).toBe(0);
   });
 
   it('keeps the file of a recording that failed and tries it again', async () => {

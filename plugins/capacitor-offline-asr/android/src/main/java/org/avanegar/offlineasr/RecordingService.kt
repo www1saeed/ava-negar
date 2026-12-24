@@ -47,7 +47,8 @@ class RecordingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            onStopPressed?.invoke()
+            // Pressed too late, or the app was restarted: there is nothing to stop but this service.
+            onStopPressed?.invoke() ?: stopSelf()
             return START_NOT_STICKY
         }
         try {

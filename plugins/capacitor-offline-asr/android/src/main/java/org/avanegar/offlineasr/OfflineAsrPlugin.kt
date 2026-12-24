@@ -10,6 +10,7 @@ import android.provider.OpenableColumns
 import android.system.ErrnoException
 import android.system.OsConstants
 import androidx.activity.result.ActivityResult
+import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
@@ -264,12 +265,35 @@ class OfflineAsrPlugin : Plugin() {
         }
         try {
             recorder.start(keep = call.getArray("keep")?.toList<String>().orEmpty().map(::File))
-            // The same event as a lost microphone: the app then ends the recording and converts it.
-            RecordingService.start(context) { notifyListeners("recordingInterrupted", JSObject()) }
+            RecordingService.start(context) {
+                // The microphone goes off at once, even if the page is frozen. The event is the same
+                // as for a lost microphone: the app then fetches the recording and converts it.
+                recorder.finish()
+                notifyListeners("recordingInterrupted", JSObject())
+            }
             call.resolve()
         } catch (e: Exception) {
             call.fail(e, "MIC_UNAVAILABLE")
         }
+    }
+
+    /** What an earlier run of the app left behind; empty while recording. */
+    @PluginMethod
+    fun getRecordings(call: PluginCall) {
+        io.execute {
+            try {
+                val found = if (recorder.isRecording) emptyList() else Pcm16Recorder.leftovers(recordings, AudioDecoder.TARGET_RATE)
+                call.resolve(JSObject().apply { put("recordings", JSArray(found.map(::recording))) })
+            } catch (e: Exception) {
+                call.fail(e)
+            }
+        }
+    }
+
+    private fun recording(result: Pcm16Recorder.Result) = JSObject().apply {
+        put("filePath", result.file.absolutePath)
+        put("durationMs", result.durationMs)
+        put("interrupted", result.interrupted)
     }
 
     @PluginMethod
@@ -293,12 +317,7 @@ class OfflineAsrPlugin : Plugin() {
     fun stopRecording(call: PluginCall) {
         RecordingService.stop(context)
         try {
-            val result = recorder.stop()
-            call.resolve(JSObject().apply {
-                put("filePath", result.file.absolutePath)
-                put("durationMs", result.durationMs)
-                put("interrupted", result.interrupted)
-            })
+            call.resolve(recording(recorder.stop()))
         } catch (e: Exception) {
             call.fail(e, "RECORDING_FAILED")
         }
@@ -409,7 +428,8 @@ class OfflineAsrPlugin : Plugin() {
 
     override fun handleOnDestroy() {
         RecordingService.stop(context)
-        recorder.release()
+        // Not deleted: it is offered at the next start (getRecordings).
+        if (recorder.isRecording) runCatching { recorder.stop() }
         io.shutdownNow()
         inference.execute { engine.release() }
         inference.shutdown()

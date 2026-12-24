@@ -100,3 +100,27 @@ class WavHeaderTest {
         assertEquals(listOf(1, 1, 2, 16), listOf(20, 22, 32, 34).map { header.getShort(it).toInt() })
     }
 }
+
+class LeftoversTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    @Test
+    fun `offers what was left, completes an unfinished header and drops an empty file`() {
+        val rate = 16_000
+        val finished = folder.newFile("rec-1.wav")
+        RandomAccessFile(finished, "rw").use { it.setLength(44 + 32_000); Pcm16Recorder.writeWavHeader(it, 32_000, rate) }
+        val killed = folder.newFile("rec-2.wav").apply { writeBytes(ByteArray(44 + 16_001)) }
+        val empty = folder.newFile("rec-3.wav").apply { writeBytes(ByteArray(44)) }
+        folder.newFile("other.wav")
+
+        val found = Pcm16Recorder.leftovers(folder.root, rate)
+
+        assertEquals(listOf(finished, killed), found.map { it.file })
+        assertEquals(listOf(1000L, 500L), found.map { it.durationMs })
+        assertEquals(listOf(false, true), found.map { it.interrupted })
+        val header = ByteBuffer.wrap(killed.readBytes()).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(16_000, header.getInt(40))
+        assertFalse(empty.exists())
+        assertFalse(Pcm16Recorder.leftovers(folder.root, rate)[1].interrupted)
+    }
+}
