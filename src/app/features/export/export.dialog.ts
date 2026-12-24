@@ -19,7 +19,7 @@ const TYPES: Record<Format, string> = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 };
 
-/** Saves the text as a file, in the format the user picks. */
+/** Passes the text on: as text, or as a file in the format the user picks. */
 @Component({
   selector: 'app-export-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,16 +28,20 @@ const TYPES: Record<Format, string> = {
       #dialog
       class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-surface p-5 shadow-xl backdrop:bg-black/50"
       aria-labelledby="export-title"
+      (cancel)="saving() && $event.preventDefault()"
       (close)="onClose()"
     >
       <h2 id="export-title" class="text-xl font-bold text-brand-800">{{ t().export.title }}</h2>
       <div class="mt-4 flex flex-col gap-2">
+        <button type="button" class="btn-secondary" [disabled]="saving()" (click)="share()">
+          {{ t().export.text }}
+        </button>
         @for (format of formats; track format) {
           <button type="button" class="btn-secondary" [disabled]="saving()" (click)="save(format)">
             {{ t().export[format] }}
           </button>
         }
-        <button type="button" class="btn-tool self-center" (click)="close()">
+        <button type="button" class="btn-tool self-center" [disabled]="saving()" (click)="close()">
           {{ t().export.cancel }}
         </button>
       </div>
@@ -47,6 +51,8 @@ const TYPES: Record<Format, string> = {
 })
 export class ExportDialog implements AfterViewInit {
   readonly text = input.required<string>();
+  /** The text itself goes to the share sheet. */
+  readonly shareText = output<void>();
   readonly closed = output<void>();
 
   protected readonly t = inject(I18n).t;
@@ -59,6 +65,12 @@ export class ExportDialog implements AfterViewInit {
 
   ngAfterViewInit(): void {
     this.dialog().nativeElement.showModal?.();
+  }
+
+  /** In the same click: the browser opens its share sheet only then. */
+  protected share(): void {
+    this.shareText.emit();
+    this.close();
   }
 
   protected async save(format: Format): Promise<void> {
