@@ -392,7 +392,7 @@ wie auf Android, nichts verlässt das Gerät. Der Worker kopiert das aktive Mode
 Engine, baut den Erkenner und gibt die Kopie wieder frei. Aufnahmen (MediaRecorder) und Audiodateien
 dekodiert der Browser und rechnet sie auf 16 kHz mono um; lange Aufnahmen werden in Stücke von höchstens
 30 s geschnitten, jeweils an der leisesten Stelle vor der Grenze, damit Wörter selten zerschnitten
-werden (Grenze 30 Minuten wie auf Android). Gemessen mit Shenava Rizeh auf einem Desktop: Das Modell
+werden (Grenze 1 Stunde; Android 6 Stunden). Gemessen mit Shenava Rizeh auf einem Desktop: Das Modell
 lädt in etwa 3 s, 14,5 s Audio werden in etwa 1,2 s erkannt, mit einem Thread.
 
 Die Engine-Dateien (`sherpa-onnx-wasm-web.wasm` 16,5 MB, sein JS-Glue und `sherpa-onnx-asr.js`)
