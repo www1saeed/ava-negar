@@ -33,7 +33,7 @@ export const DE: SiteContent = {
       },
       {
         title: 'Für Persisch gemacht',
-        text: 'Persische Modelle (Shenava) mit rund 10 % Wortfehlerrate, Oberfläche von rechts nach links, Schrift Vazirmatn.',
+        text: 'Persische Modelle (Shenava) mit 12,5 % Wortfehlerrate (Standardmodell, Benchmark FLEURS-fa), Oberfläche von rechts nach links, Schrift Vazirmatn.',
       },
       {
         title: 'Sauberer Text',
@@ -99,7 +99,7 @@ export const DE: SiteContent = {
       },
       {
         q: 'Wie genau ist die persische Erkennung?',
-        a: 'Das Standardmodell Shenava erreicht auf dem Benchmark FLEURS-fa eine Wortfehlerrate von etwa 10 %. Unsichere Wörter sind markiert, damit du sie schnell prüfen kannst.',
+        a: 'Das Standardmodell Shenava erreicht auf dem Benchmark FLEURS-fa eine Wortfehlerrate von 12,5 %. Unsichere Wörter sind markiert, damit du sie schnell prüfen kannst.',
       },
       {
         q: 'Kann es Audiodateien umwandeln?',

@@ -33,7 +33,7 @@ export const EN: SiteContent = {
       },
       {
         title: 'Made for Persian',
-        text: 'Persian models (Shenava) with a word error rate of about 10 %, right-to-left interface, Vazirmatn font.',
+        text: 'Persian models (Shenava) with a word error rate of 12.5 % (default model, FLEURS-fa benchmark), right-to-left interface, Vazirmatn font.',
       },
       {
         title: 'Clean text',
@@ -99,7 +99,7 @@ export const EN: SiteContent = {
       },
       {
         q: 'How accurate is the Persian recognition?',
-        a: 'The default Shenava model reaches a word error rate of about 10 % on the FLEURS-fa benchmark. Uncertain words are marked so you can check them quickly.',
+        a: 'The default Shenava model reaches a word error rate of 12.5 % on the FLEURS-fa benchmark. Uncertain words are marked so you can check them quickly.',
       },
       {
         q: 'Can it convert audio files?',
