@@ -163,12 +163,15 @@ offlineTest(
         .flatMap((group) => group.urls);
       expect(prefetched).toContain('/app/index.html');
       await expect
-        .poll(() =>
-          page.evaluate(async (urls) => {
-            await fetch('index.html');
-            const entries = await Promise.all(urls.map((url) => caches.match(url)));
-            return urls.filter((_, index) => !entries[index]);
-          }, prefetched),
+        .poll(
+          () =>
+            page.evaluate(async (urls) => {
+              await fetch('index.html');
+              const entries = await Promise.all(urls.map((url) => caches.match(url)));
+              return urls.filter((_, index) => !entries[index]);
+            }, prefetched),
+          // Angular spreads the caching over time: over 2 s on a fast computer, more on CI.
+          { timeout: 20_000 },
         )
         .toEqual([]);
 
