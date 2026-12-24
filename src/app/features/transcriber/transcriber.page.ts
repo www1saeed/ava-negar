@@ -1,13 +1,17 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
+  type ElementRef,
   inject,
+  Injector,
   linkedSignal,
   type OnInit,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
 import { ShareService } from '../../infrastructure/platform/share.service';
@@ -200,6 +204,8 @@ export class TranscriberPage implements OnInit {
     const minutes = this.i18n.number(Math.floor(seconds / 60));
     return `${minutes}:${tens ? '' : zero}${this.i18n.number(seconds % 60)}`;
   });
+  private readonly injector = inject(Injector);
+  private readonly mainButton = viewChild.required<ElementRef<HTMLButtonElement>>('mainButton');
   /** Discard was pressed once: the next press does it. */
   protected readonly confirmDiscard = linkedSignal({
     source: this.store.recordingStatus,
@@ -234,6 +240,8 @@ export class TranscriberPage implements OnInit {
     this.confirmDiscard.set(false);
     await this.store.discardRecording();
     if (!this.store.error()) this.flash(this.t().recording.discarded);
+    // The pressed button is gone; the main button can be focused once it is enabled again.
+    afterNextRender(() => this.mainButton().nativeElement.focus(), { injector: this.injector });
   }
 
   /** Android: open the release page. Web: switch to the new version; the text comes along. */

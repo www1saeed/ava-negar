@@ -6,6 +6,8 @@ const SILENCE_DB = -50;
 const METER_FLOOR_DB = -60;
 /** Longer than a pause for thought. */
 const SILENCE_MS = 6000;
+/** Without a level for so long, nothing is known about the voice. */
+const STALE_MS = 1000;
 
 const decibels = (rms: number) => (rms > 0 ? 20 * Math.log10(rms) : -Infinity);
 
@@ -19,7 +21,8 @@ export class RecordingMonitor {
 
   private startedAt = 0;
   private lastVoice = 0;
-  private hasLevel = false;
+  /** When the last level came; null: none yet. */
+  private lastLevel: number | null = null;
   private timer: ReturnType<typeof setInterval> | undefined;
 
   start(): void {
@@ -31,11 +34,14 @@ export class RecordingMonitor {
   /** Loudness of the last moment as root mean square, 0 to 1. */
   report(rms: number): void {
     if (this.timer === undefined) return;
-    this.hasLevel = true;
+    const now = performance.now();
+    // The first level, or the first after a gap (e.g. in the background): silence counts from here.
+    if (this.lastLevel === null || now - this.lastLevel > STALE_MS) this.lastVoice = now;
+    this.lastLevel = now;
     const db = decibels(rms);
     this.level.set(Math.round(Math.min(1, Math.max(0, 1 - db / METER_FLOOR_DB)) * 100));
     if (db > SILENCE_DB) {
-      this.lastVoice = performance.now();
+      this.lastVoice = now;
       this.silent.set(false);
     }
   }
@@ -43,7 +49,7 @@ export class RecordingMonitor {
   stop(): void {
     clearInterval(this.timer);
     this.timer = undefined;
-    this.hasLevel = false;
+    this.lastLevel = null;
     this.seconds.set(0);
     this.level.set(0);
     this.silent.set(false);
@@ -52,6 +58,8 @@ export class RecordingMonitor {
   private tick(): void {
     const now = performance.now();
     this.seconds.set(Math.floor((now - this.startedAt) / 1000));
-    this.silent.set(this.hasLevel && now - this.lastVoice >= SILENCE_MS);
+    const measured = this.lastLevel !== null && now - this.lastLevel <= STALE_MS;
+    if (!measured) this.level.set(0);
+    this.silent.set(measured && now - this.lastVoice >= SILENCE_MS);
   }
 }

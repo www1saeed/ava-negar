@@ -116,9 +116,10 @@ describe('App', () => {
     await vi.waitFor(() => expect(el.querySelector('[role=timer]')?.textContent).toBe('0:00'));
     await press('Discard');
     expect(el.querySelector('[role=timer]')).not.toBeNull();
-    await press('Really?');
+    await press('Really? Discard the recording');
     await vi.waitFor(() => expect(el.querySelector('[role=timer]')).toBeNull());
     expect(el.textContent).toContain('Recording discarded');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Start recording');
     expect(el.querySelector('textarea')!.value).toBe('');
   });
 });

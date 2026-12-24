@@ -56,6 +56,7 @@ export const EN: Messages = {
     time: 'Recording time',
     discard: 'Discard',
     discardConfirm: 'Really?',
+    discardConfirmLabel: 'Really? Discard the recording',
     discarded: 'Recording discarded',
     silent: 'No voice heard. Is the microphone on and close enough?',
   },

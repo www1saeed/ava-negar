@@ -60,6 +60,7 @@ export const FA = {
     time: 'زمان ضبط',
     discard: 'دور انداختن',
     discardConfirm: 'مطمئنید؟',
+    discardConfirmLabel: 'مطمئنید؟ ضبط دور انداخته شود',
     discarded: 'ضبط دور انداخته شد',
     silent: 'صدایی شنیده نمی‌شود. آیا میکروفون روشن و نزدیک است؟',
   },

@@ -119,7 +119,8 @@ class Pcm16Recorder(
                 }
                 s.file.write(bytes, 0, n * 2)
                 s.bytesWritten += n * 2
-                onLevel(sqrt(sum / n) / 32768)
+                // Only a display: whatever goes wrong there must not end the recording.
+                runCatching { onLevel(sqrt(sum / n) / 32768) }
             }
         } catch (t: Throwable) {
             s.error = t
