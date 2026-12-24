@@ -54,4 +54,6 @@ dependencies {
     // 'com.github.k2-fsa:sherpa-onnx' is the desktop JVM build and does not work on Android.
     implementation "com.github.k2-fsa.sherpa-onnx:sherpa-onnx:$sherpaOnnxVersion"
     testImplementation "junit:junit:$junitVersion"
+    // android.jar has only stubs of org.json, which ModelSpec reads.
+    testImplementation 'org.json:json:20250517'
 }
