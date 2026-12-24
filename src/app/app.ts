@@ -9,6 +9,6 @@ import { TranscriberPage } from './features/transcriber/transcriber.page';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  // Created with the app, so that the theme is there before the first page shows.
+  // Created with the app: it keeps the theme and the text size on the page.
   protected readonly appearance = inject(Appearance);
 }

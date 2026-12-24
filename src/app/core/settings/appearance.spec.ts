@@ -23,6 +23,7 @@ describe('Appearance', () => {
   }
 
   afterEach(() => {
+    localStorage.removeItem('ava.theme');
     vi.unstubAllGlobals();
     delete root.dataset['theme'];
     root.style.removeProperty('--editor-font-size');
@@ -43,6 +44,7 @@ describe('Appearance', () => {
     await start({ 'app.theme': 'light', 'app.textSize': 'large' }, true);
     expect(root.dataset['theme']).toBe('light');
     expect(root.style.getPropertyValue('--editor-font-size')).toBe('1.375rem');
+    expect(localStorage.getItem('ava.theme')).toBe('light'); // For the script in index.html.
   });
 
   it('ignores stored values it does not know', async () => {
