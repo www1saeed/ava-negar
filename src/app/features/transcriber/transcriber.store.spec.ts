@@ -104,7 +104,10 @@ describe('TranscriberStore', () => {
   it('converts shared audio one after the other, once the model is there', async () => {
     const store = setup();
     const files = ['a.ogg', 'b.ogg'].map((name) => ({ uri: `content://x/${name}`, name }));
-    store.sharedFiles.set(files);
+    let share: (file: PickedAudioFile) => void = () => undefined;
+    fakes.picker.onShared = (listener) => (share = listener);
+    store.listenForShared();
+    files.forEach((file) => share(file));
     await store.transcribeShared(); // No model yet: it waits.
     expect(store.sharedFiles()).toEqual(files);
     await store.init();
@@ -112,6 +115,9 @@ describe('TranscriberStore', () => {
     await store.transcribeShared();
     expect(convert).toHaveBeenLastCalledWith(files[0].uri);
     expect(store.sharedFiles()).toEqual([files[1]]);
+    store.dismissShared();
+    expect(store.sharedFiles()).toEqual([]);
+    expect(convert).toHaveBeenCalledTimes(1);
     expect(store.hasText()).toBe(true);
   });
 

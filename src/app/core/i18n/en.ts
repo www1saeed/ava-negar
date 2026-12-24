@@ -26,6 +26,12 @@ export const EN: Messages = {
     cancel: 'Cancel',
     failed: 'The file could not be saved.',
   },
+  shared: {
+    question: (name: string) => `Convert “\u2068${name}\u2069” from another app to text?`,
+    modelFirst: 'Download a speech model first.',
+    convert: 'Convert',
+    dismiss: 'Not now',
+  },
   editor: {
     label: 'Text',
     placeholder: 'Tap the microphone and speak Persian',
@@ -68,7 +74,6 @@ export const EN: Messages = {
   recording: {
     kept: (n: number, shown: string, stays: boolean) =>
       `${n === 1 ? 'A recording is' : `${shown} recordings are`} not text yet${stays ? '' : ' and will be lost when the app closes'}.${n === 1 ? '' : ' The oldest one comes first.'}`,
-    sharedWaits: (name: string) => `${name} will be converted as soon as possible.`,
     reloadWaits: 'Reloading waits until then.',
     again: 'Transcribe again',
     time: 'Recording time',

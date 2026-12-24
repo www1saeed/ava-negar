@@ -26,6 +26,12 @@ export const DE: Messages = {
     cancel: 'Abbrechen',
     failed: 'Die Datei konnte nicht gespeichert werden.',
   },
+  shared: {
+    question: (name: string) => `„\u2068${name}\u2069“ aus einer anderen App in Text umwandeln?`,
+    modelFirst: 'Lade zuerst ein Sprachmodell.',
+    convert: 'Umwandeln',
+    dismiss: 'Verwerfen',
+  },
   editor: {
     label: 'Text',
     placeholder: 'Mikrofon antippen und Persisch sprechen',
@@ -68,7 +74,6 @@ export const DE: Messages = {
   recording: {
     kept: (n: number, shown: string, stays: boolean) =>
       `${n === 1 ? 'Eine Aufnahme ist' : `${shown} Aufnahmen sind`} noch kein Text${stays ? '' : ` und ${n === 1 ? 'geht' : 'gehen'} beim Schließen der App verloren`}.${n === 1 ? '' : ' Die älteste kommt zuerst dran.'}`,
-    sharedWaits: (name: string) => `${name} wird umgewandelt, sobald es geht.`,
     reloadWaits: 'Das Neuladen wartet so lange.',
     again: 'Noch einmal umwandeln',
     time: 'Aufnahmezeit',
