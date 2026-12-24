@@ -29,6 +29,7 @@ function fakePlugin(overrides: Partial<OfflineAsrPlugin> = {}) {
     deleteModel: vi.fn(),
     loadModel: vi.fn(async () => undefined),
     startRecording: vi.fn(async () => undefined),
+    discardRecording: vi.fn(async () => undefined),
     stopRecording: vi.fn(async () => ({ filePath: '/data/rec.wav', durationMs: 1500 })),
     transcribe: vi.fn(async () => ({ text: '  سلام  ', elapsedMs: 10, audioMs: 1500 })),
     addListener: vi.fn(async (_name: string, listener: (e: DownloadProgressEvent) => void) => {
@@ -47,6 +48,22 @@ describe('CapacitorSherpaOnnxAdapter', () => {
     expect(await new CapacitorSherpaOnnxAdapter(plugin, MODEL).isModelDownloaded()).toBe(true);
     expect(plugin.getModelInfo).toHaveBeenCalledWith({ model: MODEL });
     expect(plugin.loadModel).toHaveBeenCalledWith({ model: MODEL, threads: 2 });
+  });
+
+  it('listens to the level only while recording', async () => {
+    const { plugin, remove } = fakePlugin();
+    const engine = new CapacitorSherpaOnnxAdapter(plugin, MODEL);
+    await engine.startRecording(vi.fn());
+    expect(plugin.addListener).toHaveBeenCalledWith('recordingLevel', expect.any(Function));
+    expect(remove).not.toHaveBeenCalled();
+    await engine.discardRecording();
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(plugin.discardRecording).toHaveBeenCalled();
+    expect(plugin.transcribe).not.toHaveBeenCalled();
+
+    vi.mocked(plugin.startRecording).mockRejectedValueOnce(new Error('busy'));
+    await expect(engine.startRecording(vi.fn())).rejects.toThrow('MIC_UNAVAILABLE');
+    expect(remove).toHaveBeenCalledTimes(2);
   });
 
   it('does not warm up a missing model', async () => {

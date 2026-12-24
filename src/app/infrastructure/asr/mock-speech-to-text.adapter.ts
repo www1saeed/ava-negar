@@ -4,6 +4,7 @@ import {
   SpeechError,
   type SpeechModelManager,
   type FileTranscriptionResult,
+  type LevelCallback,
   type SpeechToTextEngine,
   type TranscriptionResult,
 } from '../../core/domain';
@@ -35,6 +36,7 @@ export class MockSpeechToTextAdapter implements SpeechToTextEngine {
   private modelReady: boolean;
   private readonly models?: SpeechModelManager;
   private recordingStartedAt: number | null = null;
+  private levels: ReturnType<typeof setInterval> | undefined;
   private nextIndex = 0;
 
   constructor(options: MockSpeechToTextOptions = {}) {
@@ -57,14 +59,23 @@ export class MockSpeechToTextAdapter implements SpeechToTextEngine {
     this.modelReady = true;
   }
 
-  async startRecording(): Promise<void> {
+  async startRecording(onLevel?: LevelCallback): Promise<void> {
     await this.assertModel();
     if (this.recordingStartedAt !== null) throw new Error('Recording is already running.');
     this.recordingStartedAt = Date.now();
+    if (onLevel && this.delayMs > 0) {
+      this.levels = setInterval(() => onLevel(0.02 + Math.random() * 0.1), 100);
+    }
+  }
+
+  async discardRecording(): Promise<void> {
+    clearInterval(this.levels);
+    this.recordingStartedAt = null;
   }
 
   async stopAndTranscribe(): Promise<TranscriptionResult> {
     if (this.recordingStartedAt === null) throw new Error('No recording is running.');
+    clearInterval(this.levels);
     const durationMs = Date.now() - this.recordingStartedAt;
     this.recordingStartedAt = null;
     await this.sleep(this.delayMs * 2);

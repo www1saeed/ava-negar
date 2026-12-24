@@ -13,6 +13,7 @@ import {
   SuggestionsStore,
   type WordPlace,
 } from '../suggestions/suggestions.store';
+import { RecordingMonitor } from './recording-monitor';
 import { diffWords } from './word-diff';
 
 export type ModelStatus = 'checking' | 'missing' | 'downloading' | 'ready' | 'error';
@@ -33,6 +34,8 @@ export class TranscriberStore {
   /** A cancel of the running download was asked for and has not ended it yet. */
   readonly cancellingDownload = signal(false);
   private download: AbortController | null = null;
+  /** Time and level of the running recording. */
+  readonly recording = new RecordingMonitor();
   readonly recordingStatus = signal<RecordingStatus>('idle');
   private readonly settings = inject(AppSettings);
   /** Clean up new text with Negar (a remembered setting). */
@@ -47,7 +50,7 @@ export class TranscriberStore {
    * or the microphone is starting. Blocks the other entry points so their `finally` blocks
    * cannot reset a status they did not set.
    */
-  readonly pendingAction = signal<'picking' | 'starting' | null>(null);
+  readonly pendingAction = signal<'picking' | 'starting' | 'discarding' | null>(null);
 
   /** Everything the recognizer produced, unchanged. */
   readonly rawText = signal('');
@@ -257,8 +260,25 @@ export class TranscriberStore {
     this.error.set(null);
     this.pendingAction.set('starting');
     try {
-      await this.engine.startRecording();
+      await this.engine.startRecording((rms) => this.recording.report(rms));
       this.recordingStatus.set('recording');
+      this.recording.start();
+    } catch (e) {
+      this.fail(e, false);
+    } finally {
+      this.pendingAction.set(null);
+    }
+  }
+
+  /** Ends the recording without converting it. */
+  async discardRecording(): Promise<void> {
+    if (this.recordingStatus() !== 'recording') return;
+    this.recording.stop();
+    // Not "recording" any more, so a second press or a stop meanwhile does nothing.
+    this.pendingAction.set('discarding');
+    this.recordingStatus.set('idle');
+    try {
+      await this.engine.discardRecording();
     } catch (e) {
       this.fail(e, false);
     } finally {
@@ -267,6 +287,7 @@ export class TranscriberStore {
   }
 
   private async stop(): Promise<void> {
+    this.recording.stop();
     this.recordingStatus.set('transcribing');
     try {
       const { rawText } = await this.engine.stopAndTranscribe();

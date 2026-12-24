@@ -43,6 +43,19 @@ describe('WasmSherpaOnnxAdapter', () => {
     expect(worker.load).toHaveBeenCalledWith(PLAIN);
   });
 
+  it('throws a discarded recording away and can record again', async () => {
+    const { engine, worker, capture } = setup();
+    await engine.startRecording();
+    capture.stop.mockRejectedValueOnce(new Error('device lost'));
+    await engine.discardRecording();
+    expect(capture.stop).toHaveBeenCalled();
+    expect(worker.transcribe).not.toHaveBeenCalled();
+    await engine.startRecording();
+    await engine.discardRecording();
+    await engine.discardRecording(); // Nothing is running: nothing happens.
+    expect(capture.stop).toHaveBeenCalledTimes(2);
+  });
+
   it('loads the successor when another page deleted the stand-in meanwhile', async () => {
     const [retired] = RETIRED_ASR_MODELS;
     const models = new MockSpeechModelManager({ delayMs: 0, installed: [retired.model.id] });

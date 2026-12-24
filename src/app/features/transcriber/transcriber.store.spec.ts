@@ -49,6 +49,20 @@ async function record(store: TranscriberStore) {
 }
 
 describe('TranscriberStore', () => {
+  it('discards a recording without touching the text', async () => {
+    const store = setup();
+    await store.init();
+    store.editText('سلام');
+    const transcribe = vi.spyOn(fakes.engine, 'stopAndTranscribe');
+    await store.toggleRecording();
+    await store.discardRecording();
+    expect(store.recordingStatus()).toBe('idle');
+    expect(store.canRecord()).toBe(true);
+    expect(store.text()).toBe('سلام');
+    expect(transcribe).not.toHaveBeenCalled();
+    await record(store); // The engine is free for the next one.
+  });
+
   it('reports a missing model and downloads it', async () => {
     const store = setup(false);
     await store.init();

@@ -163,6 +163,14 @@
       </div>
     }
     @case ('ready') {
+      <!-- Always there, so that screen readers announce the hint when it appears. -->
+      <div role="status">
+        @if (store.recording.silent()) {
+          <p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+            {{ t().recording.silent }}
+          </p>
+        }
+      </div>
       @if (readyNotice()) {
         <div class="rounded-xl bg-brand-50 p-3 text-sm text-brand-800" role="status">
           {{ t().model.ready }}
@@ -371,26 +379,44 @@
     class="bottom-0 mt-auto flex items-center justify-between gap-2 bg-slate-50/90 pt-2 backdrop-blur"
     [class.sticky]="!keyboardOpen()"
   >
-    <div class="flex gap-1.5">
-      <button
-        type="button"
-        class="btn-icon"
-        [appTooltip]="t().actions.copy"
-        [disabled]="!store.hasText()"
-        (click)="copy()"
-      >
-        <app-icon name="copy" />
-      </button>
-      <button
-        type="button"
-        class="btn-icon"
-        [appTooltip]="t().actions.share"
-        [disabled]="!store.hasText()"
-        (click)="share()"
-      >
-        <app-icon name="share" />
-      </button>
-    </div>
+    @if (store.recordingStatus() === 'recording') {
+      <div class="flex w-26 flex-col gap-1.5">
+        <span
+          class="text-center text-lg font-medium tabular-nums"
+          role="timer"
+          [attr.aria-label]="t().recording.time"
+          >{{ recordingTime() }}</span
+        >
+        <!-- Only for the eye: a value that changes ten times a second is noise to a screen reader. -->
+        <div class="h-2 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
+          <div
+            class="h-full bg-accent transition-[width] duration-100"
+            [style.width.%]="store.recording.level()"
+          ></div>
+        </div>
+      </div>
+    } @else {
+      <div class="flex gap-1.5">
+        <button
+          type="button"
+          class="btn-icon"
+          [appTooltip]="t().actions.copy"
+          [disabled]="!store.hasText()"
+          (click)="copy()"
+        >
+          <app-icon name="copy" />
+        </button>
+        <button
+          type="button"
+          class="btn-icon"
+          [appTooltip]="t().actions.share"
+          [disabled]="!store.hasText()"
+          (click)="share()"
+        >
+          <app-icon name="share" />
+        </button>
+      </div>
+    }
 
     <div class="flex flex-col items-center gap-1">
       <button
@@ -435,26 +461,40 @@
       }}</span>
     </div>
 
-    <div class="flex gap-1.5">
-      <button
-        type="button"
-        class="btn-icon"
-        [appTooltip]="t().actions.transcribeFile"
-        [disabled]="!store.canTranscribeFile()"
-        (click)="store.transcribeFile()"
-      >
-        <app-icon name="file" />
-      </button>
-      <button
-        type="button"
-        class="btn-icon"
-        [appTooltip]="t().actions.clear"
-        [disabled]="!store.hasText()"
-        (click)="clear()"
-      >
-        <app-icon name="clear" />
-      </button>
-    </div>
+    @if (store.recordingStatus() === 'recording') {
+      <div class="flex w-26 justify-end">
+        <button
+          type="button"
+          class="btn-tool"
+          [class.text-red-700]="confirmDiscard()"
+          (click)="discardRecording()"
+          (blur)="confirmDiscard.set(false)"
+        >
+          {{ confirmDiscard() ? t().recording.discardConfirm : t().recording.discard }}
+        </button>
+      </div>
+    } @else {
+      <div class="flex gap-1.5">
+        <button
+          type="button"
+          class="btn-icon"
+          [appTooltip]="t().actions.transcribeFile"
+          [disabled]="!store.canTranscribeFile()"
+          (click)="store.transcribeFile()"
+        >
+          <app-icon name="file" />
+        </button>
+        <button
+          type="button"
+          class="btn-icon"
+          [appTooltip]="t().actions.clear"
+          [disabled]="!store.hasText()"
+          (click)="clear()"
+        >
+          <app-icon name="clear" />
+        </button>
+      </div>
+    }
   </div>
 
   @if (toast(); as toast) {

@@ -52,6 +52,13 @@ export const DE: Messages = {
     undo: 'Rückgängig',
     cleared: 'Text geleert',
   },
+  recording: {
+    time: 'Aufnahmezeit',
+    discard: 'Verwerfen',
+    discardConfirm: 'Wirklich?',
+    discarded: 'Aufnahme verworfen',
+    silent: 'Keine Stimme zu hören. Ist das Mikrofon an und nah genug?',
+  },
   status: {
     idle: 'Bereit',
     recording: 'Aufnahme läuft…',
