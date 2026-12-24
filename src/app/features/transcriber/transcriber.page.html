@@ -37,6 +37,28 @@
     </div>
   </header>
 
+  @if (store.sharedFiles()[0]; as file) {
+    <div class="flex flex-col gap-2 rounded-2xl bg-slate-50 p-3 text-sm" role="status">
+      <p class="break-words">{{ t().shared.question(file.name) }}</p>
+      @if (store.modelStatus() === 'missing') {
+        <p class="text-slate-600">{{ t().shared.modelFirst }}</p>
+      }
+      <div class="flex gap-2">
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="!store.canTranscribeFile()"
+          (click)="store.transcribeShared()"
+        >
+          {{ t().shared.convert }}
+        </button>
+        <button type="button" class="btn-secondary" (click)="store.dismissShared()">
+          {{ t().shared.dismiss }}
+        </button>
+      </div>
+    </div>
+  }
+
   @if (updates.broken()) {
     <div
       class="flex items-center justify-between gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-800"

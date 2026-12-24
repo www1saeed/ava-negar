@@ -26,6 +26,12 @@ export const DE: Messages = {
     cancel: 'Abbrechen',
     failed: 'Die Datei konnte nicht gespeichert werden.',
   },
+  shared: {
+    question: (name: string) => `„\u2068${name}\u2069“ aus einer anderen App in Text umwandeln?`,
+    modelFirst: 'Lade zuerst ein Sprachmodell.',
+    convert: 'Umwandeln',
+    dismiss: 'Verwerfen',
+  },
   editor: {
     label: 'Text',
     placeholder: 'Mikrofon antippen und Persisch sprechen',

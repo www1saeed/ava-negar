@@ -300,7 +300,7 @@ export const DE: SiteContent = {
         {
           title: 'Mikrofon und Audiodateien',
           paragraphs: [
-            'Das Mikrofon wird nur während einer Aufnahme genutzt. In der Android-App läuft eine Aufnahme weiter, wenn der Bildschirm gesperrt oder eine andere App offen ist, bis du sie beendest; eine Benachrichtigung zeigt sie an, wenn du Benachrichtigungen erlaubst. Der Ton wird auf dem Gerät in Text umgewandelt und verlässt es nie. Im Browser bleibt er im Arbeitsspeicher und wird danach verworfen. Die Android-App schreibt die Aufnahme während der Umwandlung in ihren privaten Cache und löscht sie danach; schlägt die Umwandlung fehl oder wird die App vorher geschlossen, bleibt sie dort und die App bietet sie wieder an, bis sie Text geworden ist, du sie verwirfst oder der Cache der App geleert wird. Audiodateien, die du umwandelst, werden auf dem Gerät gelesen und nicht hochgeladen.',
+            'Das Mikrofon wird nur während einer Aufnahme genutzt. In der Android-App läuft eine Aufnahme weiter, wenn der Bildschirm gesperrt oder eine andere App offen ist, bis du sie beendest; eine Benachrichtigung zeigt sie an, wenn du Benachrichtigungen erlaubst. Der Ton wird auf dem Gerät in Text umgewandelt und verlässt es nie. Im Browser bleibt er im Arbeitsspeicher und wird danach verworfen. Die Android-App schreibt die Aufnahme während der Umwandlung in ihren privaten Cache und löscht sie danach; schlägt die Umwandlung fehl oder wird die App vorher geschlossen, bleibt sie dort und die App bietet sie wieder an, bis sie Text geworden ist, du sie verwirfst oder der Cache der App geleert wird. Audiodateien, die du umwandelst, auch aus anderen Apps geteilte, werden auf dem Gerät gelesen und nicht hochgeladen.',
           ],
         },
         {

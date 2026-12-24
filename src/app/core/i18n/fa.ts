@@ -28,6 +28,12 @@ export const FA = {
     cancel: 'لغو',
     failed: 'فایل ذخیره نشد.',
   },
+  shared: {
+    question: (name: string) => `«\u2068${name}\u2069» از برنامه‌ای دیگر به متن تبدیل شود؟`,
+    modelFirst: 'نخست یک مدل گفتار را دانلود کنید.',
+    convert: 'تبدیل',
+    dismiss: 'نه',
+  },
   editor: {
     label: 'متن',
     placeholder: 'برای شروع، دکمهٔ میکروفون را بزنید و صحبت کنید…',

@@ -10,6 +10,7 @@ import android.provider.OpenableColumns
 import android.system.ErrnoException
 import android.system.OsConstants
 import androidx.activity.result.ActivityResult
+import androidx.core.content.IntentCompat
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
@@ -47,6 +48,12 @@ class OfflineAsrPlugin : Plugin() {
         const val MICROPHONE = "microphone"
         const val NOTIFICATIONS = "notifications"
         const val DEFAULT_THREADS = 2
+
+        /** Provided by another app. An authority can start with a user: `0@org.example.provider`. */
+        internal fun isForeign(scheme: String?, authority: String?, ownPackage: String): Boolean {
+            val provider = authority?.substringAfterLast('@') ?: return false
+            return scheme == "content" && provider != ownPackage && !provider.startsWith("$ownPackage.")
+        }
     }
 
     private val recordings by lazy { File(context.cacheDir, "recordings") }
@@ -401,28 +408,70 @@ class OfflineAsrPlugin : Plugin() {
                 call.resolve(JSObject().apply { put("cancelled", true) })
                 return
             }
-            val response = JSObject().apply {
-                put("cancelled", false)
-                put("uri", uri.toString())
-            }
-            // Name, type and size are optional: a provider error (file removed meanwhile, cloud
-            // provider offline, …) must not fail the pick. transcribe() reports unreadable files.
-            runCatching { context.contentResolver.getType(uri) }.getOrNull()?.let { response.put("mimeType", it) }
-            runCatching {
-                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
-                    ?.use { c ->
-                        if (c.moveToFirst()) {
-                            val name = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                            val size = c.getColumnIndex(OpenableColumns.SIZE)
-                            if (name >= 0 && !c.isNull(name)) response.put("name", c.getString(name))
-                            if (size >= 0 && !c.isNull(size)) response.put("sizeBytes", c.getLong(size))
-                        }
-                    }
-            }
-            call.resolve(response)
+            call.resolve(describe(uri))
         } catch (e: Exception) {
             call.fail(e, "PICK_FAILED")
         }
+    }
+
+    /** An audio file for JavaScript, as `pickAudioFile` returns it. */
+    private fun describe(uri: Uri): JSObject {
+        val response = JSObject().apply {
+            put("cancelled", false)
+            put("uri", uri.toString())
+        }
+        // Name, type and size are optional: a provider error (file removed meanwhile, cloud
+        // provider offline, …) must not fail the pick. transcribe() reports unreadable files.
+        runCatching { context.contentResolver.getType(uri) }.getOrNull()?.let { response.put("mimeType", it) }
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
+                ?.use { c ->
+                    if (c.moveToFirst()) {
+                        val name = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        val size = c.getColumnIndex(OpenableColumns.SIZE)
+                        if (name >= 0 && !c.isNull(name)) response.put("name", c.getString(name))
+                        if (size >= 0 && !c.isNull(size)) response.put("sizeBytes", c.getLong(size))
+                    }
+                }
+        }
+        return response
+    }
+
+    // ---------------------------------------------------------------- shared audio
+
+    /** Shared from another app, not fetched yet. Read access lasts as long as this app's task. */
+    private val shared = ArrayDeque<Uri>()
+
+    override fun load() {
+        receive(activity.intent)
+    }
+
+    override fun handleOnNewIntent(intent: Intent) {
+        super.handleOnNewIntent(intent)
+        if (receive(intent)) notifyListeners("audioShared", JSObject())
+    }
+
+    private fun receive(intent: Intent?): Boolean {
+        if (intent?.action != Intent.ACTION_SEND) return false
+        // Reopened from the list of recent apps: that audio has been handled, its access has ended.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        // Extras of another app can be damaged.
+        val uri = runCatching { IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) }.getOrNull()
+        // Once only, also when Android creates the activity again.
+        intent.action = Intent.ACTION_MAIN
+        intent.removeExtra(Intent.EXTRA_STREAM)
+        // Any app can send this: only what another app provides, never a path into this app's files.
+        if (uri == null || !isForeign(uri.scheme, uri.authority, context.packageName)) return false
+        synchronized(shared) { shared.addLast(uri) }
+        return true
+    }
+
+    @PluginMethod
+    fun takeSharedAudio(call: PluginCall) {
+        val uri = synchronized(shared) { shared.removeFirstOrNull() }
+        if (uri == null) return call.resolve(JSObject().apply { put("cancelled", true) })
+        // Asking the other app for the name can take a while, and `io` may be busy with a download.
+        Thread({ call.resolve(describe(uri)) }, "OfflineAsr-shared").start()
     }
 
     override fun handleOnDestroy() {

@@ -161,6 +161,11 @@ export interface OfflineAsrPlugin {
 
   transcribe(options: TranscribeOptions): Promise<TranscribeResult>;
 
+  /**
+   * The next audio file another app has shared, `cancelled` if there is none. Read access lasts as
+   * long as the app stays open.
+   */
+  takeSharedAudio(): Promise<PickAudioFileResult>;
   /** Opens the system picker for one audio file. Read access lasts for this app session. */
   pickAudioFile(): Promise<PickAudioFileResult>;
 
@@ -180,5 +185,7 @@ export interface OfflineAsrPlugin {
     eventName: 'recordingInterrupted',
     listener: () => void,
   ): Promise<PluginListenerHandle>;
+  /** Another app has shared audio while this one was open: call `takeSharedAudio`. */
+  addListener(eventName: 'audioShared', listener: () => void): Promise<PluginListenerHandle>;
   removeAllListeners(): Promise<void>;
 }

@@ -8,4 +8,6 @@ export interface PickedAudioFile {
 /** Port: lets the user choose one audio file. Resolves `null` when they cancel. */
 export interface AudioFilePicker {
   pickAudioFile(): Promise<PickedAudioFile | null>;
+  /** Calls the listener for every file another app shares, also for those from before the call. */
+  onShared?(listener: (file: PickedAudioFile) => void): void;
 }

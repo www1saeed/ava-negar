@@ -26,6 +26,12 @@ export const EN: Messages = {
     cancel: 'Cancel',
     failed: 'The file could not be saved.',
   },
+  shared: {
+    question: (name: string) => `Convert “\u2068${name}\u2069” from another app to text?`,
+    modelFirst: 'Download a speech model first.',
+    convert: 'Convert',
+    dismiss: 'Not now',
+  },
   editor: {
     label: 'Text',
     placeholder: 'Tap the microphone and speak Persian',

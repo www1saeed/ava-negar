@@ -101,6 +101,26 @@ describe('TranscriberStore', () => {
     expect(store.rawText()).toBe('یک دو نو سه'); // What was recognized stays for the comparison.
   });
 
+  it('converts shared audio one after the other, once the model is there', async () => {
+    const store = setup();
+    const files = ['a.ogg', 'b.ogg'].map((name) => ({ uri: `content://x/${name}`, name }));
+    let share: (file: PickedAudioFile) => void = () => undefined;
+    fakes.picker.onShared = (listener) => (share = listener);
+    store.listenForShared();
+    files.forEach((file) => share(file));
+    await store.transcribeShared(); // No model yet: it waits.
+    expect(store.sharedFiles()).toEqual(files);
+    await store.init();
+    const convert = vi.spyOn(fakes.engine, 'transcribeAudioFile');
+    await store.transcribeShared();
+    expect(convert).toHaveBeenLastCalledWith(files[0].uri);
+    expect(store.sharedFiles()).toEqual([files[1]]);
+    store.dismissShared();
+    expect(store.sharedFiles()).toEqual([]);
+    expect(convert).toHaveBeenCalledTimes(1);
+    expect(store.hasText()).toBe(true);
+  });
+
   it('discards a recording without touching the text', async () => {
     const store = setup();
     await store.init();
