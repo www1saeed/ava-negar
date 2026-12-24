@@ -75,6 +75,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx cap sync android
+      - name: Unit tests of the Kotlin plugin
+        working-directory: android
+        run: ./gradlew --no-daemon :capacitor-offline-asr:testDebugUnitTest
       - name: Build debug APK (compiles the Kotlin plugin)
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
