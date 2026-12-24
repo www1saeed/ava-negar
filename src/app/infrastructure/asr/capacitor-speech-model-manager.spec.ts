@@ -257,6 +257,15 @@ describe('CapacitorSpeechModelManager', () => {
     expect(plugin.cancelDownload).not.toHaveBeenCalled();
   });
 
+  it('passes on that the storage is full instead of blaming the network', async () => {
+    const { plugin } = fakePlugin();
+    vi.mocked(plugin.downloadModel).mockRejectedValueOnce(
+      Object.assign(new Error('NO_SPACE: 153 MB'), { code: 'DOWNLOAD_FAILED' }),
+    );
+    const manager = new CapacitorSpeechModelManager(plugin, memoryStore());
+    await expect(manager.download(KOOCHIK.model.id)).rejects.toThrow(/^NO_SPACE: 153 MB$/);
+  });
+
   it('imports via the folder picker and reports a cancel', async () => {
     const { plugin } = fakePlugin();
     const manager = new CapacitorSpeechModelManager(plugin, memoryStore());

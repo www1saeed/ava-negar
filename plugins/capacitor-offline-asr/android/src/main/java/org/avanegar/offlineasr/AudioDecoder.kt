@@ -41,6 +41,9 @@ object AudioDecoder {
                 FileInputStream(source)
             }
         }
+        // A file that is gone or no longer allowed fails here with its own exception; the readers
+        // below would hide it.
+        open().close()
         if (AdpcmWav.isAdpcm(open)) return AdpcmWav.decode(open, sink, MAX_SAMPLES) { tooLong() }
         val extractor = MediaExtractor()
         try {
@@ -61,7 +64,10 @@ object AudioDecoder {
         }
     }
 
-    private fun tooLong(seconds: Long? = null) = IllegalArgumentException(
+    /** The message names the limit; the app reads it from there. */
+    class TooLongException(message: String) : IllegalArgumentException(message)
+
+    private fun tooLong(seconds: Long? = null) = TooLongException(
         (seconds?.let { "Audio is ${it / 60} min long" } ?: "Audio is too long") + "; the limit is ${MAX_SECONDS / 60} min",
     )
 

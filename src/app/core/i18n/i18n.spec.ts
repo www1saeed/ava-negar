@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { memoryStore } from '../../infrastructure/platform/key-value-store';
+import { SPEECH_ERROR_CODES } from '../domain';
 import { APP_LANGUAGES, I18N_PREFS, I18n, MESSAGES, preferredLanguage, websiteUrl } from './i18n';
 
 /** Every leaf of a dictionary as path → kind, so the languages can be compared. */
@@ -103,6 +104,19 @@ describe('I18n', () => {
     );
     expect(i18n.errorText('DOWNLOAD_FAILED: 404')).toContain('download failed');
     expect(i18n.errorText('boom')).toBe('boom');
+  });
+
+  it('has a text for every speech error in every language', () => {
+    const { i18n } = create();
+    for (const lang of ['fa', 'en', 'de'] as const) {
+      i18n.setLanguage(lang);
+      for (const code of SPEECH_ERROR_CODES) {
+        expect(i18n.errorText(`${code}: detail`)).not.toMatch(/[A-Z]_|detail/);
+      }
+    }
+    const tooLong = 'AUDIO_TOO_LONG: Audio is 75 min long; the limit is 60 min';
+    expect(i18n.errorText(tooLong)).toContain('Grenze: 60 Minuten');
+    expect(i18n.errorText('AUDIO_TOO_LONG')).not.toContain('null');
   });
 });
 

@@ -1,6 +1,12 @@
 import { computed, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
-import { fillGaps, GAP_SLOT, isDownloadCancelled, RECOGNIZER_GAP } from '../../core/domain';
+import {
+  fillGaps,
+  GAP_SLOT,
+  isDownloadCancelled,
+  RECOGNIZER_GAP,
+  SpeechError,
+} from '../../core/domain';
 import { AppSettings } from '../../core/settings/app-settings';
 import {
   type Correction,
@@ -273,7 +279,11 @@ export class TranscriberStore {
   }
 
   private async append(segment: string): Promise<void> {
-    if (!segment.trim()) return;
+    if (!segment.trim()) {
+      // Without a word the screen would look as if nothing had happened.
+      this.fail(new SpeechError('NO_SPEECH'), false);
+      return;
+    }
     // The recognizer's <unk> becomes a gap to fill in (often a number). It goes through cleanup as
     // GAP_SLOT, so an ellipsis the recognizer wrote is no gap.
     let shown = fillGaps(segment, GAP_SLOT);
@@ -313,6 +323,8 @@ export class TranscriberStore {
   }
 
   private fail(e: unknown, modelError = true): void {
+    // The screen shows a text for the user; the technical detail helps with a bug report.
+    console.warn(e);
     this.error.set(e instanceof Error ? e.message : String(e));
     if (modelError) this.modelStatus.set('error');
   }
