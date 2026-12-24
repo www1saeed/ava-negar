@@ -205,7 +205,10 @@ export class TranscriberPage implements OnInit {
     return `${minutes}:${tens ? '' : zero}${this.i18n.number(seconds % 60)}`;
   });
   /** The same for a kept recording. */
-  protected readonly confirmDrop = signal(false);
+  protected readonly confirmDrop = linkedSignal({
+    source: () => [this.store.recordingStatus(), this.store.keptRecordings()],
+    computation: () => false,
+  });
   private readonly injector = inject(Injector);
   private readonly mainButton = viewChild.required<ElementRef<HTMLButtonElement>>('mainButton');
   /** Discard was pressed once: the next press does it. */
@@ -254,12 +257,12 @@ export class TranscriberPage implements OnInit {
     this.confirmDrop.set(false);
     await this.store.dropKeptRecording();
     this.flash(this.t().recording.discarded);
-    this.focusMainButton();
+    if (!this.store.keptRecordings()) this.focusMainButton();
   }
 
   protected async retryRecording(): Promise<void> {
     await this.store.retryRecording();
-    this.focusMainButton();
+    if (!this.store.keptRecordings()) this.focusMainButton();
   }
 
   /** The pressed button is gone; the main button can be focused once it is enabled again. */

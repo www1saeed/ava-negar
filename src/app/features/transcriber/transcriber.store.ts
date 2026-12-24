@@ -263,15 +263,18 @@ export class TranscriberStore {
     this.error.set(null);
     this.pendingAction.set('starting');
     try {
+      let interrupted = false;
       await this.engine.startRecording(
         (rms) => this.recording.report(rms),
         // Do not let the user talk to a dead microphone: what is there becomes text at once.
         () => {
+          interrupted = true;
           if (this.recordingStatus() === 'recording') void this.stop();
         },
       );
       this.recordingStatus.set('recording');
       this.recording.start();
+      if (interrupted) void this.stop(); // It came before the start was through.
     } catch (e) {
       this.fail(e, false);
     } finally {

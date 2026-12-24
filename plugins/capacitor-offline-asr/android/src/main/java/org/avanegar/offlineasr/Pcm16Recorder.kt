@@ -64,6 +64,8 @@ class Pcm16Recorder(
         s = Session(record, file, path, thread)
         try {
             record.startRecording()
+            // A failed start does not throw, it only shows here (e.g. another app has the microphone).
+            check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Microphone did not start" }
         } catch (e: Exception) {
             record.release()
             file.close()

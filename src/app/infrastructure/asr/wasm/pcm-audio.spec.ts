@@ -193,6 +193,15 @@ describe('startMicrophoneCapture', () => {
     await expect(capture.stop()).rejects.toThrow('device lost');
   });
 
+  it('waits for the audio when the recorder is just ending by itself', async () => {
+    const { recorder } = fakeDevices();
+    const capture = await startMicrophoneCapture();
+    recorder.state = 'inactive'; // The events come a moment later.
+    const stopped = capture.stop();
+    recorder.stop();
+    expect(await stopped).toMatchObject({ interrupted: true, bytes: { byteLength: 3 } });
+  });
+
   it('delivers what was recorded before the microphone was lost', async () => {
     const { recorder } = fakeDevices();
     const onInterrupted = vi.fn();
