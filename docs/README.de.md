@@ -472,7 +472,7 @@ Android (`plugins/capacitor-offline-asr/android/src/main/java/org/avanegar/offli
 | --------------------- | --------------------------------------------------------------------------------------------------- |
 | `OfflineAsrPlugin.kt` | Capacitor-Methoden, Dateiauswahl (`ACTION_OPEN_DOCUMENT`); Inferenz auf eigenem Thread              |
 | `Pcm16Recorder.kt`    | Aufnahme mit `AudioRecord`, 16 kHz mono PCM16, als WAV                                              |
-| `AudioDecoder.kt`     | alle Formate (auch WAV) über MediaCodec → 16 kHz mono, gestreamt, max. 30 min                       |
+| `AudioDecoder.kt`     | alle Formate (auch WAV) über MediaCodec → 16 kHz mono, gestreamt, max. 6 h                          |
 | `ModelDownloader.kt`  | Download mit Fortsetzen (HTTP Range), SHA-256-Prüfung                                               |
 | `ModelImporter.kt`    | Offline-Import aus einem Ordner (SAF-Ordner-URI oder Pfad), Größe und SHA-256 beim Kopieren geprüft |
 | `SherpaEngine.kt`     | `OfflineRecognizer` laden/cachen; dekodiert den Stream in Stücken bis 28 s (eines im Speicher)      |
@@ -484,7 +484,8 @@ sherpa-onnx kommt als AAR von JitPack (`com.github.k2-fsa.sherpa-onnx:sherpa-onn
 `arm64-v8a`, `armeabi-v7a` und `x86_64`.
 
 Audiodateien: Über „فایل“ wählt man eine Datei aus (Android: Systemdialog, `content://`-URI,
-keine Speicherberechtigung nötig). Unterstützt wird alles, was MediaCodec dekodiert, bis 30 Minuten.
+keine Speicherberechtigung nötig). Unterstützt wird alles, was MediaCodec dekodiert, dazu ADPCM-WAV,
+bis 6 Stunden.
 
 Bekannte Grenzen: Langes Audio wird in Stücken von höchstens 28 s dekodiert. Beide Engines schneiden
 an der längsten deutlichen Pause nahe der Grenze, sonst an der leisesten Stelle; ohne jede Pause kann
