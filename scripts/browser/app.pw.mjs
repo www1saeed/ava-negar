@@ -139,48 +139,52 @@ appTest('keeps the editor text over a reload until it is cleared', async ({ page
   await expect(editor).toHaveValue('');
 });
 
-appTest('offers audio that another app shares with the installed app', async ({ page, pages }) => {
-  await page.goto(pages.url);
-  await expect
-    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {
-      timeout: 20_000,
-    })
-    .toBe(true);
-  // As the browser does it: a form posted to the address in the manifest.
-  const manifest = await (await fetch(new URL('manifest.webmanifest', pages.url))).json();
-  const { action, enctype, params } = manifest.share_target;
-  const share = async (files) => {
-    await page.evaluate(
-      ([action, enctype, name]) => {
-        document.body.innerHTML = `<form method="post"><input type="file" multiple></form>`;
-        const form = document.querySelector('form');
-        Object.assign(form, { action, enctype });
-        form.querySelector('input').name = name;
-      },
-      [action, enctype, params.files[0].name],
-    );
-    await page.locator('input').setInputFiles(files);
-    await Promise.all([
-      page.waitForURL(pages.url),
-      page.evaluate(() => document.querySelector('form').submit()),
-    ]);
-  };
-  const audio = (name) => ({ name, mimeType: 'audio/ogg', buffer: Buffer.from('OggS') });
-  await share([audio('پیام ۱.ogg'), audio('two.ogg')]);
-  await expect(page.getByText('پیام ۱.ogg')).toBeVisible();
-  await page.getByRole('button', { name: 'Not now', exact: true }).click();
-  await expect(page.getByText('two.ogg')).toBeVisible();
+appTest(
+  'offers audio that another app shares with the installed app',
+  async ({ page, pages, browserName }) => {
+    test.skip(browserName === 'webkit', 'Safari has no share_target.');
+    await page.goto(pages.url);
+    await expect
+      .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {
+        timeout: 20_000,
+      })
+      .toBe(true);
+    // As the browser does it: a form posted to the address in the manifest.
+    const manifest = await (await fetch(new URL('manifest.webmanifest', pages.url))).json();
+    const { action, enctype, params } = manifest.share_target;
+    const share = async (files) => {
+      await page.evaluate(
+        ([action, enctype, name]) => {
+          document.body.innerHTML = `<form method="post"><input type="file" multiple></form>`;
+          const form = document.querySelector('form');
+          Object.assign(form, { action, enctype });
+          form.querySelector('input').name = name;
+        },
+        [action, enctype, params.files[0].name],
+      );
+      await page.locator('input').setInputFiles(files);
+      await Promise.all([
+        page.waitForURL(pages.url),
+        page.evaluate(() => document.querySelector('form').submit()),
+      ]);
+    };
+    const audio = (name) => ({ name, mimeType: 'audio/ogg', buffer: Buffer.from('OggS') });
+    await share([audio('پیام ۱.ogg'), audio('two.ogg')]);
+    await expect(page.getByText('پیام ۱.ogg')).toBeVisible();
+    await page.getByRole('button', { name: 'Not now', exact: true }).click();
+    await expect(page.getByText('two.ogg')).toBeVisible();
 
-  // Taken once: nothing stays behind.
-  expect(await page.evaluate(() => caches.has('shared-audio'))).toBe(false);
-  await page.reload();
-  await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
-  await expect(page.getByText('two.ogg')).toBeHidden();
+    // Taken once: nothing stays behind.
+    expect(await page.evaluate(() => caches.has('shared-audio'))).toBe(false);
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
+    await expect(page.getByText('two.ogg')).toBeHidden();
 
-  // Nothing usable in it: said instead of silence.
-  await share([]);
-  await expect(page.getByRole('alert').first()).not.toBeEmpty();
-});
+    // Nothing usable in it: said instead of silence.
+    await share([]);
+    await expect(page.getByRole('alert').first()).not.toBeEmpty();
+  },
+);
 
 const offlineTest = test.extend({
   profile: async ({}, use) => {
