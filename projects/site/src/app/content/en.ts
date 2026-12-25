@@ -18,7 +18,7 @@ export const EN: SiteContent = {
     title: 'AVA Negar – Persian speech to text, offline',
     tagline: 'Speak Persian, get clean Persian text. On your device, without the internet.',
     description:
-      'Free offline Persian speech-to-text for Android, the web, iPhone (PWA) and Chrome/Firefox: dictate or convert audio files, cleaned up with Negar. No cloud, no account.',
+      'Free offline Persian speech-to-text for Android, the web, iPhone (PWA) and Chrome/Edge/Firefox: dictate or convert audio, cleaned up with Negar. No cloud, no account.',
     intro:
       'AVA Negar turns Persian speech into text right on your phone or computer. No cloud, no account: what you dictate never leaves the device. The text is then cleaned up with Negar, so it comes out with proper Persian letters, half-spaces and punctuation.',
     primary: 'Start Persian dictation',
@@ -252,13 +252,6 @@ export const EN: SiteContent = {
             'No installation needed: open the app in the browser and install it from there if you like.',
           ],
         },
-        {
-          title: 'Browser add-on (Chrome, Edge, Firefox)',
-          paragraphs: [
-            'Dictate Persian into the text fields of ordinary websites (text boxes, text areas and editable fields; not password fields): with the microphone button at the field, the shortcut Alt+Shift+A or the toolbar button. Recognition runs on your computer like in the app.',
-            'Store listings will follow; until then the add-on can be built and loaded from the GitHub repository.',
-          ],
-        },
       ],
     },
     about: {
@@ -275,8 +268,8 @@ export const EN: SiteContent = {
           title: 'Licences',
           list: [
             'AVA Negar: see the repository on GitHub.',
-            'sherpa-onnx: Apache-2.0.',
-            'Shenava models: cc-by-nc-4.0 (non-commercial); Whisper: MIT.',
+            'sherpa-onnx: Apache-2.0; ONNX Runtime: MIT.',
+            'Shenava models: cc-by-nc-4.0 (non-commercial); Whisper: MIT; punctuation model: Apache-2.0.',
             'Vazirmatn font: SIL Open Font License.',
           ],
         },
@@ -359,7 +352,7 @@ export const EN: SiteContent = {
     apkRelease: 'All files and checksums on GitHub',
     apkPending: 'The Android APK comes with the first release. Until then, use the web app.',
     web: 'Open the web app',
-    stores: 'Store links will appear here once the app is published.',
+    stores: 'A store link for the Android app will appear here once it is published there.',
     iosTitle: 'iPhone and iPad: install the web app',
     iosLead:
       'AVA Negar runs on iPhone and iPad with iOS / iPadOS 26 or newer as a web app (PWA) – no App Store needed, and it works offline.',
@@ -379,6 +372,17 @@ export const EN: SiteContent = {
       'Open AVA Negar and download a speech model once (Shenava Rizeh, 38 MB, is the smallest); after that it dictates without the internet.',
       'Updates: the app tells you when a new version is out. Install the new APK the same way over the old one; your settings and models stay.',
     ],
+  },
+  addon: {
+    title: 'Browser add-on for Chrome, Edge and Firefox',
+    lead: 'Dictate Persian into the text fields of ordinary websites (text boxes, text areas and editable fields; not password fields): with the microphone button at the field, the shortcut Alt+Shift+A or the toolbar button. Recognition runs on your computer like in the app.',
+    steps: [
+      'Open the store of your browser with one of the buttons below and add AVA Negar.',
+      'Open the settings of the add-on: click its icon in the toolbar (it may be behind the puzzle piece), then “Settings”. Download a speech model there, once.',
+      'Allow the microphone on the same page.',
+      'Click into a text field, then on the microphone button in it, or press Alt+Shift+A. Speak Persian and click again: the text appears in the field. In Firefox a small window shows the recording; you can stop it there too.',
+    ],
+    more: 'How to install it',
   },
   footer: {
     privacy: 'Privacy policy',

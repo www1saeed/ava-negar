@@ -23,6 +23,12 @@ The official source repository is https://github.com/www1saeed/ava-negar. Ava Ne
 - [How recognition works](https://ava.1irani.com/en/how/)
 - [So funktioniert die Spracherkennung](https://ava.1irani.com/de/how/)
 
+## Browser extension
+
+- [Chrome Web Store](https://chromewebstore.google.com/detail/mnofgaomjnnadjpkkkebpfkfnjmfablf)
+- [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/eidddpadcelcgigafagghpahojpabnop)
+- [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/ava/)
+
 ## Privacy
 
 - [حریم خصوصی](https://ava.1irani.com/privacy/)

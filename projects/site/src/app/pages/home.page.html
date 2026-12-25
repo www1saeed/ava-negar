@@ -59,6 +59,18 @@
         </li>
       }
     </ul>
+    <div class="mt-8 flex flex-wrap items-center gap-3">
+      <span class="font-bold text-slate-900">{{ content().addon.title }}:</span>
+      @for (store of addons(); track store.browser) {
+        <a [href]="store.url" class="btn-secondary">{{ store.browser }} ↗</a>
+      }
+      <a
+        [routerLink]="prefix() + 'download'"
+        fragment="addon"
+        class="text-brand-700 underline underline-offset-4"
+        >{{ content().addon.more }}</a
+      >
+    </div>
   </div>
 </section>
 

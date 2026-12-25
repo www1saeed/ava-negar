@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LINKS, langPrefix, type Lang, type SiteContent } from '../content/types';
+import { addonLinks, LINKS, langPrefix, type Lang, type SiteContent } from '../content/types';
 import { homeData, PageMeta } from '../page-meta';
 
 @Component({
@@ -14,6 +14,7 @@ export class HomePage {
   readonly content = input.required<SiteContent>();
   protected readonly prefix = computed(() => langPrefix(this.lang()));
   protected readonly links = LINKS;
+  protected readonly addons = computed(() => addonLinks(this.lang()));
 
   constructor() {
     const meta = inject(PageMeta);

@@ -15,7 +15,7 @@ Pinglish → Persian converter.
 
 ## Getting started
 
-1. Open the [web app](https://ava.1irani.com/app/) in a browser with WebAssembly, Web Workers and origin-private file storage (OPFS), or install the signed APK from the [GitHub release](https://github.com/www1saeed/ava-negar/releases/latest) on Android 8.0 or later. On iPhone and iPad, use Safari on iOS or iPadOS 26 or later and tap **Share**, then **Add to Home Screen**. The release also includes extension ZIPs. Extract the appropriate ZIP and follow the [browser add-on instructions](#browser-add-on). Chrome and Edge use Developer mode and **Load unpacked**. Firefox uses **Load Temporary Add-on**, and removes the add-on on restart.
+1. Open the [web app](https://ava.1irani.com/app/) in a browser with WebAssembly, Web Workers and origin-private file storage (OPFS), or install the signed APK from the [GitHub release](https://github.com/www1saeed/ava-negar/releases/latest) on Android 8.0 or later. On iPhone and iPad, use Safari on iOS or iPadOS 26 or later and tap **Share**, then **Add to Home Screen**. To dictate into text fields of websites on a computer, install the [browser add-on](#browser-add-on) for [Chrome](https://chromewebstore.google.com/detail/mnofgaomjnnadjpkkkebpfkfnjmfablf), [Edge](https://microsoftedge.microsoft.com/addons/detail/eidddpadcelcgigafagghpahojpabnop) or [Firefox](https://addons.mozilla.org/firefox/addon/ava/).
 2. Open **Models** and download a model once, or import its catalog files from local storage. The default Shenava 115M files need about 152 MB of storage. Shenava Koochik uses about 132 MB, Shenava Rizeh about 38 MB and Whisper Small about 375 MB. The app and recognition engine need additional space.
 3. Grant microphone permission to record, or select an existing audio file in the app. On Android you can also share a voice message from another app with AVA Negar, and with the installed web app where the browser supports it (Chrome and Edge, not Safari or Firefox). After setup, transcription works offline. Negar can normalize Persian spelling conventions, spacing and punctuation. Review individual word suggestions in the editor and use the colloquial-language setting to keep spoken forms, offer written equivalents, or replace recognized colloquial words. A pause of about two seconds starts a new paragraph (not with Whisper); this can be turned off in the settings. Numbers in words can be written in digits (off by default). With “Listen to words” (off by default), tapping a word offers to play what was said; the audio then stays on the device while its text is in the editor. The text can be saved as a text file, Word document or, from a single recording or file, as subtitles (.srt, not with Whisper).
 
@@ -276,6 +276,10 @@ The text settings live in `AppSettings` (`core/settings`); keyboard, language an
 own stores, and the dialog shows them together.
 
 ## Browser add-on
+
+Install it from the store: [Chrome](https://chromewebstore.google.com/detail/mnofgaomjnnadjpkkkebpfkfnjmfablf), [Edge](https://microsoftedge.microsoft.com/addons/detail/eidddpadcelcgigafagghpahojpabnop) or [Firefox](https://addons.mozilla.org/firefox/addon/ava/). Then open its settings (toolbar icon, maybe behind the puzzle piece → **Settings**), download a
+speech model once and allow the microphone. Click into a text field, press its microphone button or
+**Alt+Shift+A**, speak, and press again.
 
 `projects/extension` is a Manifest V3 add-on for **Chrome/Edge and Firefox**: Persian dictation
 into any text field, recognized on the device with the same sherpa-onnx WebAssembly engine and

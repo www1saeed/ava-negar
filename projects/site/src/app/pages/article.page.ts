@@ -1,5 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
-import { APK_RELEASED, LINKS, type Lang, type PageKey, type SiteContent } from '../content/types';
+import {
+  APK_RELEASED,
+  addonLinks,
+  LINKS,
+  type Lang,
+  type PageKey,
+  type SiteContent,
+} from '../content/types';
 import { articleData, PageMeta } from '../page-meta';
 
 /** Guide, how it works, download and about: a lead and a list of sections. */
@@ -14,6 +21,7 @@ export class ArticlePage {
   readonly content = input.required<SiteContent>();
   protected readonly article = computed(() => this.content().pages[this.page()]);
   protected readonly links = LINKS;
+  protected readonly addons = computed(() => addonLinks(this.lang()));
   protected readonly apkReleased = APK_RELEASED;
 
   constructor() {
