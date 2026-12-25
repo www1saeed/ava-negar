@@ -18,7 +18,7 @@ export const EN: SiteContent = {
     title: 'AVA Negar – Persian speech to text, offline',
     tagline: 'Speak Persian, get clean Persian text. On your device, without the internet.',
     description:
-      'Free offline Persian speech-to-text for Android, the web, iPhone (PWA) and Chrome/Edge/Firefox: dictate or convert audio files, cleaned up with Negar. No cloud, no account.',
+      'Free offline Persian speech-to-text for Android, the web, iPhone (PWA) and Chrome/Edge/Firefox: dictate or convert audio, cleaned up with Negar. No cloud, no account.',
     intro:
       'AVA Negar turns Persian speech into text right on your phone or computer. No cloud, no account: what you dictate never leaves the device. The text is then cleaned up with Negar, so it comes out with proper Persian letters, half-spaces and punctuation.',
     primary: 'Start Persian dictation',
