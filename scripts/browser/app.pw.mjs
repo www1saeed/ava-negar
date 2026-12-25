@@ -139,16 +139,40 @@ appTest('keeps the editor text over a reload until it is cleared', async ({ page
   await expect(editor).toHaveValue('');
 });
 
+/** The service worker controls the page and has the whole app: until then visits can hang. */
+async function untilCached(page, pages) {
+  await expect
+    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {
+      timeout: 20_000,
+    })
+    .toBe(true);
+  // Registration can claim the page before Angular finishes caching this version.
+  const manifest = await (await fetch(new URL('ngsw.json', pages.url))).json();
+  const prefetched = manifest.assetGroups
+    .filter((group) => group.installMode === 'prefetch')
+    .flatMap((group) => group.urls);
+  expect(prefetched).toContain('/app/index.html');
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async (urls) => {
+          await fetch('index.html');
+          const entries = await Promise.all(urls.map((url) => caches.match(url)));
+          return urls.filter((_, index) => !entries[index]);
+        }, prefetched),
+      // Angular spreads the caching over time: over 2 s on a fast computer, more on CI.
+      { timeout: 20_000 },
+    )
+    .toEqual([]);
+}
+
 appTest(
   'offers audio that another app shares with the installed app',
   async ({ page, pages, browserName }) => {
     test.skip(browserName === 'webkit', 'Safari has no share_target.');
+    test.slow(); // Caching alone may take 20 s on CI.
     await page.goto(pages.url);
-    await expect
-      .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {
-        timeout: 20_000,
-      })
-      .toBe(true);
+    await untilCached(page, pages);
     // As the browser does it: a form posted to the address in the manifest.
     const manifest = await (await fetch(new URL('manifest.webmanifest', pages.url))).json();
     const { action, enctype, params } = manifest.share_target;
@@ -164,7 +188,8 @@ appTest(
       );
       await page.locator('input').setInputFiles(files);
       await Promise.all([
-        page.waitForURL(pages.url),
+        // Not the address: it is the same before.
+        page.waitForEvent('load'),
         page.evaluate(() => document.querySelector('form').submit()),
       ]);
     };
@@ -222,27 +247,7 @@ offlineTest(
       const [page] = context.pages();
       await page.goto(pages.url);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect
-        .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
-        .toBe(true);
-      // Registration can claim the page before Angular finishes caching this version.
-      const manifest = await (await fetch(new URL('ngsw.json', pages.url))).json();
-      const prefetched = manifest.assetGroups
-        .filter((group) => group.installMode === 'prefetch')
-        .flatMap((group) => group.urls);
-      expect(prefetched).toContain('/app/index.html');
-      await expect
-        .poll(
-          () =>
-            page.evaluate(async (urls) => {
-              await fetch('index.html');
-              const entries = await Promise.all(urls.map((url) => caches.match(url)));
-              return urls.filter((_, index) => !entries[index]);
-            }, prefetched),
-          // Angular spreads the caching over time: over 2 s on a fast computer, more on CI.
-          { timeout: 20_000 },
-        )
-        .toEqual([]);
+      await untilCached(page, pages);
 
       const session = await context.newCDPSession(page);
       await expect
