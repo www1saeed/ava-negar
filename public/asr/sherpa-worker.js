@@ -10,7 +10,8 @@
 //                                                              ← { id, type: 'loaded' }
 //     Hotwords (transducer with a bpeVocab file only) switch to modified beam search.
 //   → { id, type: 'transcribe', samples: Float32Array (16 kHz mono) }
-//                                                              ← { id, type: 'result', text }
+//                                                              ← { id, type: 'result', text, tokens, times }
+//     times: ms where each token begins; empty for models without them (Whisper).
 //   any failure                                                ← { id, type: 'error', message }
 /* global SherpaOnnx, OfflineRecognizer */
 
@@ -159,7 +160,8 @@ function transcribe(request) {
   try {
     stream.acceptWaveform(SAMPLE_RATE, request.samples);
     recognizer.decode(stream);
-    return recognizer.getResult(stream).text.trim();
+    const { text, tokens = [], timestamps = [] } = recognizer.getResult(stream);
+    return { text: text.trim(), tokens, times: timestamps.map((s) => s * 1000) };
   } finally {
     stream.free();
   }
@@ -171,7 +173,7 @@ self.onmessage = async ({ data: request }) => {
       await load(request);
       self.postMessage({ id: request.id, type: 'loaded' });
     } else if (request.type === 'transcribe') {
-      self.postMessage({ id: request.id, type: 'result', text: transcribe(request) });
+      self.postMessage({ id: request.id, type: 'result', ...transcribe(request) });
     } else {
       throw new Error(`Unknown request: ${request.type}`);
     }

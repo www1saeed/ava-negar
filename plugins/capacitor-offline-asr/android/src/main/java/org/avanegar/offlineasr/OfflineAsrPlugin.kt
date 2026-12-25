@@ -368,9 +368,11 @@ class OfflineAsrPlugin : Plugin() {
                     spec,
                     threads,
                     isCancelled = cancelled::get,
-                    onPiece = { text, samples ->
+                    onPiece = { piece, samples ->
                         notifyListeners("transcriptionProgress", JSObject().apply {
-                            put("text", text)
+                            put("text", piece.text)
+                            put("tokens", JSArray(piece.tokens))
+                            put("times", JSArray(piece.times))
                             put("audioMs", samples * 1000 / AudioDecoder.TARGET_RATE)
                             totalMs?.let { put("totalMs", it) }
                         })
@@ -380,6 +382,8 @@ class OfflineAsrPlugin : Plugin() {
                 // The app deletes its own recording once the text has arrived (deleteRecording).
                 call.resolve(JSObject().apply {
                     put("text", result.text)
+                    put("tokens", JSArray(result.tokens))
+                    put("times", JSArray(result.times))
                     put("elapsedMs", (System.nanoTime() - started) / 1_000_000)
                     put("audioMs", result.audioSamples * 1000L / AudioDecoder.TARGET_RATE)
                 })

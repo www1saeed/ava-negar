@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
 import {
+  breakAtPauses,
   fillGaps,
   GAP_SLOT,
   isDownloadCancelled,
@@ -10,6 +11,7 @@ import {
   type TranscriptionOptions,
   type TranscriptionProgress,
   type TranscriptionResult,
+  type WordTime,
 } from '../../core/domain';
 import { AppSettings } from '../../core/settings/app-settings';
 import {
@@ -220,13 +222,13 @@ export class TranscriberStore {
   private async convertFile(file: PickedAudioFile): Promise<void> {
     const watch = this.watchTranscription();
     try {
-      const { rawText } = await this.engine.transcribeAudioFile(file.uri, watch);
+      const { rawText, words } = await this.engine.transcribeAudioFile(file.uri, watch);
       this.endTranscription();
-      await this.append(rawText);
+      await this.append(rawText, words);
     } catch (e) {
-      const partial = this.progress()?.rawText;
+      const partial = this.progress();
       this.endTranscription();
-      if (partial) await this.append(partial);
+      if (partial?.rawText) await this.append(partial.rawText, partial.words);
       if (!watch.signal.aborted) throw e;
     }
   }
@@ -433,11 +435,11 @@ export class TranscriberStore {
   }
 
   private async appendRecording(result: TranscriptionResult): Promise<void> {
-    await this.append(result.rawText);
+    await this.append(result.rawText, result.words);
     if (result.interrupted) this.fail(new SpeechError('RECORDING_CUT'), false);
   }
 
-  private async append(segment: string): Promise<void> {
+  private async append(segment: string, words?: readonly WordTime[]): Promise<void> {
     if (!segment.trim()) {
       // Without a word the screen would look as if nothing had happened.
       this.fail(new SpeechError('NO_SPEECH'), false);
@@ -445,7 +447,10 @@ export class TranscriberStore {
     }
     // The recognizer's <unk> becomes a gap to fill in (often a number). It goes through cleanup as
     // GAP_SLOT, so an ellipsis the recognizer wrote is no gap.
-    let shown = fillGaps(segment, GAP_SLOT);
+    // The recognizer's text itself stays without the paragraphs.
+    const broken = this.settings.paragraphs() ? breakAtPauses(segment, words) : segment;
+    const spoken = fillGaps(broken, GAP_SLOT).replace(/ *\n */gu, '\n');
+    let shown = spoken;
     let correction: Correction | null = null;
     if (this.negarEnabled()) {
       shown = this.normalizer.normalize(shown);
@@ -456,10 +461,10 @@ export class TranscriberStore {
       }
       // Negar turned off meanwhile: the recognizer's text, as with Negar off from the start.
       if (!this.negarEnabled()) {
-        shown = fillGaps(segment, GAP_SLOT);
+        shown = spoken;
         correction = null;
       } else if (correction && !this.suggestionsEnabled()) {
-        shown = this.normalizer.normalize(fillGaps(segment, GAP_SLOT));
+        shown = this.normalizer.normalize(spoken);
         correction = null;
       }
     }

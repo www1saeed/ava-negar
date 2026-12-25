@@ -99,7 +99,7 @@ describe('SherpaWorkerClient', () => {
     const { worker, sent } = fakeWorker();
     const client = new SherpaWorkerClient(() => worker);
     const samples = new Float32Array(16);
-    expect(await client.transcribe(samples)).toBe('text 1');
+    expect(await client.transcribe(samples)).toMatchObject({ text: 'text 1' });
     expect(sent[0].transfer).toEqual([samples.buffer]);
   });
 

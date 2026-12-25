@@ -55,6 +55,22 @@
           }}</span>
         </span>
       </label>
+      <label class="settings-row">
+        <input
+          type="checkbox"
+          class="settings-check"
+          aria-labelledby="paragraphs-label"
+          aria-describedby="paragraphs-hint"
+          [checked]="settings.paragraphs()"
+          (change)="settings.setParagraphs($any($event.target).checked)"
+        />
+        <span>
+          <span id="paragraphs-label" class="block font-medium">{{ t().prefs.paragraphs }}</span>
+          <span id="paragraphs-hint" class="block text-sm text-slate-500">{{
+            t().prefs.paragraphsHint
+          }}</span>
+        </span>
+      </label>
     </fieldset>
 
     @if (settings.negar() && settings.suggestions()) {

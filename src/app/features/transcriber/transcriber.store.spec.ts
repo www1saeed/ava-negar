@@ -1,4 +1,4 @@
-import { APP_PREFS } from '../../core/settings/app-settings';
+import { APP_PREFS, AppSettings } from '../../core/settings/app-settings';
 import { memoryStore } from '../../infrastructure/platform/key-value-store';
 import { TestBed } from '@angular/core/testing';
 import type {
@@ -124,6 +124,34 @@ describe('TranscriberStore', () => {
     expect(store.sharedFiles()).toEqual([]);
     expect(convert).toHaveBeenCalledTimes(1);
     expect(store.hasText()).toBe(true);
+  });
+
+  it('starts a paragraph at a long pause, not in the text of the recognizer', async () => {
+    const store = setup();
+    await store.init();
+    const rawText = 'او هر روز صبح به کتابخانه می رود <unk> سپس به خانه برمی گردد';
+    const pause = rawText.split(' ').indexOf('<unk>');
+    const words = rawText.split(' ').map((_, i) => {
+      const start = i * 300 + (i >= pause ? 3000 : 0);
+      return { start, end: start + 100 };
+    });
+    vi.spyOn(fakes.engine as SpeechToTextEngine, 'transcribeAudioFile').mockResolvedValue({
+      rawText,
+      words,
+    });
+    const convert = async () => {
+      store.clear();
+      store.sharedFiles.set([{ uri: 'content://x/a', name: 'a' }]);
+      await store.transcribeShared();
+      return store.text().split('\n');
+    };
+    expect(await convert()).toEqual([
+      'او هر روز صبح به کتابخانه می‌رود',
+      expect.stringMatching(/^… سپس به خانه برمی/u),
+    ]);
+    expect(store.rawText()).toBe(rawText);
+    TestBed.inject(AppSettings).setParagraphs(false);
+    expect(await convert()).toHaveLength(1);
   });
 
   describe('long audio', () => {

@@ -8,10 +8,19 @@ export interface AsrWorker {
   terminate(): void;
 }
 
+export interface RecognizedPiece {
+  readonly text: string;
+  readonly tokens?: readonly string[];
+  /** Where each token begins, in ms from the start of the piece; empty without them. */
+  readonly times?: readonly number[];
+}
+
 interface WorkerReply {
   readonly id: number;
   readonly type: 'loaded' | 'result' | 'error';
   readonly text?: string;
+  readonly tokens?: readonly string[];
+  readonly times?: readonly number[];
   readonly message?: string;
 }
 
@@ -60,9 +69,9 @@ export class SherpaWorkerClient {
   }
 
   /** Recognizes 16 kHz mono samples with the loaded model. The buffer is transferred. */
-  async transcribe(samples: Float32Array): Promise<string> {
+  async transcribe(samples: Float32Array): Promise<RecognizedPiece> {
     const reply = await this.request({ type: 'transcribe', samples }, [samples.buffer]);
-    return reply.text ?? '';
+    return { text: reply.text ?? '', tokens: reply.tokens, times: reply.times };
   }
 
   private request(message: object, transfer: Transferable[] = []): Promise<WorkerReply> {

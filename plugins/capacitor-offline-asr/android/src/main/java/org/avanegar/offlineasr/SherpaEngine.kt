@@ -9,6 +9,7 @@ import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
 import java.io.File
 import java.util.concurrent.CancellationException
+import kotlin.math.roundToInt
 
 /**
  * Wraps one sherpa-onnx [OfflineRecognizer]. Loading takes seconds and hundreds of MB, so the
@@ -98,7 +99,16 @@ class SherpaEngine(private val modelsRoot: File) {
         recognizer = OfflineRecognizer(null, config)
     }
 
-    data class Result(val text: String, val audioSamples: Long)
+    /** [times]: where each of the [tokens] begins, in ms from the start of the audio; empty for Whisper. */
+    class Piece(val text: String, val tokens: List<String>, val times: List<Int>)
+
+    class Result(val pieces: List<Piece>, val audioSamples: Long) {
+        val text get() = pieces.joinToString(" ") { it.text }
+
+        /** Each piece starts a word. */
+        val tokens get() = pieces.flatMap { p -> p.tokens.mapIndexed { i, t -> if (i == 0) " $t" else t } }
+        val times get() = pieces.flatMap { it.times }
+    }
 
     /**
      * Transcribes a stream of 16 kHz mono samples. [feed] pushes the samples into the given
@@ -106,21 +116,21 @@ class SherpaEngine(private val modelsRoot: File) {
      *
      * Samples are collected into one window of [CHUNK_SECONDS]; when it is full, it is cut at the
      * end of a sentence ([PauseSplitter]) and the rest starts the next piece. Memory stays at one
-     * window however long the audio is. [onPiece] gets the text of each piece and the samples so far. Whisper only sees 30 s per decode anyway, and long CTC
+     * window however long the audio is. [onPiece] gets each piece and the samples so far. Whisper only sees 30 s per decode anyway, and long CTC
      * inputs would need a lot of memory.
      */
     fun transcribeStream(
         spec: ModelSpec,
         threads: Int,
         isCancelled: () -> Boolean = { false },
-        onPiece: (text: String, samples: Long) -> Unit = { _, _ -> },
+        onPiece: (piece: Piece, samples: Long) -> Unit = { _, _ -> },
         feed: (SampleSink) -> Long,
     ): Result {
         load(spec, threads)
         val rec = recognizer ?: error("Recognizer not loaded")
         val window = FloatArray(CHUNK_SECONDS * AudioDecoder.TARGET_RATE)
         var filled = 0
-        val parts = mutableListOf<String>()
+        val parts = mutableListOf<Piece>()
         var converted = 0L
 
         /** Recognizes the first [n] samples of the window and keeps the rest for the next piece. */
@@ -131,10 +141,17 @@ class SherpaEngine(private val modelsRoot: File) {
             try {
                 stream.acceptWaveform(window.copyOf(n).also(LevelRaiser::raise), AudioDecoder.TARGET_RATE)
                 rec.decode(stream)
-                val text = rec.getResult(stream).text.trim()
-                if (text.isNotEmpty()) parts.add(text)
+                val result = rec.getResult(stream)
+                val times = result.timestamps
+                val startMs = converted * 1000f / AudioDecoder.TARGET_RATE
+                val piece = Piece(
+                    result.text.trim(),
+                    if (times.isEmpty()) emptyList() else result.tokens.toList(),
+                    times.map { (startMs + it * 1000).roundToInt() },
+                )
+                if (piece.text.isNotEmpty()) parts.add(piece)
                 converted += n
-                onPiece(text, converted)
+                onPiece(piece, converted)
             } finally {
                 stream.release()
             }
@@ -156,7 +173,7 @@ class SherpaEngine(private val modelsRoot: File) {
             }
         })
         decodePiece(filled)
-        return Result(parts.joinToString(" "), total)
+        return Result(parts, total)
     }
 
     fun release() {

@@ -1,3 +1,5 @@
+import type { WordTime } from './word-times';
+
 /**
  * Port: on-device speech recognition.
  *
@@ -7,6 +9,8 @@
 export interface TranscriptionResult {
   /** Text exactly as the recognizer produced it (before Negar/Virastar). */
   readonly rawText: string;
+  /** When each word was spoken, where the model tells. */
+  readonly words?: readonly WordTime[];
   /** Length of the recorded audio in milliseconds. */
   readonly durationMs: number;
   /** The recording ended early (e.g. the microphone was lost); the text is what came before. */
@@ -15,6 +19,7 @@ export interface TranscriptionResult {
 
 export interface FileTranscriptionResult {
   readonly rawText: string;
+  readonly words?: readonly WordTime[];
 }
 
 export type DownloadProgressCallback = (percent: number) => void;
@@ -26,6 +31,7 @@ export type LevelCallback = (rms: number) => void;
 export interface TranscriptionProgress {
   /** The text of all pieces so far. */
   readonly rawText: string;
+  readonly words?: readonly WordTime[];
   /** 0 to 100, null where the length of the audio is unknown. */
   readonly percent: number | null;
 }

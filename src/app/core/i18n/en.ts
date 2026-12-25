@@ -243,6 +243,8 @@ export const EN: Messages = {
     suggestions: 'Word suggestions',
     suggestionsHint:
       'Clear misspellings in new text are corrected; words in doubt stay, are marked and offer variants on tap. Needs Negar.',
+    paragraphs: 'Paragraphs at long pauses',
+    paragraphsHint: 'A pause of about two seconds starts a new paragraph. Not with Whisper.',
     marking: 'Marked words',
     markingHint: 'Marking more words takes a little longer after each dictation.',
     markingUnknown: 'Every word not in the dictionary',

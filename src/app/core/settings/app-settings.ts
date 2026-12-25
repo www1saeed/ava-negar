@@ -12,6 +12,7 @@ export const APP_PREFS = new InjectionToken<KeyValueStore>('APP_PREFS', {
 
 const KEYS = {
   negar: 'text.negar',
+  paragraphs: 'text.paragraphs',
   suggestions: 'text.suggestions',
   updates: 'app.updates',
   learn: 'text.learn',
@@ -34,6 +35,8 @@ export class AppSettings {
 
   /** Clean up new text with Negar. */
   readonly negar = signal(true);
+  /** Start a new paragraph where the speaker paused for long. */
+  readonly paragraphs = signal(true);
   /** Word suggestions (needs Negar): likely spellings for new text, marks and variants. */
   readonly suggestions = signal(true);
   /** Learn from the user's corrections (picked variants, retyped words). */
@@ -59,6 +62,11 @@ export class AppSettings {
   setNegar(on: boolean): void {
     this.negar.set(on);
     this.save('negar', on);
+  }
+
+  setParagraphs(on: boolean): void {
+    this.paragraphs.set(on);
+    this.save('paragraphs', on);
   }
 
   setSuggestions(on: boolean): void {
@@ -114,9 +122,14 @@ export class AppSettings {
       this.prefs.get(KEYS.marking),
       this.prefs.get(KEYS.theme),
       this.prefs.get(KEYS.textSize),
+      this.prefs.get(KEYS.paragraphs),
     ]).catch(() => null);
     if (!stored) return; // Storage not readable: the defaults stay.
-    const [negar, suggestions, updates, learn, colloquial, marking, theme, textSize] = stored;
+    const [negar, suggestions, updates, learn, colloquial, marking, theme, textSize, paragraphs] =
+      stored;
+    if (paragraphs !== null && !this.changed.has('paragraphs')) {
+      this.paragraphs.set(paragraphs === 'true');
+    }
     if (isTheme(theme) && !this.changed.has('theme')) this.theme.set(theme);
     if (isTextSize(textSize) && !this.changed.has('textSize')) this.textSize.set(textSize);
     if (isLevel(marking) && !this.changed.has('marking')) this.marking.set(marking);
