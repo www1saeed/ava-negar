@@ -120,7 +120,8 @@ const negar = $<HTMLInputElement>('negar');
 const field = $<HTMLInputElement>('field');
 const punctuation = $<HTMLInputElement>('punctuation');
 /** Not the box: that is ticked while the model is still being downloaded. */
-let punctuationOn = false;
+/** Unknown until the settings are loaded. */
+let punctuationOn: boolean | undefined;
 /** Only what changed: another settings page may be open. */
 const save = async (change: Partial<AddonSettings>) =>
   saveSettings(api, { ...(await loadSettings(api)), ...change });
@@ -140,7 +141,7 @@ async function renderPunctuation(error = ''): Promise<void> {
     await save({ punctuation: false });
     error ||= t.punctuationMissing;
   }
-  punctuation.checked = punctuationOn;
+  punctuation.checked = !!punctuationOn;
   $('punctuation-progress').hidden = true;
   $('punctuation-error').textContent = error;
   $('punctuation-remove').hidden = punctuationOn || !installed;
@@ -195,10 +196,7 @@ async function showSettings(): Promise<void> {
   punctuationOn = s.punctuation;
   await renderPunctuation();
 }
-void showSettings().then(() => {
-  // Also where it is off: the model may be there to delete.
-  if (!download && !punctuationOn) void renderPunctuation();
-});
+void showSettings();
 api.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes[SETTINGS_KEY]) void showSettings();
 });

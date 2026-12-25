@@ -328,7 +328,7 @@ export const EN: SiteContent = {
         {
           title: 'Browser add-on',
           paragraphs: [
-            'The add-on adds a microphone button to text fields and inserts the recognized text into the field you are typing in. To decide whether a space is needed before the new text, it reads the text of that field around the cursor, on your device only; it does not store or send it, nor any other content of websites. Permissions: “storage” for your settings, “offscreen” (Chrome/Edge) to record in the background, and a content script on web pages for the field button. The add-on declares that it collects no data.',
+            'The add-on adds a microphone button to text fields and inserts the recognized text into the field you are typing in. To decide whether a space is needed before the new text and whether an added punctuation mark fits after it, it reads the text of that field around the cursor, on your device only; it does not store or send it, nor any other content of websites. Permissions: “storage” for your settings, “offscreen” (Chrome/Edge) to record in the background, and a content script on web pages for the field button. The add-on declares that it collects no data.',
             'The destination website and its scripts can read or transmit the text inserted into its field.',
           ],
         },
