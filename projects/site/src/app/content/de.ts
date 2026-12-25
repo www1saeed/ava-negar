@@ -20,7 +20,7 @@ export const DE: SiteContent = {
     description:
       'Kostenlose persische Spracherkennung offline für Android, Web, iPhone (PWA) und Chrome/Firefox: diktieren oder Audiodateien umwandeln, mit Negar bereinigt. Ohne Cloud.',
     intro:
-      'AVA Negar wandelt persische Sprache direkt auf dem Handy oder Computer in Text um. Keine Cloud, kein Konto, kein Upload: Deine Stimme verlässt das Gerät nie. Danach bereinigt Negar den Text, mit korrekten persischen Buchstaben, Halbleerzeichen und Satzzeichen.',
+      'AVA Negar wandelt persische Sprache direkt auf dem Handy oder Computer in Text um. Keine Cloud, kein Konto: Was du diktierst, verlässt das Gerät nie. Danach bereinigt Negar den Text, mit korrekten persischen Buchstaben, Halbleerzeichen und Satzzeichen.',
     primary: 'Persisches Diktat starten',
     firstRun:
       'Lade das Sprachmodell in der Web-App herunter. Sobald App und Modell auf deinem Gerät verfügbar sind, kannst du offline diktieren.',
@@ -111,7 +111,7 @@ export const DE: SiteContent = {
       },
       {
         q: 'Was passiert mit meiner Stimme?',
-        a: 'Die Spracherkennung läuft auf deinem Gerät und lädt weder Audio noch Transkripte hoch. Die Web-App lädt ihre Dateien von dieser Website und prüft dort auf Updates. Modelle werden von Hugging Face geladen. Die Android-App prüft standardmäßig bei GitHub auf Updates. Das lässt sich in den Einstellungen abschalten. Diese Dienste können deine IP-Adresse sehen. Wenn du Text teilst oder in eine Website einfügst, kann das Ziel den Text erhalten.',
+        a: 'Die Spracherkennung läuft auf deinem Gerät und lädt weder Audio noch Transkripte hoch. Die Web-App lädt ihre Dateien von dieser Website und prüft dort auf Updates. Modelle werden von Hugging Face geladen. Die Android-App prüft standardmäßig bei GitHub auf Updates. Das lässt sich in den Einstellungen abschalten. Diese Dienste können deine IP-Adresse sehen. Wenn du Text teilst oder in eine Website einfügst, kann das Ziel den Text erhalten. Eine Ausnahme beim Teilen von Audio mit der installierten Web-App beschreibt die Datenschutzerklärung.',
       },
     ],
   },

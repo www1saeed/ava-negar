@@ -391,7 +391,7 @@ export const DE: Messages = {
     developedBy: 'Entwickelt von',
     developerName: 'Saeed Hatami',
     about:
-      'AVA Negar wandelt persische Sprache auf diesem Gerät in Text um, Negar bereinigt ihn. Ihre Stimme verlässt das Gerät nie; nach dem einmaligen Modell-Download funktioniert die App ohne Internet.',
+      'AVA Negar wandelt persische Sprache auf diesem Gerät in Text um, Negar bereinigt ihn. Was Sie diktieren, verlässt das Gerät nie; nach dem einmaligen Modell-Download funktioniert die App ohne Internet.',
     website: 'Website',
     guide: 'Anleitung',
     how: 'So funktioniert’s',
