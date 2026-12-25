@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { WORD_SUGGESTER } from '../../core/di/tokens';
 import {
   type MarkingLevel,
+  numbersInWords,
   RECOGNIZER_GAP,
   SupersededError,
   type SuggestionReason,
@@ -106,9 +107,10 @@ export class SuggestionsStore {
   readonly words = computed<readonly EditorWord[]>(() => {
     const spans = this.spans();
     const text = this.rawText();
-    // A correction that became several words (حقیقتیه → حقیقتی است) is one word to pick from.
+    // A correction that became several words (حقیقتیه → حقیقتی است) is one word to pick from, and so is
+    // a number, which the suggester does not report.
     const phrases = spans.filter(
-      (s) => s.kind === 'corrected' && /\s/u.test(text.slice(s.start, s.end)),
+      (s) => s.kind === 'corrected' && (s.number || /\s/u.test(text.slice(s.start, s.end))),
     );
     const inPhrase = (w: Pick<WordSuggestion, 'start' | 'end'>) =>
       phrases.some((s) => s.start <= w.start && w.end <= s.end);
@@ -257,7 +259,8 @@ export class SuggestionsStore {
       out += w.best;
       at = w.end;
     }
-    return { text: out + text.slice(at), spans };
+    const corrected = { text: out + text.slice(at), spans };
+    return this.settings.numbers() ? withDigits(corrected) : corrected;
   }
 
   /** Records the corrections of a piece that now starts at `offset` in the editor text. */
@@ -435,17 +438,18 @@ export class SuggestionsStore {
   choose(text: string, word: Pick<EditorWord, 'start' | 'end' | 'text'>): void {
     if (!this.settings.learn()) return;
     const p = this.pending;
-    // A filled gap is no correction of a word: nothing to learn (a gap would map to every number).
-    if (word.text === RECOGNIZER_GAP) {
+    const correction = this.spans().find(
+      (s) => s.kind === 'corrected' && s.start === word.start && s.end === word.end,
+    );
+    // A filled gap or a number is no correction of a word: nothing to learn (a gap would map to
+    // every number).
+    if (word.text === RECOGNIZER_GAP || correction?.number) {
       if (p) this.learnPending(text.slice(p.start, p.end));
       this.pending = null;
       return;
     }
     if (p && !(p.start === word.start && p.end === word.end))
       this.learnPending(text.slice(p.start, p.end));
-    const correction = this.spans().find(
-      (s) => s.kind === 'corrected' && s.start === word.start && s.end === word.end,
-    );
     this.pending = {
       key: correction?.originals?.[0] ?? word.text,
       context: neighbours(text, word.start, word.end),
@@ -659,7 +663,8 @@ export class SuggestionsStore {
       (w) => inside(w) && old.slice(w.start, w.end) === w.text && (w.kind || w.corrected),
     );
     const at = correction ?? word;
-    if (!at || (!correction && word!.kind === 'gap')) return;
+    // A number says nothing about how a word is written, as a gap.
+    if (!at || correction?.number || (!correction && word!.kind === 'gap')) return;
     const key = correction?.originals?.[0] ?? word!.text;
     this.pending = {
       key,
@@ -721,6 +726,37 @@ export class SuggestionsStore {
     }
     if (this.pending === p && q !== p) this.pending = q;
   }
+}
+
+/** Numbers in words become digits, each marked with the words to go back to. */
+function withDigits({ text, spans }: Correction): Correction {
+  let out = '';
+  let at = 0;
+  const result: Span[] = [];
+  const changes = numbersInWords(text);
+  let k = 0;
+  /** Keeps the spans up to `end`, without those inside a number. */
+  const keep = (end: number) => {
+    const delta = out.length - at;
+    for (; k < spans.length && spans[k].start < end; k++)
+      result.push({ ...spans[k], start: spans[k].start + delta, end: spans[k].end + delta });
+  };
+  for (const n of changes) {
+    keep(n.start);
+    out += text.slice(at, n.start);
+    result.push({
+      start: out.length,
+      end: out.length + n.digits.length,
+      kind: 'corrected',
+      originals: [text.slice(n.start, n.end)],
+      number: true,
+    });
+    out += n.digits;
+    at = n.end;
+    while (k < spans.length && spans[k].start < n.end) k++;
+  }
+  keep(text.length);
+  return { text: out + text.slice(at), spans: result };
 }
 
 /** Where a word stands in the text. */

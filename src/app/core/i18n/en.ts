@@ -256,6 +256,9 @@ export const EN: Messages = {
     colloquialKeep: 'Keep as spoken',
     colloquialOffer: 'Offer the written form',
     colloquialReplace: 'Write them out',
+    numbers: 'Numbers as digits',
+    numbersHint:
+      'هزار و نهصد و چهل becomes ۱۹۴۰ in new text. Single words such as سه or پنجاه stay, except in percentages and dates. Tap the number to go back.',
     input: 'Input',
     keyboard: 'Show the Persian on-screen keyboard',
     characterBar: 'Half-space and punctuation bar above the keyboard',

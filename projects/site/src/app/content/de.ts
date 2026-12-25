@@ -111,7 +111,7 @@ export const DE: SiteContent = {
       },
       {
         q: 'Was passiert mit meiner Stimme?',
-        a: 'Die Spracherkennung läuft auf deinem Gerät und lädt weder Audio noch Transkripte hoch. Die Web-App lädt ihre Dateien von dieser Website und prüft dort auf Updates. Modelle werden von Hugging Face geladen. Die Android-App prüft standardmäßig bei GitHub auf Updates. Das lässt sich in den Einstellungen abschalten. Diese Dienste können deine IP-Adresse sehen. Wenn du Text teilst oder in eine Website einfügst, kann das Ziel den Text erhalten.',
+        a: 'Die Spracherkennung läuft auf deinem Gerät und lädt weder Audio noch Transkripte hoch. Die Web-App lädt ihre Dateien von dieser Website und prüft dort auf Updates. Modelle werden von Hugging Face geladen. Die Android-App prüft standardmäßig bei GitHub auf Updates. Das lässt sich in den Einstellungen abschalten. Zahlwörter lassen sich dort auf Ziffern umstellen. Diese Dienste können deine IP-Adresse sehen. Wenn du Text teilst oder in eine Website einfügst, kann das Ziel den Text erhalten.',
       },
     ],
   },

@@ -155,7 +155,7 @@ export const EN: SiteContent = {
             '“Auto-edit with Negar” is on by default and cleans the text as it comes in.',
             '“Compare” shows every change Negar made.',
             'AVA Negar corrects clear misspellings; words in doubt stay as heard and get a dotted underline. Tap a word to see its variants or keep it as it is. Picked variants are learned on the device and applied next time; the list, export and import (Negar’s format) are in the settings. Colloquial words (دیگه) can be kept, offered in written form or written out; the Written style button converts the whole text at once, with an undo. Next uncertain word jumps through the marked words; Alt+1 … 9 picks a variant, Alt+↓/↑ moves, Esc keeps.',
-            'A pause of about two seconds starts a new paragraph (not with Whisper). This can be turned off in the settings.',
+            'A pause of about two seconds starts a new paragraph (not with Whisper). This can be turned off in the settings. Numbers in words can be written in digits: turn it on there. Numbers in words can be written in digits: turn it on there.',
             'Edit freely, then copy or share the text.',
             'The interface speaks Persian, English or German (chosen in the settings, the gear button at the top, together with Negar, word suggestions and the keyboard); “About” shows the version and links back to this website. The editor always stays Persian.',
           ],
