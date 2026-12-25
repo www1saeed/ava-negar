@@ -63,4 +63,22 @@ describe('toSrt', () => {
     expect(cues[0].lines).toEqual(['او یک خوب دو بود']);
     expect(toSrt(words('|*تنها'))).toBe('');
   });
+
+  it('does not let typed words fill a pause', () => {
+    const at = (text: string, start: number | null, newLine = false): TimedWord => ({
+      text,
+      time: start === null ? null : { start, end: start },
+      newLine,
+    });
+    const [hello, next] = parse(
+      toSrt([
+        ...[at('سلام', 1000, true), at('دوستان', 1400), at('عزیز', null)],
+        ...[at('و', null, true), at('اکنون', 62_000)],
+      ]),
+    );
+    expect(hello.lines).toEqual(['سلام دوستان عزیز']);
+    expect(hello.end).toBeLessThan(3000);
+    expect(next.lines).toEqual(['و اکنون']);
+    expect(next.start).toBeGreaterThan(61_000);
+  });
 });
