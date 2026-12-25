@@ -37,6 +37,7 @@ import { Tooltip } from '../../shared/tooltip.directive';
 import { CARRY_OVER, UpdateStore } from '../update/update.store';
 import { type AvailableUpdate, fillGaps } from '../../core/domain';
 import { DraftKeeper, parseDraft } from './draft-keeper';
+import { SpokenWords } from './spoken-words';
 import { TranscriberStore } from './transcriber.store';
 
 @Component({
@@ -55,12 +56,13 @@ import { TranscriberStore } from './transcriber.store';
     SettingsDialog,
   ],
   templateUrl: './transcriber.page.html',
-  providers: [TranscriberStore, ModelSettingsStore, SuggestionsStore, DraftKeeper],
+  providers: [TranscriberStore, ModelSettingsStore, SuggestionsStore, SpokenWords, DraftKeeper],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TranscriberPage implements OnInit {
   protected readonly store = inject(TranscriberStore);
   protected readonly suggestions = inject(SuggestionsStore);
+  private readonly spoken = inject(SpokenWords);
   protected readonly updates = inject(UpdateStore);
   private readonly shareService = inject(ShareService);
   private readonly fileSaver = inject(FileSaver);
@@ -110,6 +112,11 @@ export class TranscriberPage implements OnInit {
     return caret !== null && this.editorFocused()
       ? this.suggestions.at(this.store.text(), caret)
       : null;
+  });
+  /** Where the word at the cursor can be heard. */
+  protected readonly spokenPlace = computed(() => {
+    const word = this.activeWord();
+    return word && this.store.spokenAt(word);
   });
   /** The words in doubt that match the current text (not older ranges during an edit). */
   protected readonly reviewWords = computed(() => this.suggestions.uncertainIn(this.store.text()));
@@ -413,6 +420,18 @@ export class TranscriberPage implements OnInit {
     this.trackCaret(editor);
   }
 
+  /** Plays what was said for the word at the cursor. */
+  protected async listen(): Promise<void> {
+    const place = this.spokenPlace();
+    if (!place) return;
+    try {
+      await this.spoken.play(place);
+    } catch (e) {
+      console.warn(e);
+      this.flash(this.t().suggestions.listenFailed);
+    }
+  }
+
   protected keep(word: EditorWord): void {
     this.suggestions.keep(word);
   }
@@ -433,7 +452,8 @@ export class TranscriberPage implements OnInit {
   }
 
   /**
-   * Quick review from the keyboard, as in Negar: Alt+1 … Alt+9 picks a variant, Alt+↓ and Alt+↑
+   * Quick review from the keyboard, as in Negar: Alt+1 … Alt+9 picks a variant, Alt+0
+   * plays the word, Alt+↓ and Alt+↑
    * go to the next and previous word in doubt, Esc keeps the word and goes on.
    */
   protected onEditorKey(event: KeyboardEvent, editor: HTMLTextAreaElement): void {
@@ -441,6 +461,11 @@ export class TranscriberPage implements OnInit {
     if (event.isComposing) return;
     const word = this.activeWord();
     if (event.altKey && !event.ctrlKey && !event.metaKey) {
+      if (/^(?:Digit|Numpad)0$/.test(event.code) && this.spokenPlace()) {
+        event.preventDefault();
+        void this.listen();
+        return;
+      }
       const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
       if (digit && word) {
         const option = word.options[Number(digit[1]) - 1];

@@ -71,6 +71,22 @@
           }}</span>
         </span>
       </label>
+      <label class="settings-row">
+        <input
+          type="checkbox"
+          class="settings-check"
+          aria-labelledby="listen-label"
+          aria-describedby="listen-hint"
+          [checked]="settings.listen()"
+          (change)="settings.setListen($any($event.target).checked)"
+        />
+        <span>
+          <span id="listen-label" class="block font-medium">{{ t().prefs.listen }}</span>
+          <span id="listen-hint" class="block text-sm text-slate-500">{{
+            t().prefs.listenHint
+          }}</span>
+        </span>
+      </label>
     </fieldset>
 
     @if (settings.negar() && settings.suggestions()) {

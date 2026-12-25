@@ -14,6 +14,7 @@ const KEYS = {
   negar: 'text.negar',
   paragraphs: 'text.paragraphs',
   numbers: 'text.numbers',
+  listen: 'text.listen',
   suggestions: 'text.suggestions',
   updates: 'app.updates',
   learn: 'text.learn',
@@ -40,6 +41,8 @@ export class AppSettings {
   readonly paragraphs = signal(true);
   /** Numbers in words become digits in new text (needs the suggestions, which mark them). */
   readonly numbers = signal(false);
+  /** Keep the audio while its text is in the editor, to listen to single words. */
+  readonly listen = signal(false);
   /** Word suggestions (needs Negar): likely spellings for new text, marks and variants. */
   readonly suggestions = signal(true);
   /** Learn from the user's corrections (picked variants, retyped words). */
@@ -75,6 +78,11 @@ export class AppSettings {
   setNumbers(on: boolean): void {
     this.numbers.set(on);
     this.save('numbers', on);
+  }
+
+  setListen(on: boolean): void {
+    this.listen.set(on);
+    this.save('listen', on);
   }
 
   setSuggestions(on: boolean): void {
@@ -132,6 +140,7 @@ export class AppSettings {
       this.prefs.get(KEYS.textSize),
       this.prefs.get(KEYS.paragraphs),
       this.prefs.get(KEYS.numbers),
+      this.prefs.get(KEYS.listen),
     ]).catch(() => null);
     if (!stored) return; // Storage not readable: the defaults stay.
     const [
@@ -145,7 +154,9 @@ export class AppSettings {
       textSize,
       paragraphs,
       numbers,
+      listen,
     ] = stored;
+    if (listen !== null && !this.changed.has('listen')) this.listen.set(listen === 'true');
     if (numbers !== null && !this.changed.has('numbers')) this.numbers.set(numbers === 'true');
     if (paragraphs !== null && !this.changed.has('paragraphs')) {
       this.paragraphs.set(paragraphs === 'true');

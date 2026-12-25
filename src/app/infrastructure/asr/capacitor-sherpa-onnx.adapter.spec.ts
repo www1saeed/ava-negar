@@ -70,6 +70,43 @@ describe('CapacitorSherpaOnnxAdapter', () => {
     expect(engine.keptRecordings()).toBe(0);
   });
 
+  it('keeps a recording to listen to only when asked, until it is released', async () => {
+    const { plugin } = fakePlugin({
+      keepRecording: vi.fn(async () => ({ filePath: '/data/heard/rec.wav' })),
+    });
+    const engine = new CapacitorSherpaOnnxAdapter(plugin, MODEL);
+    await engine.startRecording();
+    expect((await engine.stopAndTranscribe()).audio).toBeUndefined();
+    expect(plugin.keepRecording).not.toHaveBeenCalled();
+
+    vi.mocked(plugin.deleteRecording).mockClear();
+    await engine.startRecording();
+    const { audio } = await engine.stopAndTranscribe({ keepAudio: true });
+    expect(audio?.url).toContain('/data/heard/rec.wav');
+    expect(engine.keptRecordings()).toBe(0);
+    expect(plugin.deleteRecording).not.toHaveBeenCalledWith({ filePath: '/data/heard/rec.wav' });
+    audio!.release();
+    expect(plugin.deleteRecording).toHaveBeenCalledWith({ filePath: '/data/heard/rec.wav' });
+  });
+
+  it('gives the text of a recording also when it cannot be kept, and deletes it', async () => {
+    const { plugin } = fakePlugin({
+      keepRecording: vi.fn(async () => Promise.reject(new Error('disk'))),
+    });
+    const engine = new CapacitorSherpaOnnxAdapter(plugin, MODEL);
+    await engine.startRecording();
+    expect(await engine.stopAndTranscribe({ keepAudio: true })).toMatchObject({ rawText: 'سلام' });
+    expect(plugin.deleteRecording).toHaveBeenCalledWith({ filePath: '/data/rec.wav' });
+  });
+
+  it('never deletes a file of the user', async () => {
+    const { plugin } = fakePlugin();
+    const engine = new CapacitorSherpaOnnxAdapter(plugin, MODEL);
+    const { audio } = await engine.transcribeAudioFile('content://a/1', { keepAudio: true });
+    audio!.release();
+    expect(plugin.deleteRecording).not.toHaveBeenCalled();
+  });
+
   it('keeps the file of a recording that failed and tries it again', async () => {
     const { plugin } = fakePlugin();
     const engine = new CapacitorSherpaOnnxAdapter(plugin, MODEL);
@@ -126,8 +163,9 @@ describe('CapacitorSherpaOnnxAdapter', () => {
     // Short audio in a single piece shows no progress.
     onProgress.mockClear();
     vi.mocked(plugin.transcribe).mockImplementationOnce(async () => {
-      report({ text: 'یک', audioMs: 1_490, totalMs: 1_500 });
-      return { text: ' یک', tokens: [' ی', 'ک'], times: [70, 90], elapsedMs: 1, audioMs: 1_490 };
+      const spoken = { tokens: [' ی', 'ک'], times: [70, 90] };
+      report({ text: 'یک', ...spoken, audioMs: 1_490, totalMs: 1_500 });
+      return { text: ' یک', ...spoken, elapsedMs: 1, audioMs: 1_490 };
     });
     expect(await engine.transcribeAudioFile('/short.wav', { onProgress })).toEqual({
       rawText: 'یک',

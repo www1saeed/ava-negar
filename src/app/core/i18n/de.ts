@@ -201,7 +201,7 @@ export const DE: Messages = {
     positionLabel: (at: string, n: string) => `Unsicheres Wort ${at} von ${n}`,
     next: 'Nächstes unsicheres Wort',
     nextHint:
-      'Nächstes unsicheres Wort (Alt+↓, zurück: Alt+↑). Alt+1 … 9 wählt eine Variante, Esc behält das Wort.',
+      'Nächstes unsicheres Wort (Alt+↓, zurück: Alt+↑). Alt+1 … 9 wählt eine Variante, Alt+0 spielt das Wort ab, Esc behält das Wort.',
     bar: (word: string) => `Varianten für „\u2068${word}\u2069“`,
     pick: (option: string) => `„\u2068${option}\u2069“ verwenden`,
     keep: 'Behalten',
@@ -212,6 +212,8 @@ export const DE: Messages = {
     editField: 'Wort korrigieren',
     editApply: 'Übernehmen',
     editCancel: 'Abbrechen',
+    listen: (word: string) => `„\u2068${word}\u2069“ im Ton anhören (Alt+0)`,
+    listenFailed: 'Dieser Ton lässt sich nicht abspielen.',
     keepLabel: (word: string) => `„\u2068${word}\u2069“ behalten`,
     count: (n: number, shown: string) =>
       n === 1 ? '1 unsicheres Wort' : `${shown} unsichere Wörter`,
@@ -264,6 +266,9 @@ export const DE: Messages = {
     colloquialKeep: 'Wie gesprochen lassen',
     colloquialOffer: 'Schriftform anbieten',
     colloquialReplace: 'In Schriftform schreiben',
+    listen: 'Wörter anhören',
+    listenHint:
+      'Ein Tipp auf ein Wort zeigt eine Taste, die abspielt, was gesagt wurde. Dafür bleibt der Ton auf dem Gerät, bis du den ganzen Text leerst, die App schließt oder dies ausschaltest. Nicht mit Whisper.',
     numbers: 'Zahlen als Ziffern',
     numbersHint:
       'هزار و نهصد و چهل wird in neuem Text zu ۱۹۴۰. Einzelne Wörter wie سه oder پنجاه bleiben, außer bei Prozent und Datum. Ein Tipp auf die Zahl führt zurück.',

@@ -20,6 +20,7 @@ import {
   MockSpeechToTextAdapter,
 } from '../../infrastructure/asr/mock-speech-to-text.adapter';
 import { NegarNormalizerAdapter } from '../../infrastructure/negar/negar-normalizer.adapter';
+import { SpokenWords } from './spoken-words';
 import { TranscriberStore } from './transcriber.store';
 
 const VOICE_NOTE: PickedAudioFile = {
@@ -36,6 +37,7 @@ function setup(modelDownloaded = true, picked: PickedAudioFile | null = VOICE_NO
   TestBed.configureTestingModule({
     providers: [
       TranscriberStore,
+      SpokenWords,
       { provide: SPEECH_TO_TEXT_ENGINE, useValue: engine },
       { provide: APP_PREFS, useValue: memoryStore({}) },
       { provide: TEXT_NORMALIZER, useValue: new NegarNormalizerAdapter() },
@@ -54,6 +56,73 @@ async function record(store: TranscriberStore) {
 }
 
 describe('TranscriberStore', () => {
+  it('keeps the audio of a dictation while its text is there, once turned on', async () => {
+    const store = setup();
+    const settings = TestBed.inject(AppSettings);
+    await store.init();
+    const release = vi.fn();
+    const result = (rawText: string) => ({
+      rawText,
+      durationMs: 1,
+      words: rawText.split(' ').map((_, i) => ({ start: i * 1000, end: i * 1000 + 100 })),
+      audio: { url: 'blob:x', release },
+    });
+    const engine = vi.spyOn(fakes.engine, 'stopAndTranscribe');
+    engine.mockImplementation(async () => {
+      await fakes.engine.discardRecording();
+      return result('نو شد');
+    });
+    // Off: not asked for, and let go if it comes anyway.
+    await record(store);
+    expect(engine).toHaveBeenLastCalledWith(expect.objectContaining({ keepAudio: false }));
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(store.spokenAt({ start: 0, end: 2 })).toBeNull();
+    store.clear();
+    release.mockClear();
+
+    settings.setListen(true);
+    store.load('یک دو', 'یک دو');
+    store.cursor = () => ({ start: 2, end: 2 });
+    await record(store);
+    expect(engine).toHaveBeenLastCalledWith(expect.objectContaining({ keepAudio: true }));
+    const place = (word: string) => {
+      const start = store.text().indexOf(word);
+      return store.spokenAt({ start, end: start + word.length });
+    };
+    expect(place('شد')).toMatchObject({ start: 700, end: 1700 });
+    expect(place('دو')).toBeNull();
+    // Moved to the cursor, and back.
+    const { undo } = store.cursorOffer()!.accept()!;
+    expect(store.text()).toBe('یک نو شد دو');
+    expect(place('شد')).toMatchObject({ start: 700 });
+    expect(place('دو')).toBeNull();
+    undo();
+    expect(place('شد')).toMatchObject({ start: 700 });
+
+    // Not while the microphone would hear it.
+    await store.toggleRecording();
+    expect(place('شد')).toBeNull();
+    await store.toggleRecording();
+    expect(release).not.toHaveBeenCalled();
+    // Turned off while a move is offered: the audio does not come back with the text.
+    store.cursor = () => ({ start: 2, end: 2 });
+    settings.setListen(false);
+    TestBed.tick();
+    expect(release).toHaveBeenCalled();
+    store.cursorOffer()!.accept();
+    expect(place('شد')).toBeNull();
+
+    // All text deleted by hand.
+    settings.setListen(true);
+    release.mockClear();
+    await record(store);
+    expect(
+      store.spokenAt({ start: store.text().length - 2, end: store.text().length }),
+    ).not.toBeNull();
+    store.editText('');
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
   it('adds a dictation at the end and offers the cursor, with a way back', async () => {
     const store = setup();
     store.setNegarEnabled(false);

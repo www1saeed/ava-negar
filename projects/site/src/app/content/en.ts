@@ -156,6 +156,7 @@ export const EN: SiteContent = {
             '“Compare” shows every change Negar made.',
             'AVA Negar corrects clear misspellings; words in doubt stay as heard and get a dotted underline. Tap a word to see its variants or keep it as it is. Picked variants are learned on the device and applied next time; the list, export and import (Negar’s format) are in the settings. Colloquial words (دیگه) can be kept, offered in written form or written out; the Written style button converts the whole text at once, with an undo. Next uncertain word jumps through the marked words; Alt+1 … 9 picks a variant, Alt+↓/↑ moves, Esc keeps.',
             'A pause of about two seconds starts a new paragraph (not with Whisper). This can be turned off in the settings. Numbers in words can be written in digits: turn it on there.',
+            'With “Listen to words” turned on in the settings, tapping a word shows a button that plays what was said (not with Whisper).',
             'Edit freely, then copy or share the text.',
             'The interface speaks Persian, English or German (chosen in the settings, the gear button at the top, together with Negar, word suggestions and the keyboard); “About” shows the version and links back to this website. The editor always stays Persian.',
           ],
@@ -301,7 +302,7 @@ export const EN: SiteContent = {
         {
           title: 'Microphone and audio files',
           paragraphs: [
-            'The microphone is used only while you record. In the Android app a recording goes on while the screen is locked or another app is open, until you stop it; a notification shows it if you allow notifications. The audio is turned into text on the device and never leaves it. In the browser it stays in memory and is then discarded. The Android app writes the recording to its private cache while it is turned into text and deletes it afterwards; if that fails or the app is closed before, it stays there and the app offers it again until it has become text, you discard it or the app’s cache is cleared. Audio files you convert, also those shared from other apps, are read on the device and are not uploaded.',
+            'The microphone is used only while you record. In the Android app a recording goes on while the screen is locked or another app is open, until you stop it; a notification shows it if you allow notifications. The audio is turned into text on the device and never leaves it. In the browser it stays in memory and is then discarded. The Android app writes the recording to its private cache while it is turned into text and deletes it afterwards; if that fails or the app is closed before, it stays there and the app offers it again until it has become text, you discard it or the app’s cache is cleared. If you turn on “Listen to words”, the audio stays on the device while its text is in the editor: in memory in the browser, in the private cache in the Android app. It goes when you clear the whole text, turn this off or close the app, at the latest when the app starts again. Your own audio files stay untouched. Audio files you convert, also those shared from other apps, are read on the device and are not uploaded.',
           ],
         },
         {

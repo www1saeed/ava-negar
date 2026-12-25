@@ -192,6 +192,26 @@ describe('WasmSherpaOnnxAdapter', () => {
     expect(models.engineModelId()).toBe(DEFAULT.model.id);
   });
 
+  it('gives the audio as WAV only when asked', async () => {
+    const { engine, worker } = setup();
+    // Whisper gives no word times: nothing could be found in the audio.
+    const keepAudio = true;
+    expect((await engine.transcribeAudioFile('blob:x', { keepAudio })).audio).toBeUndefined();
+    worker.transcribe.mockResolvedValue({ text: 'متن', tokens: [' متن'], times: [10] });
+    expect((await engine.transcribeAudioFile('blob:x')).audio).toBeUndefined();
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:heard');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockReturnValue();
+    const { audio } = await engine.transcribeAudioFile('blob:x', { keepAudio });
+    expect(audio?.url).toBe('blob:heard');
+    const wav = create.mock.calls[0][0] as Blob;
+    const view = new DataView(await wav.arrayBuffer());
+    expect(view.getUint32(24, true)).toBe(16_000);
+    expect(view.getUint32(40, true)).toBe(wav.size - 44);
+    audio!.release();
+    expect(revoke).toHaveBeenCalledWith('blob:heard');
+    vi.restoreAllMocks();
+  });
+
   it('a recording started with the stand-in ends with the successor once it was deleted', async () => {
     const [retired] = RETIRED_ASR_MODELS;
     const models = new MockSpeechModelManager({ delayMs: 0, installed: [retired.model.id] });

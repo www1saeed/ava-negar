@@ -6,12 +6,14 @@ import {
   type SpeechErrorCode,
   type LevelCallback,
   type SpeechToTextEngine,
+  type SpokenAudio,
   type TranscriptionOptions,
   type TranscriptionResult,
   type WordTime,
   wordTimes,
 } from '../../core/domain';
 import type { CatalogModelManager } from './catalog-model-manager';
+import { pcmWav } from './wasm/pcm-wav';
 import {
   type AudioCapture,
   type RecordedAudio,
@@ -132,7 +134,7 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   private async transcribeBytes(
     bytes: ArrayBuffer,
     unreadable: SpeechErrorCode,
-    { onProgress, signal }: TranscriptionOptions = {},
+    { onProgress, signal, keepAudio }: TranscriptionOptions = {},
   ): Promise<FileTranscriptionResult> {
     const samples = await coded(unreadable, () => this.audio.decode(bytes));
     await coded('MODEL_LOAD_FAILED', () => this.loadModel());
@@ -159,7 +161,9 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
         percent: Math.round((done / samples.length) * 100),
       });
     }
-    return { rawText: texts.join(' '), words };
+    // Without word times (Whisper) nothing could be found in it.
+    const audio = keepAudio && words.some(Boolean) ? spokenAudio(samples) : undefined;
+    return { rawText: texts.join(' '), words, ...(audio ? { audio } : {}) };
   }
 
   /**
@@ -202,6 +206,17 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
       .catch(() => {
         // A failed warm-up shows up again (with its error) on the first transcription.
       });
+  }
+}
+
+/** In the memory of the page, so it ends with it at the latest. */
+function spokenAudio(samples: Float32Array): SpokenAudio | undefined {
+  try {
+    const url = URL.createObjectURL(pcmWav(samples));
+    return { url, release: () => URL.revokeObjectURL(url) };
+  } catch (e) {
+    console.warn(e); // No memory for it: the text matters more.
+    return undefined;
   }
 }
 

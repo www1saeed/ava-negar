@@ -1,10 +1,11 @@
-import type { PluginListenerHandle } from '@capacitor/core';
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import type { AsrModelSpec, OfflineAsrPlugin, RecordingResult } from 'capacitor-offline-asr';
 import {
   type DownloadProgressCallback,
   type FileTranscriptionResult,
   type LevelCallback,
   SpeechError,
+  type SpokenAudio,
   type SpeechToTextEngine,
   type TranscriptionOptions,
   type TranscriptionResult,
@@ -153,9 +154,11 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
       await this.plugin.deleteRecording({ filePath }).catch(() => undefined);
     };
     try {
-      const text = await this.transcribeAudioFile(filePath, options);
+      const text = await this.transcribeAudioFile(filePath, { ...options, keepAudio: false });
+      const audio =
+        options?.keepAudio && text.rawText ? await this.keepToHear(filePath) : undefined;
       await letGo();
-      return { ...text, durationMs, interrupted };
+      return { ...text, durationMs, interrupted, ...(audio ? { audio } : {}) };
     } catch (e) {
       // Nothing in it, or the system has cleared the cache.
       const code = e instanceof SpeechError ? e.code : null;
@@ -164,9 +167,26 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     }
   }
 
+  /**
+   * Moves a recording that is text now out of those offered again; the next start of the app
+   * deletes it, if it was not released before.
+   */
+  private async keepToHear(filePath: string): Promise<SpokenAudio | undefined> {
+    try {
+      const kept = await this.plugin.keepRecording({ filePath });
+      return {
+        url: Capacitor.convertFileSrc(kept.filePath),
+        release: () => void this.plugin.deleteRecording(kept).catch(() => undefined),
+      };
+    } catch (e) {
+      console.warn(e); // The text matters more; the words just cannot be heard.
+      return undefined;
+    }
+  }
+
   async transcribeAudioFile(
     filePath: string,
-    { onProgress, signal }: TranscriptionOptions = {},
+    { onProgress, signal, keepAudio }: TranscriptionOptions = {},
   ): Promise<FileTranscriptionResult> {
     const model = await this.loadableModel();
     const texts: string[] = [];
@@ -196,7 +216,16 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
       signal?.throwIfAborted();
       const result = await this.plugin.transcribe({ model, filePath, threads: this.threads });
       const rawText = result.text.trim();
-      return { rawText, words: wordTimes(rawText, result.tokens, result.times) };
+      return {
+        rawText,
+        // Piece by piece, one that does not match its tokens leaves the others their times.
+        words:
+          texts.join(' ') === rawText ? words : wordTimes(rawText, result.tokens, result.times),
+        // The user's own file: played from where it is, never deleted.
+        ...(keepAudio
+          ? { audio: { url: Capacitor.convertFileSrc(filePath), release: () => undefined } }
+          : {}),
+      };
     } catch (e) {
       throw toSpeechError(e, 'TRANSCRIBE_FAILED');
     } finally {

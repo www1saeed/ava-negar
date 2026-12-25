@@ -78,3 +78,11 @@ export function breakAtPauses(text: string, words: readonly (WordTime | null)[] 
     return `${before}\n`;
   });
 }
+
+/** Audio that is still there after it became text, to check words by ear. */
+export interface SpokenAudio {
+  /** For an audio element. */
+  readonly url: string;
+  /** Deletes it, if it belongs to the app. */
+  release(): void;
+}

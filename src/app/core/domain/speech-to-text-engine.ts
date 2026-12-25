@@ -1,4 +1,4 @@
-import type { WordTime } from './word-times';
+import type { SpokenAudio, WordTime } from './word-times';
 
 /**
  * Port: on-device speech recognition.
@@ -11,6 +11,8 @@ export interface TranscriptionResult {
   readonly rawText: string;
   /** When each word of `rawText` was spoken, null where unknown. */
   readonly words?: readonly (WordTime | null)[];
+  /** What was heard, if asked for ({@link TranscriptionOptions.keepAudio}). */
+  readonly audio?: SpokenAudio;
   /** Length of the recorded audio in milliseconds. */
   readonly durationMs: number;
   /** The recording ended early (e.g. the microphone was lost); the text is what came before. */
@@ -20,6 +22,7 @@ export interface TranscriptionResult {
 export interface FileTranscriptionResult {
   readonly rawText: string;
   readonly words?: readonly (WordTime | null)[];
+  readonly audio?: SpokenAudio;
 }
 
 export type DownloadProgressCallback = (percent: number) => void;
@@ -41,6 +44,8 @@ export interface TranscriptionOptions {
   readonly onProgress?: (progress: TranscriptionProgress) => void;
   /** Aborting ends the work after the current piece at the latest, and the promise rejects. */
   readonly signal?: AbortSignal;
+  /** Keep the audio playable after it became text, where possible, until the caller releases it. */
+  readonly keepAudio?: boolean;
 }
 
 export interface SpeechToTextEngine {

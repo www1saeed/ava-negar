@@ -335,6 +335,8 @@
       <app-suggestion-bar
         [word]="word"
         [searching]="suggestions.isSearching(store.text(), word)"
+        [playable]="!!spokenPlace()"
+        (played)="listen()"
         (picked)="pick(editor, word, $event)"
         (kept)="keep(word)"
         (cancelled)="editor.focus()"
