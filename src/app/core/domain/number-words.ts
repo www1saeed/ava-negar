@@ -65,9 +65,11 @@ const isNumber = (word: string | undefined) =>
     ORDINALS.has(word) ||
     FRACTIONS.has(word));
 
-/** A number word, also at the start of a joined word (بیست‌وچهار), or a gap, which often is one. */
-const mayBeNumber = (word: string | undefined) =>
-  word === GAP_SLOT || isNumber(word?.split('\u200c')[0]);
+/** A number word or a gap, which often is one. */
+const mayBeNumber = (word: string | undefined) => word === GAP_SLOT || isNumber(word);
+/** The same for the word after a number (بیست‌وچهار) and the one before it: پنج‌شنبه is none. */
+const startsAsNumber = (word: string | undefined) => mayBeNumber(word?.split('\u200c')[0]);
+const endsAsNumber = (word: string | undefined) => mayBeNumber(word?.split('\u200c').at(-1));
 
 /** The space between these words is inside a number: هزار و|نهصد. */
 export const insideNumber = (before: string, after: string) =>
@@ -217,8 +219,8 @@ export function numbersInWords(text: string): NumberInWords[] {
     const after = tokens[next]?.apart ? undefined : tokens[next]?.word;
     const before = tokens[i].apart ? undefined : tokens[i - 1]?.word;
     const unclear =
-      mayBeNumber(before) ||
-      mayBeNumber(after) ||
+      endsAsNumber(before) ||
+      startsAsNumber(after) ||
       before === 'چند' ||
       before === 'چندین' ||
       (after === AND && OPEN_ENDED.has(tokens[next + 1]?.word));
@@ -232,7 +234,7 @@ export function numbersInWords(text: string): NumberInWords[] {
     const [word, other] = right ? [next, next + 1] : [from - 1, from - 2];
     const joint = tokens[word]?.word;
     if (joint !== AND && !RANGE.has(joint)) return true;
-    if (!mayBeNumber(tokens[other]?.word)) return true;
+    if (!(right ? startsAsNumber : endsAsNumber)(tokens[other]?.word)) return true;
     // "هزار و نهصد، و چهل": one number in two parts, or two.
     if (joint === AND && (tokens[word].apart || tokens[Math.max(other, right ? 0 : from)].apart))
       return false;
