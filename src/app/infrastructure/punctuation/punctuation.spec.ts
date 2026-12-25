@@ -70,7 +70,11 @@ describe('addMarks', () => {
 });
 
 describe('OnnxPunctuator', () => {
-  function setup(answer: (call: PunctuationCall) => PunctuationReply | Error | null) {
+  function setup(
+    answer: (call: PunctuationCall) => PunctuationReply | Error | null,
+    loadRuntime = async () => undefined as void,
+  ) {
+    const download = vi.fn(async () => undefined);
     const workers: { terminate: ReturnType<typeof vi.fn> }[] = [];
     const punctuator = new OnnxPunctuator({
       prefs: {} as never,
@@ -78,9 +82,10 @@ describe('OnnxPunctuator', () => {
       limitMs: { load: 30, word: 1 },
       files: {
         state: async () => ({ installed: true, bytesOnDevice: 1 }),
-        download: async () => undefined,
+        download,
         remove: async () => undefined,
       },
+      loadRuntime,
       open: async () => new Blob(),
       worker: () => {
         const listeners = new Map<string, (e: never) => void>();
@@ -100,7 +105,7 @@ describe('OnnxPunctuator', () => {
         return worker;
       },
     });
-    return { punctuator, workers };
+    return { punctuator, workers, download };
   }
 
   it('marks a text, leaves one with marks alone, and frees the memory when idle', async () => {
@@ -115,6 +120,17 @@ describe('OnnxPunctuator', () => {
     await vi.waitFor(() => expect(workers[0].terminate).toHaveBeenCalled());
     expect(await punctuator.punctuate('خوب شد')).toBe('خوب شد.');
     expect(workers.length).toBe(2);
+  });
+
+  it('loads the runtime before the model, then tries it once', async () => {
+    const offline = () => Promise.reject(new TypeError('offline'));
+    const failing = setup(() => null, offline);
+    await expect(failing.punctuator.download()).rejects.toThrow('offline');
+    expect(failing.download).not.toHaveBeenCalled();
+    const { punctuator, workers, download } = setup(({ id }) => ({ id, marks: [''] }));
+    await punctuator.download();
+    expect(download).toHaveBeenCalledTimes(1);
+    expect(workers.length).toBe(1);
   });
 
   it('gives up on a worker that never answers', async () => {

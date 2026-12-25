@@ -75,6 +75,8 @@ export interface OnnxPunctuatorOptions {
   readonly worker?: () => PunctuationWorker;
   readonly files?: Pick<OpfsSpeechModelManager, 'state' | 'download' | 'remove'>;
   readonly open?: (fileName: string) => Promise<Blob>;
+  /** Fetches ONNX Runtime's WebAssembly file, so that it is at hand afterwards. */
+  readonly loadRuntime?: (signal?: AbortSignal) => Promise<void>;
   /** How long the model stays in memory after its last text. */
   readonly idleMs?: number;
   /** How long a text may take: to load the model, and per word. */
@@ -96,6 +98,7 @@ export class OnnxPunctuator implements Punctuator {
   private readonly files: Pick<OpfsSpeechModelManager, 'state' | 'download' | 'remove'>;
   private readonly create: () => PunctuationWorker;
   private readonly open: (fileName: string) => Promise<Blob>;
+  private readonly loadRuntime: (signal?: AbortSignal) => Promise<void>;
   private readonly idleMs: number;
   private readonly limitMs: { readonly load: number; readonly word: number };
   private worker?: PunctuationWorker;
@@ -112,6 +115,7 @@ export class OnnxPunctuator implements Punctuator {
       new OpfsSpeechModelManager({ prefs: options.prefs, entry: () => PUNCTUATION_MODEL });
     this.create = options.worker ?? createWorker;
     this.open = options.open ?? openModelFile;
+    this.loadRuntime = options.loadRuntime ?? loadRuntime;
     this.idleMs = options.idleMs ?? 60_000;
     // A PC needs 2 ms a word. The text waits for this, so a worker that hangs must not keep it.
     this.limitMs = options.limitMs ?? { load: 20_000, word: 10 };
@@ -122,8 +126,10 @@ export class OnnxPunctuator implements Punctuator {
   }
 
   async download(onProgress?: ModelProgressCallback, signal?: AbortSignal): Promise<void> {
+    // First, as the trial below has a time limit. This also puts it into the app's offline cache.
+    await this.loadRuntime(signal);
     await this.files.download(this.id, onProgress, signal);
-    // Tries it once. This also puts the WebAssembly file into the app's offline cache.
+    // Tries it once.
     await this.marks(['سلام']);
   }
 
@@ -141,7 +147,7 @@ export class OnnxPunctuator implements Punctuator {
   private async marks(words: readonly string[]): Promise<readonly Mark[]> {
     const [model, vocabulary] = await Promise.all([this.open(MODEL), this.open(VOCABULARY)]);
     const id = this.nextId++;
-    const wasm = new URL('onnxruntime/ort-wasm-simd-threaded.wasm', document.baseURI).href;
+    const wasm = runtimeUrl();
     let limit: ReturnType<typeof setTimeout> | undefined;
     try {
       return await new Promise((resolve, reject) => {
@@ -181,6 +187,14 @@ export class OnnxPunctuator implements Punctuator {
     this.worker = undefined;
     for (const call of this.calls.values()) call.reject(reason);
   }
+}
+
+const runtimeUrl = () => new URL('onnxruntime/ort-wasm-simd-threaded.wasm', document.baseURI).href;
+
+async function loadRuntime(signal?: AbortSignal): Promise<void> {
+  const response = await fetch(runtimeUrl(), { signal });
+  if (!response.ok) throw new Error(`DOWNLOAD_FAILED: runtime (HTTP ${response.status})`);
+  await response.arrayBuffer();
 }
 
 function createWorker(): PunctuationWorker {
