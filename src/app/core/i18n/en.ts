@@ -250,6 +250,17 @@ export const EN: Messages = {
     suggestions: 'Word suggestions',
     suggestionsHint:
       'Clear misspellings in new text are corrected; words in doubt stay, are marked and offer variants on tap. Needs Negar.',
+    punctuation: 'Punctuation marks',
+    punctuationHint: (mb: number) =>
+      `Puts full stops, commas and question marks into new text. It gets some wrong. Needs a download of ${mb} MB, once.`,
+    punctuationLoading: (percent: string) => `Downloading: ${percent} %. Untick to cancel.`,
+    punctuationProblem: {
+      download:
+        'The download did not work. Check the connection and the free space, then try again.',
+      missing: 'The browser has deleted the model to free space. Tick to download it again.',
+      unusable: 'The model does not run on this device.',
+    },
+    punctuationRemove: (mb: number) => `Delete the model for punctuation (${mb} MB)`,
     paragraphs: 'Paragraphs at long pauses',
     paragraphsHint: 'A pause of about two seconds starts a new paragraph. Not with Whisper.',
     marking: 'Marked words',
@@ -393,6 +404,8 @@ export const EN: Messages = {
     licenses: 'Licences',
     licenseList: [
       'sherpa-onnx: Apache-2.0',
+      'ONNX Runtime: MIT',
+      'punct_cap_seg_47_language: Apache-2.0',
       'Shenava models: cc-by-nc-4.0 (non-commercial)',
       'Whisper: MIT',
       'Vazirmatn font: SIL Open Font License',

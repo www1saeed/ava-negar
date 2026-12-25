@@ -156,7 +156,7 @@ export const EN: SiteContent = {
             '“Auto-edit with Negar” is on by default and cleans the text as it comes in.',
             '“Compare” shows every change Negar made.',
             'AVA Negar corrects clear misspellings; words in doubt stay as heard and get a dotted underline. Tap a word to see its variants or keep it as it is. Picked variants are learned on the device and applied next time; the list, export and import (Negar’s format) are in the settings. Colloquial words (دیگه) can be kept, offered in written form or written out; the Written style button converts the whole text at once, with an undo. Next uncertain word jumps through the marked words; Alt+1 … 9 picks a variant, Alt+↓/↑ moves, Esc keeps.',
-            'A pause of about two seconds starts a new paragraph (not with Whisper). This can be turned off in the settings. Numbers in words can be written in digits: turn it on there.',
+            'A pause of about two seconds starts a new paragraph (not with Whisper). This can be turned off in the settings. Numbers in words can be written in digits: turn it on there. Full stops, commas and question marks can be added, also in the settings. That needs a download of 60 MB, once, and some marks are wrong.',
             'With “Listen to words” turned on in the settings, tapping a word shows a button that plays what was said (not with Whisper).',
             'Edit freely, then copy or share the text, or save it as a text file, Word document or subtitles (.srt, from a single recording or file, not with Whisper).',
             'The interface speaks Persian, English or German (chosen in the settings, the gear button at the top, together with Negar, word suggestions and the keyboard); “About” shows the version and links back to this website. The editor always stays Persian.',
@@ -319,7 +319,7 @@ export const EN: SiteContent = {
             'After setup, recognition works offline. Loading the site, downloading models and checking for updates use the following connections. These requests carry no audio or transcript content.',
           ],
           list: [
-            'Speech models are downloaded from Hugging Face (huggingface.co) when you choose to download one.',
+            'Speech models are downloaded from Hugging Face (huggingface.co) when you choose to download one. The same goes for the model that adds punctuation, when you turn that on.',
             'The Android app asks GitHub (api.github.com) whether a new version exists, when it opens; you can turn this off in the settings.',
             'The website and web app are hosted on GitHub Pages. The web app’s service worker checks the same site for updates and downloads new app files.',
             'These providers receive your IP address and the usual technical request data, as with any download, and process them under their own privacy policies (Hugging Face, GitHub).',

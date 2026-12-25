@@ -254,6 +254,17 @@ export const FA = {
     suggestions: 'پیشنهاد واژه',
     suggestionsHint:
       'غلط‌های روشن در متن تازه درست می‌شوند؛ واژه‌های نامطمئن همان‌گونه می‌مانند، نشان‌دار می‌شوند و با لمس، گزینه‌ها را نشان می‌دهند. به نگار نیاز دارد.',
+    punctuation: 'نشانه‌گذاری',
+    punctuationHint: (mb: number) =>
+      `در متن تازه نقطه، ویرگول و علامت پرسش می‌گذارد. گاهی اشتباه می‌کند. یک بار ${mb.toLocaleString('fa')} مگابایت دانلود می‌شود.`,
+    punctuationLoading: (percent: string) =>
+      `در حال دانلود: ${percent}٪. برای لغو، تیک را بردارید.`,
+    punctuationProblem: {
+      download: 'دانلود انجام نشد. اتصال و فضای خالی را بررسی کنید و دوباره امتحان کنید.',
+      missing: 'مرورگر برای آزاد کردن فضا مدل را پاک کرده است. با زدن تیک دوباره دانلود می‌شود.',
+      unusable: 'این مدل روی این دستگاه اجرا نمی‌شود.',
+    },
+    punctuationRemove: (mb: number) => `حذف مدل نشانه‌گذاری (${mb.toLocaleString('fa')} مگابایت)`,
     paragraphs: 'پاراگراف تازه پس از مکث بلند',
     paragraphsHint: 'مکثی حدود دو ثانیه، پاراگراف تازه‌ای آغاز می‌کند. با Whisper کار نمی‌کند.',
     marking: 'واژه‌های نشان‌دار',
@@ -392,6 +403,8 @@ export const FA = {
     licenses: 'مجوزها',
     licenseList: [
       'sherpa-onnx: Apache-2.0',
+      'ONNX Runtime: MIT',
+      'punct_cap_seg_47_language: Apache-2.0',
       'مدل‌های شنوا: cc-by-nc-4.0 (غیرتجاری)',
       'Whisper: MIT',
       'قلم وزیرمتن: SIL Open Font License',

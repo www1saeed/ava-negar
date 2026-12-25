@@ -247,6 +247,18 @@ offline. The marks live in a layer behind the transparent textarea, with the sam
 wrapping, scrolled along with it. So the editor stays a plain textarea for the keyboard, the
 character bar and the system input. Suggestions are recomputed 300 ms after the last edit.
 
+## Punctuation
+
+The speech models write no punctuation. With **Punctuation marks** in the settings (off by default), a
+second model adds ، . ؟ to new text: [punct_cap_seg_47_language](https://huggingface.co/1-800-BAD-CODE/punct_cap_seg_47_language)
+(Apache-2.0; [int8 version](https://huggingface.co/Younicorn/punct_cap_seg_47_language-ONNX) by Younicorn, 60 MB, downloaded once into the OPFS). It runs with ONNX Runtime as WebAssembly in a
+worker, on Android too, and leaves the memory a minute after its last text. The raw text stays without
+the marks. A text that has marks already (Whisper) is left alone.
+
+On 1,391 Persian FLEURS sentences, four in a row without their marks, 72 % of the full stops it put were
+right and it found 91 % of them; for commas 53 % and 42 %. Many of the wrong full stops
+stand where the text has a comma. There are too few questions in it to measure ؟.
+
 ## Settings
 
 The gear button in the header opens all settings in one dialog (a native `<dialog>`: full screen on

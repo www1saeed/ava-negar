@@ -46,6 +46,14 @@
       }
     },
     {
+      "name": "punctuation",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/onnxruntime/*.wasm"]
+      }
+    },
+    {
       "name": "assets",
       "installMode": "lazy",
       "updateMode": "prefetch",

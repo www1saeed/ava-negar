@@ -156,7 +156,7 @@ export const DE: SiteContent = {
             '„Automatisch mit Negar bearbeiten“ ist eingeschaltet und bereinigt den Text beim Eintreffen.',
             '„Vergleich“ zeigt jede Änderung von Negar.',
             'AVA Negar korrigiert eindeutige Schreibfehler; zweifelhafte Wörter bleiben wie gehört und sind gepunktet unterstrichen. Ein Tipp auf ein Wort zeigt seine Varianten oder lässt es, wie es ist. Gewählte Varianten lernt die App auf dem Gerät und wendet sie beim nächsten Mal an; Liste, Export und Import (Negars Format) sind in den Einstellungen. Umgangssprachliche Wörter (دیگه) lassen sich behalten, in Schriftform anbieten oder umschreiben; die Schaltfläche Schriftsprache wandelt den ganzen Text auf einmal um, mit Rückgängig. Nächstes unsicheres Wort springt durch die markierten Wörter; Alt+1 … 9 wählt eine Variante, Alt+↓/↑ springt, Esc behält.',
-            'Eine Pause von etwa zwei Sekunden beginnt einen neuen Absatz (nicht mit Whisper). Das lässt sich in den Einstellungen abschalten. Zahlwörter lassen sich dort auf Ziffern umstellen.',
+            'Eine Pause von etwa zwei Sekunden beginnt einen neuen Absatz (nicht mit Whisper). Das lässt sich in den Einstellungen abschalten. Zahlwörter lassen sich dort auf Ziffern umstellen. Punkte, Kommas und Fragezeichen lassen sich dort ebenfalls einschalten. Das braucht einmalig einen Download von 60 MB, und einzelne Zeichen sitzen falsch.',
             'Mit „Wörter anhören“ (in den Einstellungen einzuschalten) zeigt ein Tipp auf ein Wort eine Taste, die abspielt, was gesagt wurde (nicht mit Whisper).',
             'Frei bearbeiten, dann kopieren oder teilen oder als Textdatei, Word-Dokument oder Untertitel speichern (.srt, aus einer einzigen Aufnahme oder Datei, nicht mit Whisper).',
             'Die Oberfläche gibt es auf Persisch, Englisch und Deutsch (Auswahl in den Einstellungen, Zahnrad oben, zusammen mit Negar, Wortvorschlägen und Tastatur); „Über“ zeigt die Version und verlinkt auf diese Website. Der Editor bleibt immer Persisch.',
@@ -319,7 +319,7 @@ export const DE: SiteContent = {
             'Nach der Einrichtung funktioniert die Erkennung offline. Beim Laden der Website, beim Modell-Download und bei der Update-Prüfung entstehen die folgenden Verbindungen. Diese Anfragen enthalten weder Ton noch Transkripte.',
           ],
           list: [
-            'Sprachmodelle werden von Hugging Face (huggingface.co) geladen, wenn du ein Modell lädst.',
+            'Sprachmodelle werden von Hugging Face (huggingface.co) geladen, wenn du ein Modell lädst. Das gilt auch für das Modell, das Satzzeichen setzt, wenn du das einschaltest.',
             'Die Android-App fragt beim Öffnen bei GitHub (api.github.com) nach einer neuen Version; das lässt sich in den Einstellungen abschalten.',
             'Die Website und die Web-App liegen auf GitHub Pages. Der Service Worker der Web-App prüft dort auf Updates und lädt neue App-Dateien.',
             'Diese Anbieter erhalten, wie bei jedem Download, deine IP-Adresse und die üblichen technischen Anfragedaten und verarbeiten sie nach ihren eigenen Datenschutzbestimmungen (Hugging Face, GitHub).',

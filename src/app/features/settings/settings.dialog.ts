@@ -13,6 +13,7 @@ import { APP_LANGUAGES, I18n, LANGUAGE_NAMES } from '../../core/i18n/i18n';
 import { AppSettings, type TextSize, type Theme } from '../../core/settings/app-settings';
 import { KeyboardSettings } from '../keyboard/keyboard-settings';
 import { LearnedPanel } from '../learning/learned-panel';
+import { PunctuationStore } from '../punctuation/punctuation.store';
 import { TranscriberStore } from '../transcriber/transcriber.store';
 
 /**
@@ -49,6 +50,7 @@ export class SettingsDialog implements AfterViewInit {
   protected readonly themes: readonly Theme[] = ['system', 'light', 'dark'];
   protected readonly textSizes: readonly TextSize[] = ['normal', 'large', 'larger'];
   protected readonly keyboard = inject(KeyboardSettings);
+  protected readonly punctuation = inject(PunctuationStore);
   private readonly store = inject(TranscriberStore);
   /** The Android app asks GitHub; the web app only its own site. */
   protected readonly native = Capacitor.isNativePlatform();
@@ -63,6 +65,13 @@ export class SettingsDialog implements AfterViewInit {
 
   ngAfterViewInit(): void {
     this.dialog().nativeElement.showModal?.();
+    void this.punctuation.refresh();
+  }
+
+  protected async setPunctuation(box: HTMLInputElement): Promise<void> {
+    await this.punctuation.setEnabled(box.checked);
+    // Still ticked by the user's click where the download failed at once.
+    if (this.punctuation.progress() === null) box.checked = this.settings.punctuation();
   }
 
   /** Through the store: turning Negar on also cleans up the text that is already there. */
