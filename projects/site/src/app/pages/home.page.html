@@ -64,7 +64,7 @@
         <img src="/img/android.svg" alt="" width="44" height="44" loading="lazy" />
         <span>
           <span class="block font-bold text-slate-900">Android</span>
-          <span class="block text-sm text-slate-600" dir="ltr">APK · Android 8+</span>
+          <span class="block text-sm text-slate-600"><bdi dir="ltr">APK · Android 8+</bdi></span>
         </span>
       </a>
       @for (store of addons(); track store.browser) {
@@ -72,7 +72,9 @@
           <img [src]="store.logo" alt="" width="44" height="44" loading="lazy" />
           <span>
             <span class="block font-bold text-slate-900">{{ store.browser }}</span>
-            <span class="block text-sm text-slate-600" dir="ltr">{{ store.store }} ↗</span>
+            <span class="block text-sm text-slate-600"
+              ><bdi dir="ltr">{{ store.store }} ↗</bdi></span
+            >
           </span>
         </a>
       }

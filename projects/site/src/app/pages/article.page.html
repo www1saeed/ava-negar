@@ -33,7 +33,7 @@
           {{ content().download.androidTitle }}
         </h2>
         <p>{{ content().download.androidLead }}</p>
-        <ol class="steps">
+        <ol class="steps" role="list">
           @for (step of content().download.androidSteps; track $index) {
             <li>{{ step }}</li>
           }
@@ -48,7 +48,7 @@
     <section id="ios" class="mt-10 rounded-2xl border-2 border-brand-300 bg-brand-50 p-6">
       <h2 class="mt-0!">{{ content().download.iosTitle }}</h2>
       <p>{{ content().download.iosLead }}</p>
-      <ol class="steps">
+      <ol class="steps" role="list">
         @for (step of content().download.iosSteps; track $index) {
           <li>{{ step }}</li>
         }
@@ -65,7 +65,9 @@
             <img [src]="store.logo" alt="" width="44" height="44" loading="lazy" />
             <span>
               <span class="block font-bold text-slate-900">{{ store.browser }}</span>
-              <span class="block text-sm text-slate-600" dir="ltr">{{ store.store }} ↗</span>
+              <span class="block text-sm text-slate-600"
+                ><bdi dir="ltr">{{ store.store }} ↗</bdi></span
+              >
             </span>
           </a>
         }
@@ -78,7 +80,7 @@
         loading="lazy"
         class="my-6 h-auto w-full rounded-xl shadow-md"
       />
-      <ol class="steps">
+      <ol class="steps" role="list">
         @for (step of content().addon.steps; track $index) {
           <li>{{ step }}</li>
         }

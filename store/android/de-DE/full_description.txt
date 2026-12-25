@@ -8,12 +8,12 @@ AVA Negar wandelt persische Sprache in sauberen persischen Text um – direkt au
 <b>Sauberer persischer Text</b>
 • Negar korrigiert arabisches ي/ك, Halbleerzeichen, Ziffern und Satzzeichen automatisch.
 • Satzzeichen (، . ؟) auf Wunsch von einem Modell mit 60 MB; manche sind falsch.
-• Lange Pausen beginnen einen neuen Absatz; Zahlwörter werden als Ziffern angeboten.
+• Lange Pausen beginnen einen neuen Absatz; Zahlwörter lassen sich als Ziffern schreiben (in den Einstellungen einschalten).
 • Rohtext und bereinigten Text Wort für Wort vergleichen.
 • Umgangssprachliche Formen (دیگه، نمیتونم) behalten, anbieten oder in Schriftsprache umwandeln – Wort für Wort oder den ganzen Text auf einmal, mit Rückgängig.
 
 <b>Kluge Wortvorschläge</b>
-• Wörter, bei denen die Erkennung unsicher war, sind markiert; ein Tipp zeigt die Varianten und spielt auf Wunsch das Gesagte ab.
+• Wörter, bei denen die Erkennung unsicher war, sind markiert; ein Tipp zeigt die Varianten und spielt, wenn du es einschaltest, das Gesagte ab.
 • Die schnelle Durchsicht springt von einem unsicheren Wort zum nächsten.
 • AVA Negar lernt aus gewählten Varianten und umgetippten Wörtern – nur auf deinem Gerät. Die Liste lässt sich exportieren und importieren.
 
