@@ -105,17 +105,27 @@ describe('CapacitorSherpaOnnxAdapter', () => {
     report({ text: 'یک', audioMs: 25_000, totalMs: 100_000 });
     report({ text: '', audioMs: 50_000, totalMs: 100_000 });
     report({ text: 'دو', audioMs: 75_000, totalMs: 100_000 });
-    report({ text: 'سه', audioMs: 99_990, totalMs: 100_000 }); // The last one is not reported.
+    report({ text: 'سه', audioMs: 130_000, totalMs: 100_000 }); // Longer than the header says.
     expect(onProgress.mock.calls.map(([p]) => p)).toEqual([
       { rawText: 'یک', percent: 25 },
       { rawText: 'یک', percent: 50 },
       { rawText: 'یک دو', percent: 75 },
+      { rawText: 'یک دو سه', percent: 100 },
     ]);
     abort.abort();
     await expect(done).rejects.toBeDefined();
     expect(remove).toHaveBeenCalled();
     expect(plugin.deleteRecording).not.toHaveBeenCalled();
     expect(engine.keptRecordings()).toBe(1);
+
+    // Short audio in a single piece shows no progress.
+    onProgress.mockClear();
+    vi.mocked(plugin.transcribe).mockImplementationOnce(async () => {
+      report({ text: 'یک', audioMs: 1_490, totalMs: 1_500 });
+      return { text: 'یک', elapsedMs: 1, audioMs: 1_490 };
+    });
+    await engine.transcribeAudioFile('/short.wav', { onProgress });
+    expect(onProgress).not.toHaveBeenCalled();
 
     // Cancelled before the plugin was asked: nothing is converted.
     vi.mocked(plugin.transcribe).mockClear();
