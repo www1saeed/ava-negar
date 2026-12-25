@@ -8,6 +8,8 @@ import {
   type SpeechToTextEngine,
   type TranscriptionOptions,
   type TranscriptionResult,
+  type WordTime,
+  wordTimes,
 } from '../../core/domain';
 import type { CatalogModelManager } from './catalog-model-manager';
 import {
@@ -112,9 +114,9 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   ): Promise<TranscriptionResult> {
     const { bytes, durationMs, interrupted } = recorded;
     // A copy: decoding takes the buffer away.
-    const rawText = await this.transcribeBytes(bytes.slice(0), 'TRANSCRIBE_FAILED', options);
+    const text = await this.transcribeBytes(bytes.slice(0), 'TRANSCRIBE_FAILED', options);
     this.kept = this.kept.filter((r) => r !== recorded);
-    return { rawText, durationMs, interrupted };
+    return { ...text, durationMs, interrupted };
   }
 
   async transcribeAudioFile(
@@ -124,32 +126,40 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
     if (!filePath) throw new Error('filePath is empty.');
     await this.assertModel();
     const bytes = await coded('AUDIO_UNSUPPORTED', () => this.audio.read(filePath));
-    return { rawText: await this.transcribeBytes(bytes, 'AUDIO_UNSUPPORTED', options) };
+    return this.transcribeBytes(bytes, 'AUDIO_UNSUPPORTED', options);
   }
 
   private async transcribeBytes(
     bytes: ArrayBuffer,
     unreadable: SpeechErrorCode,
     { onProgress, signal }: TranscriptionOptions = {},
-  ): Promise<string> {
+  ): Promise<FileTranscriptionResult> {
     const samples = await coded(unreadable, () => this.audio.decode(bytes));
     await coded('MODEL_LOAD_FAILED', () => this.loadModel());
     const texts: string[] = [];
+    let words: (WordTime | null)[] = [];
     let done = 0;
     for (const piece of splitAtPauses(samples)) {
       signal?.throwIfAborted();
+      const startMs = done / 16;
       // Before the worker takes the piece away.
       done += piece.length;
       raiseLevel(piece);
-      const text = await coded('TRANSCRIBE_FAILED', () => this.worker.transcribe(piece));
-      if (text) texts.push(text);
+      const { text, tokens, times } = await coded('TRANSCRIBE_FAILED', () =>
+        this.worker.transcribe(piece),
+      );
+      if (text) {
+        texts.push(text);
+        words = [...words, ...wordTimes(text, tokens, times, startMs)];
+      }
       if (done === samples.length) break; // Complete, even if cancelled meanwhile.
       onProgress?.({
         rawText: texts.join(' '),
+        words,
         percent: Math.round((done / samples.length) * 100),
       });
     }
-    return texts.join(' ');
+    return { rawText: texts.join(' '), words };
   }
 
   /**

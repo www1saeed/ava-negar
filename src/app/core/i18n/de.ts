@@ -249,6 +249,9 @@ export const DE: Messages = {
     suggestions: 'Wortvorschläge',
     suggestionsHint:
       'Eindeutige Schreibfehler in neuem Text werden korrigiert; unsichere Wörter bleiben stehen, werden markiert und bieten beim Antippen Varianten an. Braucht Negar.',
+    paragraphs: 'Absätze an langen Pausen',
+    paragraphsHint:
+      'Eine Pause von etwa zwei Sekunden beginnt einen neuen Absatz. Nicht mit Whisper.',
     marking: 'Markierte Wörter',
     markingHint: 'Mehr Markierungen brauchen nach jedem Diktat etwas länger.',
     markingUnknown: 'Jedes Wort, das nicht im Wörterbuch steht',

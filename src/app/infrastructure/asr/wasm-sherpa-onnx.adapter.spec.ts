@@ -1,3 +1,4 @@
+import type { RecognizedPiece } from './wasm/sherpa-worker-client';
 import { memoryStore } from '../platform/key-value-store';
 import { ASR_MODEL_CATALOG, RETIRED_ASR_MODELS } from './asr-models';
 import { ACTIVE_MODEL_KEY } from './catalog-model-manager';
@@ -18,7 +19,7 @@ function setup(options: { installed?: boolean; samples?: number } = {}) {
   let count = 0;
   const worker = {
     load: vi.fn(async () => undefined),
-    transcribe: vi.fn(async () => `بخش ${++count}`),
+    transcribe: vi.fn(async (): Promise<RecognizedPiece> => ({ text: `بخش ${++count}` })),
   };
   const capture = {
     stop: vi.fn(async () => ({ bytes: new ArrayBuffer(8), durationMs: 4200 })),
@@ -108,13 +109,37 @@ describe('WasmSherpaOnnxAdapter', () => {
 
     worker.transcribe.mockImplementation(async () => {
       abort.abort();
-      return 'text';
+      return { text: 'text' };
     });
     await expect(
       engine.transcribeAudioFile('long.wav', { onProgress, signal: abort.signal }),
     ).rejects.toBeDefined();
     expect(worker.transcribe).toHaveBeenCalledTimes(pieces + 1);
     expect(seen).toHaveLength(pieces); // With the piece that was running.
+  });
+
+  it('times the words from the start of the audio, over all pieces', async () => {
+    const { engine, worker } = setup({ samples: 40 * SECOND });
+    worker.transcribe.mockImplementation(async () => ({
+      text: 'یک دو',
+      tokens: [' یک', ' د', 'و'],
+      times: [100, 500, 600],
+    }));
+    const { words } = await engine.transcribeAudioFile('long.wav');
+    const [first] = worker.transcribe.mock.calls[0] as unknown as [Float32Array];
+    const cut = first.length / 16;
+    expect(words).toEqual([
+      { start: 100, end: 100 },
+      { start: 500, end: 600 },
+      { start: Math.round(cut + 100), end: Math.round(cut + 100) },
+      { start: Math.round(cut + 500), end: Math.round(cut + 600) },
+    ]);
+    // One piece without times: the others keep theirs.
+    worker.transcribe.mockResolvedValueOnce({ text: 'سه' });
+    expect((await engine.transcribeAudioFile('long.wav')).words).toEqual([
+      null,
+      ...words!.slice(2),
+    ]);
   });
 
   it('hands quiet speech to the recognizer at a higher level', async () => {
@@ -150,7 +175,7 @@ describe('WasmSherpaOnnxAdapter', () => {
       load: vi.fn(async (spec: { id: string }) => {
         if (spec.id === retired.model.id) throw new Error('file not found');
       }),
-      transcribe: vi.fn(async () => 'متن'),
+      transcribe: vi.fn(async () => ({ text: 'متن' })),
     };
     const audio: WasmAudio = {
       decode: vi.fn(async () => new Float32Array(SECOND).fill(0.3)),
@@ -162,7 +187,7 @@ describe('WasmSherpaOnnxAdapter', () => {
       worker as unknown as SherpaWorkerClient,
       audio,
     );
-    expect(await engine.transcribeAudioFile('blob:x')).toEqual({ rawText: 'متن' });
+    expect(await engine.transcribeAudioFile('blob:x')).toEqual({ rawText: 'متن', words: [null] });
     expect(worker.load).toHaveBeenLastCalledWith(PLAIN);
     expect(models.engineModelId()).toBe(DEFAULT.model.id);
   });
@@ -176,7 +201,7 @@ describe('WasmSherpaOnnxAdapter', () => {
       load: vi.fn(async (spec: { id: string }) => {
         if (!files.has(spec.id)) throw new Error('file not found');
       }),
-      transcribe: vi.fn(async () => 'متن'),
+      transcribe: vi.fn(async () => ({ text: 'متن' })),
     };
     const capture = { stop: vi.fn(async () => ({ bytes: new ArrayBuffer(8), durationMs: 900 })) };
     const audio: WasmAudio = {
@@ -223,7 +248,10 @@ describe('WasmSherpaOnnxAdapter', () => {
       prefs,
     });
     await models.restore();
-    const worker = { load: vi.fn(async () => undefined), transcribe: vi.fn(async () => 'x') };
+    const worker = {
+      load: vi.fn(async () => undefined),
+      transcribe: vi.fn(async () => ({ text: 'x' })),
+    };
     const audio: WasmAudio = {
       decode: vi.fn(async () => new Float32Array(SECOND).fill(0.3)),
       startCapture: vi.fn(),
@@ -255,7 +283,7 @@ describe('WasmSherpaOnnxAdapter', () => {
     await expect(engine.startRecording()).rejects.toThrow('already running');
     const result = await engine.stopAndTranscribe();
 
-    expect(result).toEqual({ rawText: 'بخش 1', durationMs: 4200 });
+    expect(result).toMatchObject({ rawText: 'بخش 1', durationMs: 4200 });
     expect(capture.stop).toHaveBeenCalled();
     expect(audio.decode).toHaveBeenCalled();
     expect(worker.load).toHaveBeenCalledWith(PLAIN);

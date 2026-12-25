@@ -8,6 +8,8 @@ import {
   type SpeechToTextEngine,
   type TranscriptionOptions,
   type TranscriptionResult,
+  type WordTime,
+  wordTimes,
 } from '../../core/domain';
 import { DEFAULT_ASR_MODEL } from './asr-models';
 import { cancellableDownload } from './capacitor-speech-model-manager';
@@ -151,9 +153,9 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
       await this.plugin.deleteRecording({ filePath }).catch(() => undefined);
     };
     try {
-      const { rawText } = await this.transcribeAudioFile(filePath, options);
+      const text = await this.transcribeAudioFile(filePath, options);
       await letGo();
-      return { rawText, durationMs, interrupted };
+      return { ...text, durationMs, interrupted };
     } catch (e) {
       // Nothing in it, or the system has cleared the cache.
       const code = e instanceof SpeechError ? e.code : null;
@@ -168,25 +170,33 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
   ): Promise<FileTranscriptionResult> {
     const model = await this.loadableModel();
     const texts: string[] = [];
+    let words: (WordTime | null)[] = [];
     let reported = false;
     const listener =
       onProgress &&
-      (await this.plugin.addListener('transcriptionProgress', ({ text, audioMs, totalMs }) => {
-        if (text) texts.push(text);
-        // Short audio, a single piece: the whole text follows at once. Later pieces always count,
-        // as the length in the header can be too short.
-        const first = !reported;
-        reported = true;
-        if (first && totalMs && audioMs > totalMs - 500) return;
-        const percent = totalMs ? Math.min(100, Math.round((audioMs / totalMs) * 100)) : null;
-        onProgress({ rawText: texts.join(' '), percent });
-      }));
+      (await this.plugin.addListener(
+        'transcriptionProgress',
+        ({ text, tokens, times, audioMs, totalMs }) => {
+          if (text) {
+            texts.push(text);
+            words = [...words, ...wordTimes(text, tokens, times)];
+          }
+          // Short audio, a single piece: the whole text follows at once. Later pieces always count,
+          // as the length in the header can be too short.
+          const first = !reported;
+          reported = true;
+          if (first && totalMs && audioMs > totalMs - 500) return;
+          const percent = totalMs ? Math.min(100, Math.round((audioMs / totalMs) * 100)) : null;
+          onProgress({ rawText: texts.join(' '), words, percent });
+        },
+      ));
     const cancel = () => void this.plugin.cancelTranscription().catch(() => undefined);
     signal?.addEventListener('abort', cancel);
     try {
       signal?.throwIfAborted();
-      const { text } = await this.plugin.transcribe({ model, filePath, threads: this.threads });
-      return { rawText: text.trim() };
+      const result = await this.plugin.transcribe({ model, filePath, threads: this.threads });
+      const rawText = result.text.trim();
+      return { rawText, words: wordTimes(rawText, result.tokens, result.times) };
     } catch (e) {
       throw toSpeechError(e, 'TRANSCRIBE_FAILED');
     } finally {

@@ -97,6 +97,9 @@ export interface TranscribeOptions extends ModelOptions {
 export interface TranscriptionProgressEvent {
   /** Only this piece. */
   text: string;
+  /** As in {@link TranscribeResult}, also from the start of the audio. */
+  tokens?: string[];
+  times?: number[];
   /** Audio converted so far. */
   audioMs: number;
   /** From the header of the file, where it has one. */
@@ -105,6 +108,10 @@ export interface TranscriptionProgressEvent {
 
 export interface TranscribeResult {
   text: string;
+  /** The recognizer's tokens; a leading space starts a word. */
+  tokens?: string[];
+  /** Where each token begins, in ms from the start of the audio. Empty for Whisper. */
+  times?: number[];
   /** Inference time in milliseconds (model loading excluded). */
   elapsedMs: number;
   /** Audio length in milliseconds. */
