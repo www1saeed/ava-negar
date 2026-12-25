@@ -460,7 +460,7 @@ the app starts as usual; the check never delays the start.
 API: [`definitions.ts`](plugins/capacitor-offline-asr/src/definitions.ts):
 `getModelInfo`, `downloadModel` (+ event `downloadProgress`), `importModel` (folder path or folder
 picker), `deleteModel`, `loadModel`, `startRecording`, `stopRecording`, `transcribe`,
-`pickAudioFile`, microphone permission. A model is passed as `AsrModelSpec` (type `nemo_ctc` or
+`cancelTranscription`, `pickAudioFile`, `takeSharedAudio`, microphone permission. A model is passed as `AsrModelSpec` (type `nemo_ctc` or
 `whisper` and its files).
 
 Android (`plugins/capacitor-offline-asr/android/src/main/java/org/avanegar/offlineasr/`):

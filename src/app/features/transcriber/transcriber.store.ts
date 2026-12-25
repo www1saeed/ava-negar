@@ -7,6 +7,8 @@ import {
   type PickedAudioFile,
   RECOGNIZER_GAP,
   SpeechError,
+  type TranscriptionOptions,
+  type TranscriptionProgress,
   type TranscriptionResult,
 } from '../../core/domain';
 import { AppSettings } from '../../core/settings/app-settings';
@@ -59,6 +61,12 @@ export class TranscriberStore {
   readonly error = signal<string | null>(null);
   /** Name of the audio file being transcribed, null for microphone input. */
   readonly transcribingFile = signal<string | null>(null);
+  /** Longer audio: the text so far. Null before the first piece is done, so for all short audio. */
+  readonly progress = signal<TranscriptionProgress | null>(null);
+  /** Something is being converted that {@link cancelTranscription} can stop. */
+  readonly cancellable = signal(false);
+  readonly cancelling = signal(false);
+  private transcription: AbortController | null = null;
   /**
    * An action that has started but not changed `recordingStatus` yet: the file picker is open,
    * or the microphone is starting. Blocks the other entry points so their `finally` blocks
@@ -195,8 +203,7 @@ export class TranscriberStore {
       this.transcribingFile.set(file.name);
       this.pendingAction.set(null);
       transcribing = true;
-      const { rawText } = await this.engine.transcribeAudioFile(file.uri);
-      await this.append(rawText);
+      await this.convertFile(file);
     } catch (e) {
       this.fail(e, false);
     } finally {
@@ -206,6 +213,61 @@ export class TranscriberStore {
         this.transcribingFile.set(null);
         this.recordingStatus.set('idle');
       }
+    }
+  }
+
+  /** What was recognized before a cancel or an error stays: the file is there to try again. */
+  private async convertFile(file: PickedAudioFile): Promise<void> {
+    const watch = this.watchTranscription();
+    try {
+      const { rawText } = await this.engine.transcribeAudioFile(file.uri, watch);
+      this.endTranscription();
+      await this.append(rawText);
+    } catch (e) {
+      const partial = this.progress()?.rawText;
+      this.endTranscription();
+      if (partial) await this.append(partial);
+      if (!watch.signal.aborted) throw e;
+    }
+  }
+
+  /** Stops converting. A recording is kept whole and offered again, a file leaves its text so far. */
+  cancelTranscription(): void {
+    if (!this.transcription) return;
+    this.cancelling.set(true);
+    this.transcription.abort();
+  }
+
+  private watchTranscription() {
+    this.transcription = new AbortController();
+    this.cancellable.set(true);
+    return {
+      signal: this.transcription.signal,
+      onProgress: (progress: TranscriptionProgress) => this.progress.set(progress),
+    };
+  }
+
+  private endTranscription(): void {
+    this.transcription = null;
+    this.progress.set(null);
+    this.cancellable.set(false);
+    this.cancelling.set(false);
+  }
+
+  private async convertRecording(
+    convert: (options: TranscriptionOptions) => Promise<TranscriptionResult>,
+  ): Promise<void> {
+    const watch = this.watchTranscription();
+    try {
+      const result = await convert(watch);
+      this.endTranscription();
+      await this.appendRecording(result);
+    } catch (e) {
+      this.endTranscription();
+      if (!watch.signal.aborted) this.fail(e, false);
+    } finally {
+      this.keptRecordings.set(this.engine.keptRecordings());
+      this.recordingStatus.set('idle');
     }
   }
 
@@ -352,14 +414,7 @@ export class TranscriberStore {
   private async stop(): Promise<void> {
     this.recording.stop();
     this.recordingStatus.set('transcribing');
-    try {
-      await this.appendRecording(await this.engine.stopAndTranscribe());
-    } catch (e) {
-      this.fail(e, false);
-    } finally {
-      this.keptRecordings.set(this.engine.keptRecordings());
-      this.recordingStatus.set('idle');
-    }
+    await this.convertRecording((options) => this.engine.stopAndTranscribe(options));
   }
 
   /** Tries the oldest kept recording again, e.g. after other apps were closed or with another model. */
@@ -367,14 +422,7 @@ export class TranscriberStore {
     if (!this.canRecord() || !this.keptRecordings()) return;
     this.error.set(null);
     this.recordingStatus.set('transcribing');
-    try {
-      await this.appendRecording(await this.engine.transcribeKeptRecording());
-    } catch (e) {
-      this.fail(e, false);
-    } finally {
-      this.keptRecordings.set(this.engine.keptRecordings());
-      this.recordingStatus.set('idle');
-    }
+    await this.convertRecording((options) => this.engine.transcribeKeptRecording(options));
   }
 
   async dropKeptRecording(): Promise<void> {

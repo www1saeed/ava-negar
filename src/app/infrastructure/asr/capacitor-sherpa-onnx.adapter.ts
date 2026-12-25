@@ -6,6 +6,7 @@ import {
   type LevelCallback,
   SpeechError,
   type SpeechToTextEngine,
+  type TranscriptionOptions,
   type TranscriptionResult,
 } from '../../core/domain';
 import { DEFAULT_ASR_MODEL } from './asr-models';
@@ -102,13 +103,13 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     this.listeners = [];
   }
 
-  async stopAndTranscribe(): Promise<TranscriptionResult> {
+  async stopAndTranscribe(options?: TranscriptionOptions): Promise<TranscriptionResult> {
     this.stopListening();
     const recorded = await this.plugin.stopRecording().catch((e: unknown) => {
       throw toSpeechError(e, 'RECORDING_FAILED');
     });
     this.kept.push(recorded);
-    return this.transcribeKept(recorded);
+    return this.transcribeKept(recorded, options);
   }
 
   /** Recordings of an earlier run that never became text, e.g. because Android ended the app. */
@@ -128,9 +129,9 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     return this.kept.length;
   }
 
-  async transcribeKeptRecording(): Promise<TranscriptionResult> {
+  async transcribeKeptRecording(options?: TranscriptionOptions): Promise<TranscriptionResult> {
     if (!this.kept.length) throw new Error('No recording is kept.');
-    return this.transcribeKept(this.kept[0]);
+    return this.transcribeKept(this.kept[0], options);
   }
 
   async dropKeptRecording(): Promise<void> {
@@ -139,7 +140,10 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
   }
 
   /** The recording is let go only once it is text, or when another try cannot help. */
-  private async transcribeKept(recorded: RecordingResult): Promise<TranscriptionResult> {
+  private async transcribeKept(
+    recorded: RecordingResult,
+    options?: TranscriptionOptions,
+  ): Promise<TranscriptionResult> {
     const { filePath, durationMs, interrupted } = recorded;
     // Deleted only here, once the text has arrived: a conversion can outlive the page.
     const letGo = async () => {
@@ -147,7 +151,7 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
       await this.plugin.deleteRecording({ filePath }).catch(() => undefined);
     };
     try {
-      const { rawText } = await this.transcribeAudioFile(filePath);
+      const { rawText } = await this.transcribeAudioFile(filePath, options);
       await letGo();
       return { rawText, durationMs, interrupted };
     } catch (e) {
@@ -158,13 +162,36 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
     }
   }
 
-  async transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult> {
+  async transcribeAudioFile(
+    filePath: string,
+    { onProgress, signal }: TranscriptionOptions = {},
+  ): Promise<FileTranscriptionResult> {
     const model = await this.loadableModel();
+    const texts: string[] = [];
+    let reported = false;
+    const listener =
+      onProgress &&
+      (await this.plugin.addListener('transcriptionProgress', ({ text, audioMs, totalMs }) => {
+        if (text) texts.push(text);
+        // Short audio, a single piece: the whole text follows at once. Later pieces always count,
+        // as the length in the header can be too short.
+        const first = !reported;
+        reported = true;
+        if (first && totalMs && audioMs > totalMs - 500) return;
+        const percent = totalMs ? Math.min(100, Math.round((audioMs / totalMs) * 100)) : null;
+        onProgress({ rawText: texts.join(' '), percent });
+      }));
+    const cancel = () => void this.plugin.cancelTranscription().catch(() => undefined);
+    signal?.addEventListener('abort', cancel);
     try {
+      signal?.throwIfAborted();
       const { text } = await this.plugin.transcribe({ model, filePath, threads: this.threads });
       return { rawText: text.trim() };
     } catch (e) {
       throw toSpeechError(e, 'TRANSCRIBE_FAILED');
+    } finally {
+      signal?.removeEventListener('abort', cancel);
+      listener?.remove().catch(() => undefined);
     }
   }
 

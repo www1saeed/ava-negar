@@ -30,8 +30,8 @@ object AudioDecoder {
     private const val MAX_SAMPLES = MAX_SECONDS.toLong() * TARGET_RATE
     private const val TIMEOUT_US = 10_000L
 
-    /** Streams the audio into [sink]; returns the number of 16 kHz samples delivered. */
-    fun decode(context: Context, source: String, sink: SampleSink): Long {
+    /** Streams the audio into [sink] ([onDuration]: its length in ms, if the header has it); returns the number of 16 kHz samples delivered. */
+    fun decode(context: Context, source: String, onDuration: (Long) -> Unit = {}, sink: SampleSink): Long {
         val isUri = source.startsWith("content://") || source.startsWith("file://")
         // ADPCM WAV (old dictaphones): MediaCodec has no decoder for it, ours streams it.
         val open = {
@@ -57,6 +57,7 @@ object AudioDecoder {
             if (format.containsKey(MediaFormat.KEY_DURATION)) {
                 val seconds = format.getLong(MediaFormat.KEY_DURATION) / 1_000_000
                 if (seconds > MAX_SECONDS) throw tooLong(seconds)
+                onDuration(format.getLong(MediaFormat.KEY_DURATION) / 1000)
             }
             return decodeTrack(extractor, format, sink)
         } finally {

@@ -83,6 +83,58 @@ describe('CapacitorSherpaOnnxAdapter', () => {
     expect(engine.keptRecordings()).toBe(0);
   });
 
+  it('reports pieces, asks the plugin to cancel and keeps the recording', async () => {
+    const { plugin } = fakePlugin();
+    let report!: (e: { text: string; audioMs: number; totalMs?: number }) => void;
+    const remove = vi.fn(async () => undefined);
+    plugin.addListener = vi.fn(async (_: string, listener: typeof report) => {
+      report = listener;
+      return { remove };
+    }) as unknown as OfflineAsrPlugin['addListener'];
+    let fail!: (e: unknown) => void;
+    vi.mocked(plugin.transcribe).mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    plugin.cancelTranscription = vi.fn(async () =>
+      fail(Object.assign(new Error('Cancelled'), { code: 'CANCELLED' })),
+    );
+    const engine = new CapacitorSherpaOnnxAdapter(plugin, MODEL);
+    const onProgress = vi.fn();
+    const abort = new AbortController();
+    await engine.startRecording();
+    const done = engine.stopAndTranscribe({ onProgress, signal: abort.signal });
+    await vi.waitFor(() => expect(plugin.transcribe).toHaveBeenCalled());
+    report({ text: 'یک', audioMs: 25_000, totalMs: 100_000 });
+    report({ text: '', audioMs: 50_000, totalMs: 100_000 });
+    report({ text: 'دو', audioMs: 75_000, totalMs: 100_000 });
+    report({ text: 'سه', audioMs: 130_000, totalMs: 100_000 }); // Longer than the header says.
+    expect(onProgress.mock.calls.map(([p]) => p)).toEqual([
+      { rawText: 'یک', percent: 25 },
+      { rawText: 'یک', percent: 50 },
+      { rawText: 'یک دو', percent: 75 },
+      { rawText: 'یک دو سه', percent: 100 },
+    ]);
+    abort.abort();
+    await expect(done).rejects.toBeDefined();
+    expect(remove).toHaveBeenCalled();
+    expect(plugin.deleteRecording).not.toHaveBeenCalled();
+    expect(engine.keptRecordings()).toBe(1);
+
+    // Short audio in a single piece shows no progress.
+    onProgress.mockClear();
+    vi.mocked(plugin.transcribe).mockImplementationOnce(async () => {
+      report({ text: 'یک', audioMs: 1_490, totalMs: 1_500 });
+      return { text: 'یک', elapsedMs: 1, audioMs: 1_490 };
+    });
+    await engine.transcribeAudioFile('/short.wav', { onProgress });
+    expect(onProgress).not.toHaveBeenCalled();
+
+    // Cancelled before the plugin was asked: nothing is converted.
+    vi.mocked(plugin.transcribe).mockClear();
+    await expect(
+      engine.transcribeAudioFile('/x.wav', { signal: AbortSignal.abort() }),
+    ).rejects.toBeDefined();
+    expect(plugin.transcribe).not.toHaveBeenCalled();
+  });
+
   it('keeps nothing where another try cannot help, and deletes on request', async () => {
     const { plugin } = fakePlugin();
     const engine = new CapacitorSherpaOnnxAdapter(plugin, MODEL);

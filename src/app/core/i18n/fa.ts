@@ -78,6 +78,9 @@ export const FA = {
   recording: {
     kept: (n: number, shown: string, stays: boolean) =>
       `${n === 1 ? 'یک' : shown} ضبط هنوز به متن تبدیل نشده است${stays ? '' : ' و با بستن برنامه از بین می‌رود'}.${n === 1 ? '' : ' اول نوبت قدیمی‌ترین است.'}`,
+    progress: 'پیشرفت',
+    cancel: 'لغو',
+    cancelling: 'در حال لغو…',
     reloadWaits: 'بارگذاری دوباره تا آن زمان منتظر می‌ماند.',
     again: 'تبدیل دوباره',
     time: 'زمان ضبط',

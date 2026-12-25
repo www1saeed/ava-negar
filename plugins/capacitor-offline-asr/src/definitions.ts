@@ -93,6 +93,16 @@ export interface TranscribeOptions extends ModelOptions {
   threads?: number;
 }
 
+/** A piece of at most 28 s is text. */
+export interface TranscriptionProgressEvent {
+  /** Only this piece. */
+  text: string;
+  /** Audio converted so far. */
+  audioMs: number;
+  /** From the header of the file, where it has one. */
+  totalMs?: number;
+}
+
 export interface TranscribeResult {
   text: string;
   /** Inference time in milliseconds (model loading excluded). */
@@ -160,6 +170,8 @@ export interface OfflineAsrPlugin {
   discardRecording(): Promise<void>;
 
   transcribe(options: TranscribeOptions): Promise<TranscribeResult>;
+  /** Ends the running `transcribe` after the current piece; it rejects with `CANCELLED`. */
+  cancelTranscription(): Promise<void>;
 
   /**
    * The next audio file another app has shared, `cancelled` if there is none. Read access lasts as
@@ -184,6 +196,10 @@ export interface OfflineAsrPlugin {
   addListener(
     eventName: 'recordingInterrupted',
     listener: () => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'transcriptionProgress',
+    listener: (event: TranscriptionProgressEvent) => void,
   ): Promise<PluginListenerHandle>;
   /** Another app has shared audio while this one was open: call `takeSharedAudio`. */
   addListener(eventName: 'audioShared', listener: () => void): Promise<PluginListenerHandle>;

@@ -74,6 +74,9 @@ export const EN: Messages = {
   recording: {
     kept: (n: number, shown: string, stays: boolean) =>
       `${n === 1 ? 'A recording is' : `${shown} recordings are`} not text yet${stays ? '' : ' and will be lost when the app closes'}.${n === 1 ? '' : ' The oldest one comes first.'}`,
+    progress: 'Progress',
+    cancel: 'Cancel',
+    cancelling: 'Cancelling…',
     reloadWaits: 'Reloading waits until then.',
     again: 'Transcribe again',
     time: 'Recording time',

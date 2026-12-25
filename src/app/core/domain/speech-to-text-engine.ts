@@ -22,6 +22,21 @@ export type DownloadProgressCallback = (percent: number) => void;
 /** Loudness of the last moment of a recording (root mean square, 0 to 1), several times a second. */
 export type LevelCallback = (rms: number) => void;
 
+/** How far a longer transcription is, after each piece of at most 28 s. */
+export interface TranscriptionProgress {
+  /** The text of all pieces so far. */
+  readonly rawText: string;
+  /** 0 to 100, null where the length of the audio is unknown. */
+  readonly percent: number | null;
+}
+
+export interface TranscriptionOptions {
+  /** Not called for the last piece where that is known. */
+  readonly onProgress?: (progress: TranscriptionProgress) => void;
+  /** Aborting ends the work after the current piece at the latest, and the promise rejects. */
+  readonly signal?: AbortSignal;
+}
+
 export interface SpeechToTextEngine {
   /** True when the local Persian model is present and usable. */
   isModelDownloaded(): Promise<boolean>;
@@ -42,17 +57,20 @@ export interface SpeechToTextEngine {
    * Stops recording and transcribes the audio locally. If that fails, the recording is kept (see
    * {@link keptRecordings}).
    */
-  stopAndTranscribe(): Promise<TranscriptionResult>;
+  stopAndTranscribe(options?: TranscriptionOptions): Promise<TranscriptionResult>;
   /** How many recordings are there that could not be transcribed. */
   keptRecordings(): number;
   /** Adds the recordings an earlier run of the app left behind, where they outlive it. */
   restoreRecordings?(): Promise<void>;
   /** Transcribes the oldest kept recording once more; it stays if that fails again. */
-  transcribeKeptRecording(): Promise<TranscriptionResult>;
+  transcribeKeptRecording(options?: TranscriptionOptions): Promise<TranscriptionResult>;
   /** Throws the oldest kept recording away. */
   dropKeptRecording(): Promise<void>;
   /** Transcribes an existing audio file (WAV/M4A) locally. */
-  transcribeAudioFile(filePath: string): Promise<FileTranscriptionResult>;
+  transcribeAudioFile(
+    filePath: string,
+    options?: TranscriptionOptions,
+  ): Promise<FileTranscriptionResult>;
 }
 
 /**

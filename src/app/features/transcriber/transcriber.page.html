@@ -435,10 +435,39 @@
     </section>
   }
 
-  @if (store.transcribingFile(); as fileName) {
-    <p class="rounded-xl bg-brand-50 p-3 text-sm text-brand-900" role="status">
-      {{ t().editor.transcribingFile(fileName) }}
-    </p>
+  @if (store.transcribingFile() || store.progress()) {
+    <div class="flex flex-col gap-2 rounded-2xl bg-brand-50 p-3 text-sm text-brand-900">
+      @if (store.transcribingFile(); as fileName) {
+        <p class="break-words" role="status">{{ t().editor.transcribingFile(fileName) }}</p>
+      }
+      @if (store.progress(); as progress) {
+        @if (progress.percent !== null) {
+          <div class="flex items-center gap-2">
+            <progress
+              class="h-2 min-w-0 grow accent-brand-700"
+              max="100"
+              [value]="progress.percent"
+              [attr.aria-label]="t().recording.progress"
+            ></progress>
+            <span class="tabular-nums" dir="ltr" aria-hidden="true"
+              >{{ i18n.number(progress.percent) }} %</span
+            >
+          </div>
+        }
+        <!-- The end of it, which changes; not announced, the whole text comes into the editor. -->
+        <p class="line-clamp-3" dir="rtl" lang="fa">{{ tail(progress.rawText) }}</p>
+      }
+      @if (store.cancellable()) {
+        <button
+          type="button"
+          class="btn-secondary self-start"
+          [disabled]="store.cancelling()"
+          (click)="cancelTranscription()"
+        >
+          {{ store.cancelling() ? t().recording.cancelling : t().recording.cancel }}
+        </button>
+      }
+    </div>
   }
 
   <!-- Thumb zone: actions + record button -->
