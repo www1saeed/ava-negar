@@ -6,7 +6,7 @@
  *
  * Downloads the default speech model and the punctuation model once, into a temporary profile.
  */
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -153,3 +153,4 @@ for (const lang of Object.keys(TEXT)) {
   await context.close();
   console.log(lang, 'done');
 }
+rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
