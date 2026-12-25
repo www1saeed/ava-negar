@@ -14,6 +14,8 @@ Diese Anleitung führt durch die Veröffentlichung der Android-App bei Google Pl
 | Add-on-Icon 128×128, Edge-Logo 300×300                                   | `extension/icon-128.png`, `extension/logo-300.png` |
 | Antworten für Prüfer (Berechtigungen, Datenschutz, Build-Anleitung)      | `extension/review-notes.md`                        |
 
+Die drei Add-on-Screenshots je Sprache macht `npm run build:extension` und danach `node scripts/store-addon-pictures.mjs` neu, die sechs App-Screenshots je Sprache `npm run build:pages` und danach `node scripts/store-app-pictures.mjs` (beide laden einmal die Modelle).
+
 Datenschutzerklärung (verlangen alle Stores): https://ava.1irani.com/en/privacy/ (de: `/de/privacy/`, fa: `/privacy/`).
 
 ---
