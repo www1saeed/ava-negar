@@ -15,7 +15,7 @@ const MODEL = 'model.int8.onnx';
 const VOCABULARY = 'vocabulary.model';
 
 /**
- * punct_cap_seg_47_language by 1-800-BAD-CODE (Apache-2.0), int8. On the Persian FLEURS sentences,
+ * punct_cap_seg_47_language by 1-800-BAD-CODE (Apache-2.0), int8 version by Younicorn. On the Persian FLEURS sentences,
  * four in a row without their marks, it finds 9 of 10 sentence ends; 7 of 10 full stops it puts
  * are right, others often stand where the text has a comma. Of the commas it finds 4 of 10.
  */
@@ -77,6 +77,8 @@ export interface OnnxPunctuatorOptions {
   readonly open?: (fileName: string) => Promise<Blob>;
   /** How long the model stays in memory after its last text. */
   readonly idleMs?: number;
+  /** How long a text may take: to load the model, and per word. */
+  readonly limitMs?: { readonly load: number; readonly word: number };
 }
 
 /**
@@ -95,6 +97,7 @@ export class OnnxPunctuator implements Punctuator {
   private readonly create: () => PunctuationWorker;
   private readonly open: (fileName: string) => Promise<Blob>;
   private readonly idleMs: number;
+  private readonly limitMs: { readonly load: number; readonly word: number };
   private worker?: PunctuationWorker;
   private readonly calls = new Map<
     number,
@@ -110,6 +113,8 @@ export class OnnxPunctuator implements Punctuator {
     this.create = options.worker ?? createWorker;
     this.open = options.open ?? openModelFile;
     this.idleMs = options.idleMs ?? 60_000;
+    // A PC needs 2 ms a word. The text waits for this, so a worker that hangs must not keep it.
+    this.limitMs = options.limitMs ?? { load: 20_000, word: 10 };
   }
 
   async installed(): Promise<boolean> {
@@ -134,17 +139,21 @@ export class OnnxPunctuator implements Punctuator {
   }
 
   private async marks(words: readonly string[]): Promise<readonly Mark[]> {
-    clearTimeout(this.idle);
     const [model, vocabulary] = await Promise.all([this.open(MODEL), this.open(VOCABULARY)]);
     const id = this.nextId++;
     const wasm = new URL('onnxruntime/ort-wasm-simd-threaded.wasm', document.baseURI).href;
+    let limit: ReturnType<typeof setTimeout> | undefined;
     try {
       return await new Promise((resolve, reject) => {
         this.calls.set(id, { resolve, reject });
+        clearTimeout(this.idle);
+        const { load, word } = this.limitMs;
+        limit = setTimeout(() => this.stop(new Error('TIMEOUT')), load + word * words.length);
         this.worker ??= this.start();
         this.worker.postMessage({ id, words, model, vocabulary, wasm });
       });
     } finally {
+      clearTimeout(limit);
       this.calls.delete(id);
       clearTimeout(this.idle);
       if (!this.calls.size) this.idle = setTimeout(() => this.stop(), this.idleMs);
@@ -166,7 +175,7 @@ export class OnnxPunctuator implements Punctuator {
     return worker;
   }
 
-  private stop(reason = new Error('STOPPED')): void {
+  stop(reason = new Error('STOPPED')): void {
     clearTimeout(this.idle);
     this.worker?.terminate();
     this.worker = undefined;

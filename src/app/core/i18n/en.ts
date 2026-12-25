@@ -254,8 +254,12 @@ export const EN: Messages = {
     punctuationHint: (mb: number) =>
       `Puts full stops, commas and question marks into new text. It gets some wrong. Needs a download of ${mb} MB, once.`,
     punctuationLoading: (percent: string) => `Downloading: ${percent} %. Untick to cancel.`,
-    punctuationFailed:
-      'The download did not work. Check the connection and the free space, then try again.',
+    punctuationProblem: {
+      download:
+        'The download did not work. Check the connection and the free space, then try again.',
+      missing: 'The browser has deleted the model to free space. Tick to download it again.',
+      unusable: 'The model does not run on this device.',
+    },
     punctuationRemove: (mb: number) => `Delete the model for punctuation (${mb} MB)`,
     paragraphs: 'Paragraphs at long pauses',
     paragraphsHint: 'A pause of about two seconds starts a new paragraph. Not with Whisper.',

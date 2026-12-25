@@ -258,7 +258,7 @@ Vorschläge werden 300 ms nach der letzten Änderung neu berechnet.
 
 Die Sprachmodelle schreiben keine Satzzeichen. Mit **Satzzeichen** in den Einstellungen (anfangs aus) setzt
 ein zweites Modell ، . ؟ in neuen Text: [punct_cap_seg_47_language](https://huggingface.co/1-800-BAD-CODE/punct_cap_seg_47_language)
-(Apache-2.0, int8, 60 MB, einmaliger Download ins OPFS). Es läuft mit ONNX Runtime als WebAssembly in einem
+(Apache-2.0; [int8-Fassung](https://huggingface.co/Younicorn/punct_cap_seg_47_language-ONNX) von Younicorn, 60 MB, einmaliger Download ins OPFS). Es läuft mit ONNX Runtime als WebAssembly in einem
 Worker, auch unter Android, und verlässt den Speicher eine Minute nach dem letzten Text. Der Rohtext bleibt
 ohne die Zeichen. Text, der schon Satzzeichen hat (Whisper), bleibt, wie er ist.
 

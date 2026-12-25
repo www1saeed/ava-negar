@@ -15,6 +15,7 @@ function setup(changes: Partial<Punctuator> = {}) {
       installed = true;
     }),
     remove: async () => void (installed = false),
+    stop: vi.fn(),
     punctuate: async (text) => `${text}.`,
     ...changes,
   };
@@ -61,17 +62,53 @@ describe('PunctuationStore', () => {
     });
     let failNow = true;
     await store.setEnabled(true);
-    expect([settings.punctuation(), store.failed()]).toEqual([false, true]);
+    expect([settings.punctuation(), store.problem()]).toEqual([false, 'download']);
     failNow = false;
     const done = store.setEnabled(true);
     await vi.waitFor(() => expect(store.progress()).toBe(0));
     await store.setEnabled(false);
     await done;
-    expect([settings.punctuation(), store.failed(), store.progress()]).toEqual([
-      false,
+    expect([settings.punctuation(), store.problem(), store.progress()]).toEqual([
       false,
       null,
+      null,
     ]);
+  });
+
+  it('starts again when turned on while the last download is being cancelled', async () => {
+    let round = 0;
+    const { store, settings } = setup({
+      download: (_, signal) =>
+        round++
+          ? Promise.resolve()
+          : new Promise((_resolve, reject) => {
+              const cancel = () => setTimeout(() => reject(new DownloadCancelledError()), 5);
+              signal!.addEventListener('abort', cancel);
+            }),
+    });
+    const first = store.setEnabled(true);
+    await vi.waitFor(() => expect(store.progress()).toBe(0));
+    void store.setEnabled(false);
+    await store.setEnabled(true);
+    await first;
+    expect([settings.punctuation(), round]).toEqual([true, 2]);
+  });
+
+  it('turns itself off where the model is gone, and tells a model that does not run', async () => {
+    vi.spyOn(console, 'warn').mockReturnValue();
+    let there = false;
+    const { store, settings } = setup({
+      installed: async () => there,
+      download: async () => {
+        there = true;
+        throw new Error('no memory');
+      },
+    });
+    settings.setPunctuation(true);
+    await store.refresh();
+    expect([settings.punctuation(), store.problem()]).toEqual([false, 'missing']);
+    await store.setEnabled(true);
+    expect([settings.punctuation(), store.problem()]).toEqual([false, 'unusable']);
   });
 
   it('keeps the text where the model fails', async () => {

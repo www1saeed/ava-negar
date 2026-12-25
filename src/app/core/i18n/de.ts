@@ -261,8 +261,13 @@ export const DE: Messages = {
       `Setzt Punkte, Kommas und Fragezeichen in neuen Text. Einzelne sitzen falsch. Lädt dafür einmalig ${mb} MB.`,
     punctuationLoading: (percent: string) =>
       `Wird geladen: ${percent} %. Zum Abbrechen das Häkchen entfernen.`,
-    punctuationFailed:
-      'Der Download hat nicht geklappt. Prüfen Sie Verbindung und freien Speicher und versuchen Sie es noch einmal.',
+    punctuationProblem: {
+      download:
+        'Der Download hat nicht geklappt. Prüfen Sie Verbindung und freien Speicher und versuchen Sie es noch einmal.',
+      missing:
+        'Der Browser hat das Modell gelöscht, um Platz zu schaffen. Mit dem Häkchen laden Sie es noch einmal.',
+      unusable: 'Das Modell läuft auf diesem Gerät nicht.',
+    },
     punctuationRemove: (mb: number) => `Modell für Satzzeichen löschen (${mb} MB)`,
     paragraphs: 'Absätze an langen Pausen',
     paragraphsHint:

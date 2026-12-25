@@ -214,7 +214,7 @@ SHA-256 و اندازهٔ هر فایل تعریف شده‌اند. با دکم�
 
 مدل‌های گفتاری نشانه‌گذاری نمی‌کنند. با گزینهٔ **نشانه‌گذاری** در تنظیمات (در آغاز خاموش) مدل دومی در متن تازه ، . ؟ می‌گذارد:
 [punct_cap_seg_47_language](https://huggingface.co/1-800-BAD-CODE/punct_cap_seg_47_language)
-(Apache-2.0، int8، ۶۰ مگابایت، یک بار دانلود در OPFS). این مدل با ONNX Runtime به‌صورت WebAssembly در یک worker اجرا
+(Apache-2.0؛ [نسخهٔ int8](https://huggingface.co/Younicorn/punct_cap_seg_47_language-ONNX) از Younicorn، ۶۰ مگابایت، یک بار دانلود در OPFS). این مدل با ONNX Runtime به‌صورت WebAssembly در یک worker اجرا
 می‌شود، در اندروید هم، و یک دقیقه پس از آخرین متن از حافظه بیرون می‌رود. متن خام بدون این نشانه‌ها می‌ماند. متنی که
 خودش نشانه دارد (Whisper) دست نمی‌خورد.
 

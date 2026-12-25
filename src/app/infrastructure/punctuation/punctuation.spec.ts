@@ -60,17 +60,22 @@ describe('addMarks', () => {
   it('keeps spaces and lines, and knows a text that has marks', () => {
     expect(addMarks('سلام  خوبی\nبله', ['،', '؟', '.'])).toBe('سلام،  خوبی؟\nبله.');
     expect(addMarks('خوب است\nنه\nبله', ['', '', '،', '.'])).toBe('خوب است.\nنه.\nبله.');
+    // No mark within a number, or between two.
+    expect(addMarks('هزار و سیصد چهارصد نفر', ['', '،', '،', '', '.'])).toBe(
+      'هزار و سیصد چهارصد نفر.',
+    );
     expect(hasMarks('سلام، خوبی')).toBe(true);
     expect(hasMarks('سلام خوبی ۳.۵ کیلو')).toBe(false);
   });
 });
 
 describe('OnnxPunctuator', () => {
-  function setup(answer: (call: PunctuationCall) => PunctuationReply | Error) {
+  function setup(answer: (call: PunctuationCall) => PunctuationReply | Error | null) {
     const workers: { terminate: ReturnType<typeof vi.fn> }[] = [];
     const punctuator = new OnnxPunctuator({
       prefs: {} as never,
       idleMs: 20,
+      limitMs: { load: 30, word: 1 },
       files: {
         state: async () => ({ installed: true, bytesOnDevice: 1 }),
         download: async () => undefined,
@@ -85,6 +90,7 @@ describe('OnnxPunctuator', () => {
           postMessage: (call: PunctuationCall) =>
             queueMicrotask(() => {
               const data = answer(call);
+              if (!data) return;
               if (data instanceof Error) listeners.get('error')!(data as never);
               else listeners.get('message')!({ data } as never);
             }),
@@ -109,6 +115,12 @@ describe('OnnxPunctuator', () => {
     await vi.waitFor(() => expect(workers[0].terminate).toHaveBeenCalled());
     expect(await punctuator.punctuate('خوب شد')).toBe('خوب شد.');
     expect(workers.length).toBe(2);
+  });
+
+  it('gives up on a worker that never answers', async () => {
+    const { punctuator, workers } = setup(() => null);
+    await expect(punctuator.punctuate('خوب شد')).rejects.toThrow('TIMEOUT');
+    expect(workers[0].terminate).toHaveBeenCalled();
   });
 
   it('starts afresh after an error', async () => {

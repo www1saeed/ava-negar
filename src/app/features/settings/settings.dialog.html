@@ -97,7 +97,7 @@
           </p>
         }
         <p role="alert" class="ps-9 text-sm text-red-700 empty:hidden dark:text-red-400">
-          {{ punctuation.failed() ? t().prefs.punctuationFailed : '' }}
+          {{ punctuation.problem() ? t().prefs.punctuationProblem[punctuation.problem()!] : '' }}
         </p>
         @if (
           punctuation.installed() && !settings.punctuation() && punctuation.progress() === null

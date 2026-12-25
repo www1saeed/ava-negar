@@ -251,7 +251,7 @@ character bar and the system input. Suggestions are recomputed 300 ms after the 
 
 The speech models write no punctuation. With **Punctuation marks** in the settings (off by default), a
 second model adds ، . ؟ to new text: [punct_cap_seg_47_language](https://huggingface.co/1-800-BAD-CODE/punct_cap_seg_47_language)
-(Apache-2.0, int8, 60 MB, downloaded once into the OPFS). It runs with ONNX Runtime as WebAssembly in a
+(Apache-2.0; [int8 version](https://huggingface.co/Younicorn/punct_cap_seg_47_language-ONNX) by Younicorn, 60 MB, downloaded once into the OPFS). It runs with ONNX Runtime as WebAssembly in a
 worker, on Android too, and leaves the memory a minute after its last text. The raw text stays without
 the marks. A text that has marks already (Whisper) is left alone.
 
