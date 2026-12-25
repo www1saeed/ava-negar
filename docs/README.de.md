@@ -254,6 +254,18 @@ Textfeld, mit gleicher Schrift, gleichem Innenabstand und gleichem Umbruch, und 
 bleibt der Editor ein normales Textfeld für Tastatur, Zeichenleiste und Systemeingabe. Die
 Vorschläge werden 300 ms nach der letzten Änderung neu berechnet.
 
+## Satzzeichen
+
+Die Sprachmodelle schreiben keine Satzzeichen. Mit **Satzzeichen** in den Einstellungen (anfangs aus) setzt
+ein zweites Modell ، . ؟ in neuen Text: [punct_cap_seg_47_language](https://huggingface.co/1-800-BAD-CODE/punct_cap_seg_47_language)
+(Apache-2.0, int8, 60 MB, einmaliger Download ins OPFS). Es läuft mit ONNX Runtime als WebAssembly in einem
+Worker, auch unter Android, und verlässt den Speicher eine Minute nach dem letzten Text. Der Rohtext bleibt
+ohne die Zeichen. Text, der schon Satzzeichen hat (Whisper), bleibt, wie er ist.
+
+Bei 1.391 persischen FLEURS-Sätzen, je vier hintereinander ohne Satzzeichen, stimmten 72 % der gesetzten
+Punkte, und 91 % der Punkte wurden gefunden; bei Kommas 53 % und 42 %. Viele falsche Punkte stehen dort, wo
+der Text ein Komma hat. Für ؟ enthält er zu wenige Fragen.
+
 ## Einstellungen
 
 Der Zahnrad-Button in der Kopfzeile öffnet alle Einstellungen in einem Dialog (natives `<dialog>`:

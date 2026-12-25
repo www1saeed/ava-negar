@@ -71,6 +71,42 @@
           }}</span>
         </span>
       </label>
+      @if (punctuation.supported) {
+        <label class="settings-row">
+          <input
+            #marks
+            type="checkbox"
+            class="settings-check"
+            aria-labelledby="punctuation-label"
+            aria-describedby="punctuation-hint"
+            [checked]="settings.punctuation() || punctuation.progress() !== null"
+            (change)="setPunctuation(marks)"
+          />
+          <span>
+            <span id="punctuation-label" class="block font-medium">{{
+              t().prefs.punctuation
+            }}</span>
+            <span id="punctuation-hint" class="block text-sm text-slate-500">{{
+              t().prefs.punctuationHint(punctuation.megabytes)
+            }}</span>
+          </span>
+        </label>
+        @if (punctuation.progress() !== null) {
+          <p class="ps-9 text-sm">
+            {{ t().prefs.punctuationLoading(i18n.number(punctuation.progress()!)) }}
+          </p>
+        }
+        <p role="alert" class="ps-9 text-sm text-red-700 empty:hidden dark:text-red-400">
+          {{ punctuation.failed() ? t().prefs.punctuationFailed : '' }}
+        </p>
+        @if (
+          punctuation.installed() && !settings.punctuation() && punctuation.progress() === null
+        ) {
+          <button type="button" class="ps-9 text-sm underline" (click)="punctuation.remove()">
+            {{ t().prefs.punctuationRemove(punctuation.megabytes) }}
+          </button>
+        }
+      }
       <label class="settings-row">
         <input
           type="checkbox"

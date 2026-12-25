@@ -14,6 +14,7 @@ import {
   type WordTime,
   type SpokenAudio,
 } from '../../core/domain';
+import { PunctuationStore } from '../punctuation/punctuation.store';
 import { AppSettings } from '../../core/settings/app-settings';
 import {
   type NumberPlace,
@@ -23,6 +24,7 @@ import {
 } from '../suggestions/suggestions.store';
 import { RecordingMonitor } from './recording-monitor';
 import {
+  isWithinSentence,
   insertAt,
   insertAtEnd,
   type Insertion,
@@ -40,6 +42,8 @@ export type RecordingStatus = 'idle' | 'recording' | 'transcribing';
 interface Piece {
   readonly segment: string;
   readonly shown: string;
+  /** `shown` has added punctuation marks. */
+  readonly marked: boolean;
   readonly correction: Correction | null;
   readonly gaps: readonly number[];
   readonly words?: readonly (WordTime | null)[];
@@ -51,6 +55,7 @@ interface Piece {
 export class TranscriberStore {
   private readonly engine = inject(SPEECH_TO_TEXT_ENGINE);
   private readonly normalizer = inject(TEXT_NORMALIZER);
+  private readonly punctuation = inject(PunctuationStore);
   private readonly picker = inject(AUDIO_FILE_PICKER);
   private readonly pendingTasks = inject(PendingTasks);
   /** Word suggestions, where the screen provides them. */
@@ -510,9 +515,10 @@ export class TranscriberStore {
     }
     // The recognizer's <unk> becomes a gap to fill in (often a number). It goes through cleanup as
     // GAP_SLOT, so an ellipsis the recognizer wrote is no gap.
-    // The recognizer's text itself stays without the paragraphs.
+    // The recognizer's text itself stays without the paragraphs and the added marks.
     const broken = this.settings.paragraphs() ? breakAtPauses(segment, words) : segment;
-    const spoken = fillGaps(broken, GAP_SLOT).replace(/ *\n */gu, '\n');
+    const plain = fillGaps(broken, GAP_SLOT).replace(/ *\n */gu, '\n');
+    const spoken = await this.punctuation.punctuate(plain);
     let shown = spoken;
     let correction: Correction | null = null;
     if (this.negarEnabled()) {
@@ -541,7 +547,8 @@ export class TranscriberStore {
     // Read before the text changes, which puts the cursor of a textarea at its end.
     const point = insertionPoint(this.text(), this.cursor());
     const before = { raw: this.rawText(), text: this.text(), spoken: this.spoken?.snapshot() };
-    const piece: Piece = { segment, shown, correction, gaps, words, audio };
+    const marked = spoken !== plain;
+    const piece: Piece = { segment, shown, marked, correction, gaps, words, audio };
     const appended = this.insert(piece, null);
     if (!point) return;
     /** From one place to the other, as long as nobody has changed the text. */
@@ -581,8 +588,13 @@ export class TranscriberStore {
 
   /** Puts a dictation at `point`, or at the end for null, with its corrections and gaps. */
   private insert(piece: Piece, point: TextRange | null): Insertion {
-    const { segment, shown, correction, gaps, words, audio } = piece;
+    const { segment, marked, correction, gaps, words, audio } = piece;
     const [raw, text] = [this.rawText(), this.text()];
+    // Within a sentence the added mark at the end would cut it in two.
+    const shown =
+      marked && point && isWithinSentence(text, point)
+        ? piece.shown.replace(/[.،؟]$/u, '')
+        : piece.shown;
     const result = point ? insertAt(text, shown, point) : insertAtEnd(text, shown);
     const at = point ? rawPosition(raw, text, point.end) : raw.length;
     this.spoken?.insert(raw, at, segment, words, audio);

@@ -21,6 +21,7 @@ import {
 } from '../../infrastructure/asr/mock-speech-to-text.adapter';
 import { NegarNormalizerAdapter } from '../../infrastructure/negar/negar-normalizer.adapter';
 import { SpokenWords } from './spoken-words';
+import { PunctuationStore } from '../punctuation/punctuation.store';
 import { TranscriberStore } from './transcriber.store';
 
 const VOICE_NOTE: PickedAudioFile = {
@@ -209,6 +210,30 @@ describe('TranscriberStore', () => {
     expect(release.mock.calls).toEqual([['a']]);
     store.dismissShared();
     expect(release.mock.calls).toEqual([['a'], ['b']]);
+  });
+
+  it('shows added punctuation, but not in the raw text and not within a sentence', async () => {
+    const store = setup();
+    await store.init();
+    vi.spyOn(TestBed.inject(PunctuationStore), 'punctuate').mockImplementation(
+      async (text) => `${text}.`,
+    );
+    const engine = vi.spyOn(fakes.engine, 'stopAndTranscribe');
+    engine.mockImplementation(async () => {
+      await fakes.engine.discardRecording();
+      return { rawText: 'هوا خوب است', durationMs: 1 };
+    });
+    await record(store);
+    expect(store.rawText()).toBe('هوا خوب است');
+    expect(store.text()).toBe('هوا خوب است.');
+    engine.mockImplementation(async () => {
+      await fakes.engine.discardRecording();
+      return { rawText: 'امروز', durationMs: 1 };
+    });
+    store.cursor = () => ({ start: 3, end: 3 });
+    await record(store);
+    store.cursorOffer()!.accept();
+    expect(store.text()).toBe('هوا امروز خوب است.');
   });
 
   it('starts a paragraph at a long pause, not in the text of the recognizer', async () => {

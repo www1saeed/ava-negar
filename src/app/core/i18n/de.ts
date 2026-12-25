@@ -256,6 +256,14 @@ export const DE: Messages = {
     suggestions: 'Wortvorschläge',
     suggestionsHint:
       'Eindeutige Schreibfehler in neuem Text werden korrigiert; unsichere Wörter bleiben stehen, werden markiert und bieten beim Antippen Varianten an. Braucht Negar.',
+    punctuation: 'Satzzeichen',
+    punctuationHint: (mb: number) =>
+      `Setzt Punkte, Kommas und Fragezeichen in neuen Text. Einzelne sitzen falsch. Lädt dafür einmalig ${mb} MB.`,
+    punctuationLoading: (percent: string) =>
+      `Wird geladen: ${percent} %. Zum Abbrechen das Häkchen entfernen.`,
+    punctuationFailed:
+      'Der Download hat nicht geklappt. Prüfen Sie Verbindung und freien Speicher und versuchen Sie es noch einmal.',
+    punctuationRemove: (mb: number) => `Modell für Satzzeichen löschen (${mb} MB)`,
     paragraphs: 'Absätze an langen Pausen',
     paragraphsHint:
       'Eine Pause von etwa zwei Sekunden beginnt einen neuen Absatz. Nicht mit Whisper.',
@@ -403,6 +411,8 @@ export const DE: Messages = {
     licenses: 'Lizenzen',
     licenseList: [
       'sherpa-onnx: Apache-2.0',
+      'ONNX Runtime: MIT',
+      'punct_cap_seg_47_language: Apache-2.0',
       'Shenava-Modelle: cc-by-nc-4.0 (nicht-kommerziell)',
       'Whisper: MIT',
       'Schrift Vazirmatn: SIL Open Font License',

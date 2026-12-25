@@ -13,6 +13,7 @@ export const APP_PREFS = new InjectionToken<KeyValueStore>('APP_PREFS', {
 const KEYS = {
   negar: 'text.negar',
   paragraphs: 'text.paragraphs',
+  punctuation: 'text.punctuation',
   numbers: 'text.numbers',
   listen: 'text.listen',
   suggestions: 'text.suggestions',
@@ -39,6 +40,8 @@ export class AppSettings {
   readonly negar = signal(true);
   /** Start a new paragraph where the speaker paused for long. */
   readonly paragraphs = signal(true);
+  /** Put ، . ؟ into new text (needs a model of its own, see PunctuationStore). */
+  readonly punctuation = signal(false);
   /** Numbers in words become digits in new text (needs the suggestions, which mark them). */
   readonly numbers = signal(false);
   /** Keep the audio while its text is in the editor, to listen to single words. */
@@ -73,6 +76,11 @@ export class AppSettings {
   setParagraphs(on: boolean): void {
     this.paragraphs.set(on);
     this.save('paragraphs', on);
+  }
+
+  setPunctuation(on: boolean): void {
+    this.punctuation.set(on);
+    this.save('punctuation', on);
   }
 
   setNumbers(on: boolean): void {
@@ -141,6 +149,7 @@ export class AppSettings {
       this.prefs.get(KEYS.paragraphs),
       this.prefs.get(KEYS.numbers),
       this.prefs.get(KEYS.listen),
+      this.prefs.get(KEYS.punctuation),
     ]).catch(() => null);
     if (!stored) return; // Storage not readable: the defaults stay.
     const [
@@ -155,7 +164,11 @@ export class AppSettings {
       paragraphs,
       numbers,
       listen,
+      punctuation,
     ] = stored;
+    if (punctuation !== null && !this.changed.has('punctuation')) {
+      this.punctuation.set(punctuation === 'true');
+    }
     if (listen !== null && !this.changed.has('listen')) this.listen.set(listen === 'true');
     if (numbers !== null && !this.changed.has('numbers')) this.numbers.set(numbers === 'true');
     if (paragraphs !== null && !this.changed.has('paragraphs')) {

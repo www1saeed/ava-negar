@@ -45,6 +45,13 @@ export function insertionPoint(text: string, range: TextRange | null): TextRange
   return { start, end };
 }
 
+/** Whether text on the same line goes on around `range`: no sentence ends before it there. */
+export function isWithinSentence(text: string, range: TextRange): boolean {
+  const before = text.slice(0, range.start).replace(/[^\S\n]+$/u, '');
+  const after = text.slice(range.end).replace(/^[^\S\n]+/u, '');
+  return !!before && !/[\n.!?؟…]$/u.test(before) && !!after && !/^[\n]/u.test(after);
+}
+
 /** Puts `piece` in place of `range`, with spaces to its neighbours where they belong. */
 export function insertAt(text: string, piece: string, range: TextRange): Insertion {
   const before = text.slice(0, range.start);

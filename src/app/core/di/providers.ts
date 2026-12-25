@@ -18,11 +18,13 @@ import { NegarNormalizerAdapter } from '../../infrastructure/negar/negar-normali
 import { NegarWordSuggesterAdapter } from '../../infrastructure/negar/negar-word-suggester.adapter';
 import { WorkerWordSuggesterAdapter } from '../../infrastructure/negar/worker-word-suggester.adapter';
 import { capacitorPreferences } from '../../infrastructure/platform/key-value-store';
+import { OnnxPunctuator } from '../../infrastructure/punctuation/onnx-punctuator';
 import { GithubReleaseChecker } from '../../infrastructure/update/github-release-checker';
 import { PwaUpdateChecker } from '../../infrastructure/update/pwa-update-checker';
 import { APP_VERSION } from '../version';
 import {
   AUDIO_FILE_PICKER,
+  PUNCTUATOR,
   SPEECH_MODEL_MANAGER,
   SPEECH_TO_TEXT_ENGINE,
   TEXT_NORMALIZER,
@@ -49,6 +51,7 @@ export function provideAvaNegar(options: { asr: AsrEngineChoice }): EnvironmentP
       : new MockSpeechModelManager({ prefs: capacitorPreferences });
   return makeEnvironmentProviders([
     { provide: TEXT_NORMALIZER, useFactory: () => new NegarNormalizerAdapter() },
+    { provide: PUNCTUATOR, useFactory: () => new OnnxPunctuator({ prefs: capacitorPreferences }) },
     // In a web worker where there are workers (not in unit tests): the editor stays responsive.
     {
       provide: WORD_SUGGESTER,
