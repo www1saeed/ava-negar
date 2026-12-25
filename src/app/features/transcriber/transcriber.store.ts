@@ -63,6 +63,8 @@ export class TranscriberStore {
   readonly transcribingFile = signal<string | null>(null);
   /** Longer audio: the text so far. Null before the first piece is done, so for all short audio. */
   readonly progress = signal<TranscriptionProgress | null>(null);
+  /** Something is being converted that {@link cancelTranscription} can stop. */
+  readonly cancellable = signal(false);
   readonly cancelling = signal(false);
   private transcription: AbortController | null = null;
   /**
@@ -219,13 +221,13 @@ export class TranscriberStore {
     const watch = this.watchTranscription();
     try {
       const { rawText } = await this.engine.transcribeAudioFile(file.uri, watch);
+      this.endTranscription();
       await this.append(rawText);
     } catch (e) {
-      const partial = this.progress()?.rawText ?? '';
+      const partial = this.progress()?.rawText;
+      this.endTranscription();
       if (partial) await this.append(partial);
       if (!watch.signal.aborted) throw e;
-    } finally {
-      this.endTranscription();
     }
   }
 
@@ -238,6 +240,7 @@ export class TranscriberStore {
 
   private watchTranscription() {
     this.transcription = new AbortController();
+    this.cancellable.set(true);
     return {
       signal: this.transcription.signal,
       onProgress: (progress: TranscriptionProgress) => this.progress.set(progress),
@@ -247,6 +250,7 @@ export class TranscriberStore {
   private endTranscription(): void {
     this.transcription = null;
     this.progress.set(null);
+    this.cancellable.set(false);
     this.cancelling.set(false);
   }
 
@@ -255,11 +259,13 @@ export class TranscriberStore {
   ): Promise<void> {
     const watch = this.watchTranscription();
     try {
-      await this.appendRecording(await convert(watch));
+      const result = await convert(watch);
+      this.endTranscription();
+      await this.appendRecording(result);
     } catch (e) {
+      this.endTranscription();
       if (!watch.signal.aborted) this.fail(e, false);
     } finally {
-      this.endTranscription();
       this.keptRecordings.set(this.engine.keptRecordings());
       this.recordingStatus.set('idle');
     }

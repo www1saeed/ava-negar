@@ -472,7 +472,7 @@ Fehler findet sie nichts und startet wie immer; die Prüfung verzögert den Star
 
 API: [`definitions.ts`](../plugins/capacitor-offline-asr/src/definitions.ts) –
 `getModelInfo`, `downloadModel` (+ Event `downloadProgress`), `importModel` (Ordner oder Ordnerauswahl), `deleteModel`,
-`loadModel`, `startRecording`, `stopRecording`, `transcribe`, `pickAudioFile`, Mikrofon-Berechtigung. Ein Modell
+`loadModel`, `startRecording`, `stopRecording`, `transcribe`, `cancelTranscription`, `pickAudioFile`, `takeSharedAudio`, Mikrofon-Berechtigung. Ein Modell
 wird als `AsrModelSpec` übergeben (Typ `nemo_ctc` oder `whisper` und seine Dateien).
 
 Android (`plugins/capacitor-offline-asr/android/src/main/java/org/avanegar/offlineasr/`):

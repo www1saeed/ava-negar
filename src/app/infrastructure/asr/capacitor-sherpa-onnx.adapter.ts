@@ -172,6 +172,8 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
       onProgress &&
       (await this.plugin.addListener('transcriptionProgress', ({ text, audioMs, totalMs }) => {
         if (text) texts.push(text);
+        // The end, which the header gives only roughly: the whole text follows at once.
+        if (totalMs && audioMs > totalMs - 500) return;
         const percent = totalMs ? Math.min(100, Math.round((audioMs / totalMs) * 100)) : null;
         onProgress({ rawText: texts.join(' '), percent });
       }));

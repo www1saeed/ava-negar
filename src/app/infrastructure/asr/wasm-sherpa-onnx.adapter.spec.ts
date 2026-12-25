@@ -114,7 +114,7 @@ describe('WasmSherpaOnnxAdapter', () => {
       engine.transcribeAudioFile('long.wav', { onProgress, signal: abort.signal }),
     ).rejects.toBeDefined();
     expect(worker.transcribe).toHaveBeenCalledTimes(pieces + 1);
-    expect(seen).toHaveLength(pieces - 1);
+    expect(seen).toHaveLength(pieces); // With the piece that was running.
   });
 
   it('hands quiet speech to the recognizer at a higher level', async () => {

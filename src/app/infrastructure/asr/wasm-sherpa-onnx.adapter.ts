@@ -143,13 +143,11 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
       raiseLevel(piece);
       const text = await coded('TRANSCRIBE_FAILED', () => this.worker.transcribe(piece));
       if (text) texts.push(text);
-      signal?.throwIfAborted();
-      if (done < samples.length) {
-        onProgress?.({
-          rawText: texts.join(' '),
-          percent: Math.round((done / samples.length) * 100),
-        });
-      }
+      if (done === samples.length) break; // Complete, even if cancelled meanwhile.
+      onProgress?.({
+        rawText: texts.join(' '),
+        percent: Math.round((done / samples.length) * 100),
+      });
     }
     return texts.join(' ');
   }

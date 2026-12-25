@@ -152,11 +152,13 @@ describe('TranscriberStore', () => {
       const store = await withFile();
       const done = store.transcribeShared();
       await vi.waitFor(() => expect(store.progress()?.percent).toBe(40));
+      expect(store.cancellable()).toBe(true);
       store.cancelTranscription();
       await done;
       expect(store.text()).toBe('بخش یک');
       expect(store.error()).toBeNull();
       expect(store.progress()).toBeNull();
+      expect(store.cancellable()).toBe(false);
       expect(store.recordingStatus()).toBe('idle');
     });
 

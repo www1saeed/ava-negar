@@ -35,7 +35,7 @@ import { type EditorWord, SuggestionsStore } from '../suggestions/suggestions.st
 import { Icon } from '../../shared/icon';
 import { Tooltip } from '../../shared/tooltip.directive';
 import { CARRY_OVER, UpdateStore } from '../update/update.store';
-import type { AvailableUpdate } from '../../core/domain';
+import { type AvailableUpdate, fillGaps } from '../../core/domain';
 import { DraftKeeper, parseDraft } from './draft-keeper';
 import { TranscriberStore } from './transcriber.store';
 
@@ -144,6 +144,11 @@ export class TranscriberPage implements OnInit {
   constructor() {
     this.store.cursor = () => this.cursor();
     this.store.listenForShared();
+    effect(() => {
+      if (this.store.recordingStatus() !== 'idle' || !this.cancelled) return;
+      this.cancelled = false;
+      this.focusMainButton(); // The Cancel button is gone.
+    });
     effect(() => {
       const offer = this.store.cursorOffer();
       if (offer) untracked(() => this.offerCursor(offer));
@@ -277,8 +282,16 @@ export class TranscriberPage implements OnInit {
     if (!this.store.keptRecordings()) this.focusMainButton();
   }
 
+  private cancelled = false;
+
+  protected cancelTranscription(): void {
+    this.cancelled = true;
+    this.store.cancelTranscription();
+  }
+
   /** The last words, as much as three short lines hold. */
-  protected tail(text: string): string {
+  protected tail(rawText: string): string {
+    const text = fillGaps(rawText);
     return text.length > 120 ? `… ${text.slice(text.indexOf(' ', text.length - 120) + 1)}` : text;
   }
 
