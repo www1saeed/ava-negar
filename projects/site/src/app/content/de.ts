@@ -328,7 +328,7 @@ export const DE: SiteContent = {
         {
           title: 'Browser-Add-on',
           paragraphs: [
-            'Das Add-on fügt Textfeldern eine Mikrofon-Taste hinzu und setzt den erkannten Text in das Feld ein, in dem du schreibst. Um zu entscheiden, ob vor dem neuen Text ein Leerzeichen nötig ist, liest es den Text dieses Feldes um den Cursor, nur auf deinem Gerät; es speichert oder sendet ihn nicht, ebenso wenig andere Inhalte von Websites. Berechtigungen: „storage“ für deine Einstellungen, „offscreen“ (Chrome/Edge) für die Aufnahme im Hintergrund und ein Inhaltsskript auf Webseiten für die Feld-Taste. Das Add-on erklärt, dass es keine Daten sammelt.',
+            'Das Add-on fügt Textfeldern eine Mikrofon-Taste hinzu und setzt den erkannten Text in das Feld ein, in dem du schreibst. Um zu entscheiden, ob vor dem neuen Text ein Leerzeichen nötig ist und ob danach ein gesetztes Satzzeichen passt, liest es den Text dieses Feldes um den Cursor, nur auf deinem Gerät; es speichert oder sendet ihn nicht, ebenso wenig andere Inhalte von Websites. Berechtigungen: „storage“ für deine Einstellungen, „offscreen“ (Chrome/Edge) für die Aufnahme im Hintergrund und ein Inhaltsskript auf Webseiten für die Feld-Taste. Das Add-on erklärt, dass es keine Daten sammelt.',
             'Die Zielwebsite und ihre Skripte können den in das Feld eingefügten Text lesen oder übertragen.',
           ],
         },

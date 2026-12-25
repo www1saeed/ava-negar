@@ -155,7 +155,8 @@ api.runtime.onMessage.addListener((message) => {
       place();
       break;
     case 'insert':
-      if (target?.isConnected && editableTarget(target) === target) insertText(target, m.text);
+      if (target?.isConnected && editableTarget(target) === target)
+        insertText(target, m.text, m.addedEnd);
       else toast(t.noField, m.text);
       break;
     case 'failed':

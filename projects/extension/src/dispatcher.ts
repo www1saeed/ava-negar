@@ -60,7 +60,7 @@ export class Dispatcher {
       case 'insert-last':
         await this.toTab(
           message.tabId,
-          { type: 'insert', text: message.text },
+          { type: 'insert', text: message.text, addedEnd: message.addedEnd },
           this.lastFrame.get(message.tabId) ?? 0,
         );
         return undefined;
@@ -131,6 +131,7 @@ export class Dispatcher {
         type: 'recorder-start',
         modelId: typeof modelId === 'string' ? modelId : null,
         negar: settings.negar,
+        punctuation: settings.punctuation,
       });
     } catch (e) {
       reply = { ok: false, error: 'failed', message: String(e) };
@@ -155,9 +156,13 @@ export class Dispatcher {
       return;
     }
     const text = reply.text ?? '';
-    await this.setStatus('idle', session, { lastText: text });
+    await this.setStatus('idle', session, { lastText: text, lastAddedEnd: reply.addedEnd });
     if (session?.source === 'page' && session.tabId !== undefined && text) {
-      await this.toTab(session.tabId, { type: 'insert', text }, session.frameId);
+      await this.toTab(
+        session.tabId,
+        { type: 'insert', text, addedEnd: reply.addedEnd },
+        session.frameId,
+      );
     }
   }
 
@@ -187,7 +192,11 @@ export class Dispatcher {
     const stored = (await this.api.storage.local.get(STATE_KEY))[STATE_KEY] as
       DictationState | undefined;
     await this.api.storage.local.set({
-      [STATE_KEY]: { lastText: stored?.lastText, ...state },
+      [STATE_KEY]: {
+        lastText: stored?.lastText,
+        lastAddedEnd: stored?.lastAddedEnd,
+        ...state,
+      },
     });
     if (session?.tabId !== undefined && session.source === 'page') {
       await this.toTab(session.tabId, { type: 'state', status }, session.frameId);

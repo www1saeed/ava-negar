@@ -1,4 +1,3 @@
-import { fillGaps } from '../../../src/app/core/domain/speech-to-text-engine';
 import { NegarNormalizerAdapter } from '../../../src/app/infrastructure/negar/negar-normalizer.adapter';
 import { OpfsSpeechModelManager } from '../../../src/app/infrastructure/asr/opfs-speech-model-manager';
 import { WasmSherpaOnnxAdapter } from '../../../src/app/infrastructure/asr/wasm-sherpa-onnx.adapter';
@@ -7,6 +6,8 @@ import { startError } from './errors';
 import { applyLanguage } from './i18n';
 import { memoryStore } from '../../../src/app/infrastructure/platform/key-value-store';
 import { isMessage, type RecorderReply, type ToRecorder } from './messages';
+import { createPunctuator } from './punctuator';
+import { finishText } from './recognized';
 
 /**
  * The recorder page: microphone, speech recognition (sherpa-onnx as WebAssembly, the model from
@@ -17,7 +18,9 @@ const api = extensionApi();
 const models = new OpfsSpeechModelManager({ prefs: memoryStore({}) });
 const engine = new WasmSherpaOnnxAdapter(models);
 const normalizer = new NegarNormalizerAdapter();
+const punctuator = createPunctuator();
 let negar = true;
+let punctuation = false;
 let recording = false;
 
 async function start(
@@ -25,6 +28,7 @@ async function start(
 ): Promise<RecorderReply> {
   try {
     negar = message.negar;
+    punctuation = message.punctuation;
     // Also maps a retired model's id to its successor and finds a stand-in for it.
     await models.useSavedChoice(message.modelId);
     if (!(await engine.isModelDownloaded())) {
@@ -42,8 +46,11 @@ async function stop(): Promise<RecorderReply> {
   recording = false;
   try {
     const { rawText } = await engine.stopAndTranscribe();
-    const text = fillGaps(rawText);
-    return { ok: true, text: negar ? normalizer.normalize(text) : text.trim() };
+    const finished = await finishText(rawText, {
+      punctuate: punctuation ? (text) => punctuator.punctuate(text) : undefined,
+      normalize: negar ? (text) => normalizer.normalize(text) : undefined,
+    });
+    return { ok: true, ...finished };
   } catch (e) {
     return { ok: false, error: 'failed', message: String(e) };
   }

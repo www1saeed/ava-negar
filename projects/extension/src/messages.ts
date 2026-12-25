@@ -17,7 +17,12 @@ export type ToBackground =
   /** A text field in this frame got the focus (the popup inserts there). */
   | { readonly type: 'field-focused' }
   /** The popup inserts its last text into the page. */
-  | { readonly type: 'insert-last'; readonly tabId: number; readonly text: string }
+  | {
+      readonly type: 'insert-last';
+      readonly tabId: number;
+      readonly text: string;
+      readonly addedEnd?: boolean;
+    }
   | { readonly type: 'open-options' }
   | { readonly type: 'recorder-ready' };
 
@@ -26,19 +31,30 @@ export type ToBackground =
  * with the start: Chrome's offscreen documents have no access to the add-on's storage.
  */
 export type ToRecorder =
-  | { readonly type: 'recorder-start'; readonly modelId: string | null; readonly negar: boolean }
+  | {
+      readonly type: 'recorder-start';
+      readonly modelId: string | null;
+      readonly negar: boolean;
+      readonly punctuation: boolean;
+    }
   | { readonly type: 'recorder-stop' }
   /** Is a recorder page there, and is it recording? (after the background was restarted) */
   | { readonly type: 'recorder-ping' };
 
 export type RecorderReply =
-  | { readonly ok: true; readonly text?: string; readonly recording?: boolean }
+  | {
+      readonly ok: true;
+      readonly text?: string;
+      /** See RecognizedText. */
+      readonly addedEnd?: boolean;
+      readonly recording?: boolean;
+    }
   | { readonly ok: false; readonly error: DictationError; readonly message: string };
 
 /** Background → content script. */
 export type ToContent =
   | { readonly type: 'shortcut' }
-  | { readonly type: 'insert'; readonly text: string }
+  | { readonly type: 'insert'; readonly text: string; readonly addedEnd?: boolean }
   | { readonly type: 'state'; readonly status: DictationStatus }
   | { readonly type: 'failed'; readonly error: DictationError };
 
@@ -48,6 +64,8 @@ export interface DictationState {
   /** The running dictation, so a restarted background can finish it. */
   readonly session?: Session;
   readonly lastText?: string;
+  /** See RecognizedText. */
+  readonly lastAddedEnd?: boolean;
   readonly lastError?: DictationError;
 }
 

@@ -339,6 +339,12 @@ describe('OpfsSpeechModelManager', () => {
     FakeFileHandle.writeError = null;
   });
 
+  it('does not wait for the answer whether it may store the model for good', async () => {
+    const { manager } = setup({ persist: () => new Promise(() => undefined) });
+    await manager.download(ID);
+    expect((await manager.state(ID)).installed).toBe(true);
+  });
+
   it('starts without any model on the device', async () => {
     const { manager } = setup();
     expect(await manager.state(ID)).toEqual({ installed: false, bytesOnDevice: 0 });

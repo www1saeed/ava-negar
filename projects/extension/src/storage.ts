@@ -17,12 +17,18 @@ export function extensionStore(api: ExtensionApi): KeyValueStore {
 export interface AddonSettings {
   /** Clean up the text with Negar. */
   readonly negar: boolean;
+  /** Add ، . ؟ (needs a model of its own). */
+  readonly punctuation: boolean;
   /** Show the microphone button at focused text fields. */
   readonly fieldButton: boolean;
 }
 
 export const SETTINGS_KEY = 'settings';
-export const DEFAULT_SETTINGS: AddonSettings = { negar: true, fieldButton: true };
+export const DEFAULT_SETTINGS: AddonSettings = {
+  negar: true,
+  punctuation: false,
+  fieldButton: true,
+};
 
 export async function loadSettings(api: ExtensionApi): Promise<AddonSettings> {
   const stored = (await api.storage.local.get(SETTINGS_KEY))[SETTINGS_KEY];

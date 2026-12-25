@@ -285,7 +285,8 @@ host permissions.
 - **Start a dictation:** the microphone button at a focused text field, the shortcut
   **Alt+Shift+A**, or the toolbar popup (insert the text into the page or copy it).
 - **Settings page:** download, choose and delete the speech model (stored in the add-on's own
-  OPFS), allow the microphone, Negar on/off, the field button on/off.
+  OPFS), allow the microphone, Negar on/off, [punctuation marks](#punctuation) on/off, the field button
+  on/off. An added full stop or comma at the end is left out in fields of one line, such as a search.
 - **Chrome/Edge:** the background service worker records in an offscreen document (the model
   stays loaded). **Firefox:** no offscreen documents and no microphone in the background page, so
   a small recorder window shows the dictation and closes after it.

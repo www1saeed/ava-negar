@@ -252,7 +252,8 @@ export class OpfsSpeechModelManager extends CatalogModelManager {
     if (free !== null && free < model.sizeBytes) {
       throw new Error(`NO_SPACE: ${Math.ceil(model.sizeBytes / 1e6)} MB`);
     }
-    await this.persist();
+    // Firefox asks the user: a question nobody answers must not hold the download.
+    void this.persist().catch((e: unknown) => console.warn(e));
 
     const models = await this.modelsDir();
     // Start clean: no stale marker or partial files from an earlier attempt.

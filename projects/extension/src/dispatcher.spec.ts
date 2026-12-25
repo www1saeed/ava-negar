@@ -46,7 +46,12 @@ describe('Dispatcher', () => {
       'recorder-stop': { ok: true, text: 'سلام' },
     });
     await dispatcher.handle({ type: 'toggle', source: 'page' }, page);
-    expect(host.send).toHaveBeenCalledWith({ type: 'recorder-start', modelId: null, negar: true });
+    expect(host.send).toHaveBeenCalledWith({
+      type: 'recorder-start',
+      modelId: null,
+      negar: true,
+      punctuation: false,
+    });
     expect(state()).toMatchObject({ status: 'recording' });
     await dispatcher.handle({ type: 'toggle', source: 'page' }, page);
     expect(host.release).toHaveBeenCalled();
