@@ -44,6 +44,37 @@ describe('SuggestionsStore', () => {
     expect(word.options[0]).toBe('موزوع');
   });
 
+  it('writes numbers in digits when asked to, marked and one tap away from the words', async () => {
+    const store = setup();
+    const said = 'این موزوع در سال هزار و نهصد و چهل موزوع شد';
+    expect(await dictate(store, said)).toContain('هزار و نهصد و چهل'); // Off by default.
+    TestBed.inject(AppSettings).setNumbers(true);
+    const text = await dictate(store, said);
+    expect(text).toBe('این موضوع در سال ۱۹۴۰ موضوع شد');
+    const number = store.at(text, text.indexOf('۴'))!;
+    expect(number).toMatchObject({
+      text: '۱۹۴۰',
+      kind: 'corrected',
+      corrected: true,
+      options: ['هزار و نهصد و چهل'],
+    });
+    // The places after the number still belong to their words.
+    expect(store.at(text, text.lastIndexOf('موضوع') + 1)).toMatchObject({
+      corrected: true,
+      text: 'موضوع',
+    });
+    // Going back to the words, or to another number, teaches nothing.
+    store.choose(text, number);
+    const back = text.replace('۱۹۴۰', 'هزار و نهصد و چهل');
+    store.edited(text, back, true);
+    store.update(back, 0);
+    await wait(20);
+    const learned = TestBed.inject(LearnedCorrections);
+    expect(learned.table().size).toBe(0);
+    store.edited(back, `${back} `, true);
+    expect(learned.table().size).toBe(0);
+  });
+
   it('keeps a word in doubt as recognized and offers the other spelling first', async () => {
     const doubt = {
       start: 0,

@@ -336,6 +336,7 @@ export class TranscriberPage implements OnInit {
             text: this.store.text(),
             raw: this.store.rawText(),
             gaps: this.store.openGaps(),
+            numbers: this.store.numbers(),
           }),
         );
       } catch {
@@ -352,7 +353,8 @@ export class TranscriberPage implements OnInit {
       if (!saved) return;
       sessionStorage.removeItem(CARRY_OVER);
       const draft = parseDraft(saved);
-      if (draft?.text || draft?.raw) this.store.load(draft.text, draft.raw, draft.gaps);
+      if (draft?.text || draft?.raw)
+        this.store.load(draft.text, draft.raw, draft.gaps, draft.numbers);
     } catch {
       // Nothing to carry over.
     }

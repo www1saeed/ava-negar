@@ -1,3 +1,5 @@
+import { insideNumber } from './number-words';
+
 /** When a word was spoken, in milliseconds from the start of the audio. */
 export interface WordTime {
   readonly start: number;
@@ -69,8 +71,9 @@ export function breakAtPauses(text: string, words: readonly (WordTime | null)[] 
     const [last, next] = [words[word - 1], words[word]];
     const pause = last && next ? next.start - last.end : 0;
     if (pause < PARAGRAPH_PAUSE_MS || since < MIN_PARAGRAPH_WORDS) return space;
-    // Parts of one word: the cleanup joins them only within a line.
+    // Parts of one word or number: the cleanup joins them only within a line.
     if (PREFIX.test(spoken[word - 1]) || SUFFIX.test(spoken[word])) return space;
+    if (insideNumber(spoken[word - 1], spoken[word])) return space;
     since = 0;
     return `${before}\n`;
   });

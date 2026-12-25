@@ -16,6 +16,8 @@ export interface Span {
   readonly uncertain?: boolean;
   /** For corrected spans: the change came from a learned correction. */
   readonly learned?: boolean;
+  /** For corrected spans: a number in words, now in digits. */
+  readonly number?: boolean;
 }
 
 /** One change between two versions of a text: old[start, oldEnd) became next[start, newEnd). */

@@ -120,6 +120,24 @@
           </label>
         }
       </fieldset>
+      <div class="settings-group">
+        <label class="settings-row">
+          <input
+            type="checkbox"
+            class="settings-check"
+            aria-labelledby="numbers-label"
+            aria-describedby="numbers-hint"
+            [checked]="settings.numbers()"
+            (change)="settings.setNumbers($any($event.target).checked)"
+          />
+          <span>
+            <span id="numbers-label" class="block font-medium">{{ t().prefs.numbers }}</span>
+            <span id="numbers-hint" class="block text-sm text-slate-500">{{
+              t().prefs.numbersHint
+            }}</span>
+          </span>
+        </label>
+      </div>
       <app-learned-panel />
     }
 

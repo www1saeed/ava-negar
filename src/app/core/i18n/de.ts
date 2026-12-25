@@ -264,6 +264,9 @@ export const DE: Messages = {
     colloquialKeep: 'Wie gesprochen lassen',
     colloquialOffer: 'Schriftform anbieten',
     colloquialReplace: 'In Schriftform schreiben',
+    numbers: 'Zahlen als Ziffern',
+    numbersHint:
+      'هزار و نهصد و چهل wird in neuem Text zu ۱۹۴۰. Einzelne Wörter wie سه oder پنجاه bleiben, außer bei Prozent und Datum. Ein Tipp auf die Zahl führt zurück.',
     input: 'Eingabe',
     keyboard: 'Persische Bildschirmtastatur zeigen',
     characterBar: 'Leiste mit Halbleerzeichen und Satzzeichen über der Tastatur',

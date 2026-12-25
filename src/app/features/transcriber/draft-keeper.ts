@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { deviceDraftStorage, type DraftStorage } from '../../infrastructure/platform/draft-storage';
+import type { NumberPlace } from '../suggestions/suggestions.store';
 import { TranscriberStore } from './transcriber.store';
 
 export const DRAFT_STORAGE = new InjectionToken<DraftStorage>('DRAFT_STORAGE', {
@@ -20,17 +21,23 @@ export interface Draft {
   readonly text: string;
   readonly raw: string;
   readonly gaps: readonly number[];
+  /** Numbers written in digits, with their words; left out when there are none. */
+  readonly numbers?: readonly NumberPlace[];
 }
+
+const isNumberPlace = (n: unknown): n is NumberPlace =>
+  Array.isArray(n) && Number.isInteger(n[0]) && Number.isInteger(n[1]) && typeof n[2] === 'string';
 
 /** Reads a stored draft; null when there is none or it is not readable. */
 export function parseDraft(stored: string | null): Draft | null {
   if (!stored) return null;
   try {
-    const { text, raw, gaps } = JSON.parse(stored) as Record<string, unknown>;
+    const { text, raw, gaps, numbers } = JSON.parse(stored) as Record<string, unknown>;
     return {
       text: typeof text === 'string' ? text : '',
       raw: typeof raw === 'string' ? raw : '',
       gaps: Array.isArray(gaps) ? gaps.filter((g): g is number => typeof g === 'number') : [],
+      ...(Array.isArray(numbers) ? { numbers: numbers.filter(isNumberPlace) } : {}),
     };
   } catch {
     return null;
@@ -86,7 +93,7 @@ export class DraftKeeper {
     this.stored = stored;
     const draft = parseDraft(stored);
     if (draft && !this.store.text() && !this.store.rawText()) {
-      this.store.load(draft.text, draft.raw, draft.gaps);
+      this.store.load(draft.text, draft.raw, draft.gaps, draft.numbers);
     }
     this.ready.set(true);
   }
@@ -96,7 +103,8 @@ export class DraftKeeper {
     const text = this.store.text();
     const raw = this.store.rawText();
     const gaps = this.store.openGaps();
-    return text.trim() ? { text, raw, gaps } : null;
+    const numbers = this.store.numbers();
+    return text.trim() ? { text, raw, gaps, ...(numbers.length ? { numbers } : {}) } : null;
   }
 
   private flush(): void {

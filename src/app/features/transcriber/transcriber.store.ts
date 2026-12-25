@@ -15,6 +15,7 @@ import {
 } from '../../core/domain';
 import { AppSettings } from '../../core/settings/app-settings';
 import {
+  type NumberPlace,
   type Correction,
   SuggestionsStore,
   type WordPlace,
@@ -283,13 +284,26 @@ export class TranscriberStore {
    * Puts back text carried over a reload (e.g. into a new app version), with the gaps still open
    * in it. Only places that still hold a gap are taken, never an ellipsis in general.
    */
-  load(text: string, rawText: string, gaps: readonly number[] = []): void {
+  load(
+    text: string,
+    rawText: string,
+    gaps: readonly number[] = [],
+    numbers: readonly NumberPlace[] = [],
+  ): void {
     this.rawText.set(rawText);
     this.setText(text, false);
     const open = gaps.filter(
       (at) => Number.isInteger(at) && text.slice(at, at + RECOGNIZER_GAP.length) === RECOGNIZER_GAP,
     );
     this.suggestions?.placeGaps(open, 0);
+    this.suggestions?.placeNumbers(
+      numbers.filter(([start, end]) => /^[۰-۹][^\n]*$/u.test(text.slice(start, end))),
+    );
+  }
+
+  /** Numbers in digits that can go back to their words (for a reload). */
+  numbers(): readonly NumberPlace[] {
+    return this.suggestions?.numbersIn(this.text()) ?? [];
   }
 
   /** Where the gaps not yet filled in or kept stand in the editor text (for a reload). */

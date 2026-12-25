@@ -53,6 +53,9 @@ describe('breakAtPauses', () => {
   it('does not split a word written in two parts', () => {
     const parts = text.replace('w9 w10 ', 'می رود ').replace('w15', 'ها');
     expect(breakAtPauses(parts, times({ 10: 4000, 15: 4000 }))).toBe(parts);
+    const number = text.replace('w9 w10 w11 w12', 'هزار و نهصد و');
+    expect(breakAtPauses(number, times({ 10: 4000 }))).toBe(number);
+    expect(breakAtPauses(number, times({ 11: 4000 }))).toBe(number);
   });
 
   it('changes nothing without times', () => {
