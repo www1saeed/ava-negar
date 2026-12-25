@@ -34,6 +34,9 @@ const TEXTS = {
     micDenied: 'Not allowed. Allow it in the browser’s site settings for this add-on.',
     options: 'Options',
     negar: 'Clean up the text with Negar',
+    punctuation: (mb: number) => `Add punctuation marks (downloads ${mb} MB once; some are wrong)`,
+    punctuationMissing: 'The model for punctuation is no longer here. Tick to download it again.',
+    punctuationRemove: 'Delete the model for punctuation',
     fieldButton: 'Show a microphone button at text fields',
     shortcutHint: 'Start and stop a dictation in any text field with Alt+Shift+A.',
     changeShortcut: 'Change shortcut',
@@ -74,6 +77,11 @@ const TEXTS = {
       'Nicht erlaubt. Erlaube es in den Website-Einstellungen des Browsers für dieses Add-on.',
     options: 'Optionen',
     negar: 'Text mit Negar bereinigen',
+    punctuation: (mb: number) =>
+      `Satzzeichen setzen (lädt einmalig ${mb} MB; einzelne sitzen falsch)`,
+    punctuationMissing:
+      'Das Modell für Satzzeichen ist nicht mehr da. Setze das Häkchen, um es wieder zu laden.',
+    punctuationRemove: 'Modell für Satzzeichen löschen',
     fieldButton: 'Mikrofon-Taste an Textfeldern zeigen',
     shortcutHint: 'Ein Diktat in jedem Textfeld mit Alt+Umschalt+A starten und beenden.',
     changeShortcut: 'Tastenkürzel ändern',
@@ -113,6 +121,10 @@ const TEXTS = {
     micDenied: 'مجاز نیست. در تنظیمات سایت مرورگر برای این افزونه اجازه دهید.',
     options: 'گزینه‌ها',
     negar: 'پاک‌سازی متن با نگار',
+    punctuation: (mb: number) =>
+      `افزودن نشانه‌گذاری (یک بار ${mb} مگابایت بارگیری می‌شود؛ گاهی اشتباه می‌کند)`,
+    punctuationMissing: 'مدل نشانه‌گذاری دیگر اینجا نیست. برای بارگیری دوباره تیک بزنید.',
+    punctuationRemove: 'حذف مدل نشانه‌گذاری',
     fieldButton: 'نمایش دکمهٔ میکروفون کنار کادرهای متن',
     shortcutHint: 'در هر کادر متنی با Alt+Shift+A گفتار را شروع و تمام کنید.',
     changeShortcut: 'تغییر میان‌بر',

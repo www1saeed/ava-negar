@@ -131,6 +131,7 @@ export class Dispatcher {
         type: 'recorder-start',
         modelId: typeof modelId === 'string' ? modelId : null,
         negar: settings.negar,
+        punctuation: settings.punctuation,
       });
     } catch (e) {
       reply = { ok: false, error: 'failed', message: String(e) };
@@ -157,7 +158,11 @@ export class Dispatcher {
     const text = reply.text ?? '';
     await this.setStatus('idle', session, { lastText: text });
     if (session?.source === 'page' && session.tabId !== undefined && text) {
-      await this.toTab(session.tabId, { type: 'insert', text }, session.frameId);
+      await this.toTab(
+        session.tabId,
+        { type: 'insert', text, addedEnd: reply.addedEnd },
+        session.frameId,
+      );
     }
   }
 

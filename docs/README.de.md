@@ -293,7 +293,8 @@ keine Host-Berechtigungen.
 - **Diktat starten:** die Mikrofon-Taste am fokussierten Textfeld, das Tastenkürzel
   **Alt+Umschalt+A** oder das Popup in der Symbolleiste (Text in die Seite einfügen oder kopieren).
 - **Einstellungsseite:** Sprachmodell laden, wählen und löschen (im eigenen OPFS des Add-ons),
-  Mikrofon erlauben, Negar an/aus, Feld-Taste an/aus.
+  Mikrofon erlauben, Negar an/aus, [Satzzeichen](#satzzeichen) an/aus, Feld-Taste an/aus. In einzeiligen
+  Feldern wie einer Suche entfällt ein gesetzter Punkt oder ein gesetztes Komma am Ende.
 - **Chrome/Edge:** Der Service Worker nimmt in einem Offscreen-Dokument auf (das Modell bleibt
   geladen). **Firefox:** keine Offscreen-Dokumente und kein Mikrofon in der Hintergrundseite, daher
   zeigt ein kleines Aufnahmefenster das Diktat und schließt sich danach.

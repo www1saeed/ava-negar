@@ -24,11 +24,31 @@ for (const browser of ['chrome', 'firefox']) {
     outdir: out,
     bundle: true,
     format: 'iife',
+    // Only the app's Angular build needs it; the add-on names its worker file itself.
+    define: { 'import.meta.url': '""' },
     minify: true,
     target: browser === 'chrome' ? 'chrome116' : 'firefox128',
     legalComments: 'none',
     logLevel: 'warning',
   });
+  // The worker that adds punctuation marks, and ONNX Runtime for it.
+  await build({
+    entryPoints: {
+      'punctuation-worker': join(repo, 'src/app/infrastructure/punctuation/punctuation.worker.ts'),
+    },
+    outdir: out,
+    bundle: true,
+    format: 'esm',
+    minify: true,
+    target: browser === 'chrome' ? 'chrome116' : 'firefox128',
+    legalComments: 'none',
+    logLevel: 'warning',
+  });
+  await mkdir(join(out, 'onnxruntime'));
+  await cp(
+    join(repo, 'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm'),
+    join(out, 'onnxruntime/ort-wasm-simd-threaded.wasm'),
+  );
   await cp(join(here, 'public'), out, { recursive: true });
   await cp(join(repo, 'public', 'icons'), join(out, 'icons'), { recursive: true });
   // The recognizer: the worker and the sherpa-onnx WebAssembly build, as in the web app.

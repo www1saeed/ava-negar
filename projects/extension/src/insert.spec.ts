@@ -26,6 +26,28 @@ describe('insertText', () => {
     expect(input.value).toBe('سلام دنیا');
   });
 
+  it('leaves an added mark out of a field of one line and out of a sentence', () => {
+    document.body.innerHTML = '<input><textarea>هوا خوب است</textarea>';
+    const input = document.querySelector('input')!;
+    insertText(input, 'هوای تهران.', true);
+    expect(input.value).toBe('هوای تهران');
+    input.value = '';
+    insertText(input, 'هوا چطور است؟', true);
+    expect(input.value).toBe('هوا چطور است؟');
+    // The speaker's own mark stays.
+    input.value = '';
+    insertText(input, 'سلام.');
+    expect(input.value).toBe('سلام.');
+
+    const area = document.querySelector('textarea')!;
+    area.setSelectionRange(3, 3);
+    insertText(area, 'امروز.', true);
+    expect(area.value).toBe('هوا امروز خوب است');
+    area.setSelectionRange(area.value.length, area.value.length);
+    insertText(area, 'برویم.', true);
+    expect(area.value).toBe('هوا امروز خوب است برویم.');
+  });
+
   it('writes into an editable element at the selection', () => {
     document.body.innerHTML = '<div contenteditable="true">سلام</div>';
     const div = document.querySelector('div')!;
