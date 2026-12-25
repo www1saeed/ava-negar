@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, PendingTasks, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { AUDIO_FILE_PICKER, SPEECH_TO_TEXT_ENGINE, TEXT_NORMALIZER } from '../../core/di/tokens';
 import {
   breakAtPauses,
@@ -12,6 +12,7 @@ import {
   type TranscriptionProgress,
   type TranscriptionResult,
   type WordTime,
+  type SpokenAudio,
 } from '../../core/domain';
 import { AppSettings } from '../../core/settings/app-settings';
 import {
@@ -29,10 +30,21 @@ import {
   rawPosition,
   type TextRange,
 } from './insertion';
+import { type SpokenPlace, SpokenWords } from './spoken-words';
 import { diffWords } from './word-diff';
 
 export type ModelStatus = 'checking' | 'missing' | 'downloading' | 'ready' | 'error';
 export type RecordingStatus = 'idle' | 'recording' | 'transcribing';
+
+/** A dictation on its way into the text. */
+interface Piece {
+  readonly segment: string;
+  readonly shown: string;
+  readonly correction: Correction | null;
+  readonly gaps: readonly number[];
+  readonly words?: readonly (WordTime | null)[];
+  readonly audio?: SpokenAudio;
+}
 
 /** State and use cases of the transcriber screen. Signals only, no RxJS. */
 @Injectable()
@@ -43,6 +55,8 @@ export class TranscriberStore {
   private readonly pendingTasks = inject(PendingTasks);
   /** Word suggestions, where the screen provides them. */
   private readonly suggestions = inject(SuggestionsStore, { optional: true });
+  /** The audio of the text, where the screen provides it. */
+  private readonly spoken = inject(SpokenWords, { optional: true });
 
   readonly modelStatus = signal<ModelStatus>('checking');
   readonly downloadPercent = signal(0);
@@ -107,6 +121,19 @@ export class TranscriberStore {
   );
   readonly canTranscribeFile = this.canRecord;
   readonly hasText = computed(() => this.text().trim().length > 0);
+
+  constructor() {
+    // Turned off: the audio goes at once.
+    effect(() => {
+      if (!this.settings.listen()) this.spoken?.clear();
+    });
+  }
+
+  /** Where this word can be heard; null while the microphone would hear it too. */
+  spokenAt(word: TextRange): SpokenPlace | null {
+    if (this.recordingStatus() === 'recording' || this.pendingAction() === 'starting') return null;
+    return this.spoken?.find(this.rawText(), this.text(), word) ?? null;
+  }
 
   /** (Re)checks the active model. A running download re-checks itself when it ends. */
   /** `before` must settle first: what the model's first load (the warm-up) depends on. */
@@ -223,9 +250,9 @@ export class TranscriberStore {
   private async convertFile(file: PickedAudioFile): Promise<void> {
     const watch = this.watchTranscription();
     try {
-      const { rawText, words } = await this.engine.transcribeAudioFile(file.uri, watch);
+      const { rawText, words, audio } = await this.engine.transcribeAudioFile(file.uri, watch);
       this.endTranscription();
-      await this.append(rawText, words);
+      await this.append(rawText, words, audio);
     } catch (e) {
       const partial = this.progress();
       this.endTranscription();
@@ -246,6 +273,7 @@ export class TranscriberStore {
     this.cancellable.set(true);
     return {
       signal: this.transcription.signal,
+      keepAudio: !!this.spoken && this.settings.listen(),
       onProgress: (progress: TranscriptionProgress) => this.progress.set(progress),
     };
   }
@@ -326,6 +354,8 @@ export class TranscriberStore {
     const text = this.text();
     this.rawText.set('');
     this.text.set('');
+    // Not for the undo either: cleared means gone.
+    this.spoken?.clear();
     this.error.set(null);
     const restoreSuggestions = this.suggestions?.reset();
     return () => {
@@ -390,6 +420,7 @@ export class TranscriberStore {
 
   private async start(): Promise<void> {
     this.error.set(null);
+    this.spoken?.stop();
     this.pendingAction.set('starting');
     try {
       let interrupted = false;
@@ -449,12 +480,17 @@ export class TranscriberStore {
   }
 
   private async appendRecording(result: TranscriptionResult): Promise<void> {
-    await this.append(result.rawText, result.words);
+    await this.append(result.rawText, result.words, result.audio);
     if (result.interrupted) this.fail(new SpeechError('RECORDING_CUT'), false);
   }
 
-  private async append(segment: string, words?: readonly (WordTime | null)[]): Promise<void> {
+  private async append(
+    segment: string,
+    words?: readonly (WordTime | null)[],
+    heard?: SpokenAudio,
+  ): Promise<void> {
     if (!segment.trim()) {
+      heard?.release();
       // Without a word the screen would look as if nothing had happened.
       this.fail(new SpeechError('NO_SPEECH'), false);
       return;
@@ -486,18 +522,23 @@ export class TranscriberStore {
     for (let at = shown.indexOf(GAP_SLOT); at >= 0; at = shown.indexOf(GAP_SLOT, at + 1))
       gaps.push(at);
     shown = shown.replaceAll(GAP_SLOT, RECOGNIZER_GAP);
+    // Turned off meanwhile, or nothing to find in it (Whisper gives no times).
+    const audio = this.settings.listen() && words?.some(Boolean) ? heard : undefined;
+    if (!audio) heard?.release();
     // Read before the text changes, which puts the cursor of a textarea at its end.
     const point = insertionPoint(this.text(), this.cursor());
-    const before = { raw: this.rawText(), text: this.text() };
-    const appended = this.insert(segment, shown, null, correction, gaps);
+    const before = { raw: this.rawText(), text: this.text(), spoken: this.spoken?.snapshot() };
+    const piece: Piece = { segment, shown, correction, gaps, words, audio };
+    const appended = this.insert(piece, null);
     if (!point) return;
     /** From one place to the other, as long as nobody has changed the text. */
     const move = (from: string, spans: Spans, to: TextRange | null): Insertion | null => {
       if (this.text() !== from) return null;
       this.rawText.set(before.raw);
       this.text.set(before.text);
+      if (before.spoken) this.spoken?.restore(before.spoken);
       if (spans) this.suggestions?.restore(spans);
-      return this.insert(segment, shown, to, correction, gaps);
+      return this.insert(piece, to);
     };
     type Spans = ReturnType<SuggestionsStore['snapshot']> | undefined;
     const replaces = point.start !== point.end;
@@ -526,17 +567,13 @@ export class TranscriberStore {
   }
 
   /** Puts a dictation at `point`, or at the end for null, with its corrections and gaps. */
-  private insert(
-    segment: string,
-    shown: string,
-    point: TextRange | null,
-    correction: Correction | null,
-    gaps: readonly number[],
-  ): Insertion {
+  private insert(piece: Piece, point: TextRange | null): Insertion {
+    const { segment, shown, correction, gaps, words, audio } = piece;
     const [raw, text] = [this.rawText(), this.text()];
     const result = point ? insertAt(text, shown, point) : insertAtEnd(text, shown);
+    const at = point ? rawPosition(raw, text, point.end) : raw.length;
+    this.spoken?.insert(raw, at, segment, words, audio);
     if (point) {
-      const at = rawPosition(raw, text, point.end);
       this.rawText.set(insertAt(raw, segment, { start: at, end: at }).text);
     } else {
       this.rawText.set(insertAtEnd(raw, segment).text);

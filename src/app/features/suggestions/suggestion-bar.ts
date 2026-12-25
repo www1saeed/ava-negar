@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
+import { Icon } from '../../shared/icon';
 import type { EditorWord } from './suggestions.store';
 
 /**
@@ -23,6 +24,7 @@ import type { EditorWord } from './suggestions.store';
  */
 @Component({
   selector: 'app-suggestion-bar',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Arrow keys on the host: the toolbar itself is no Tab stop, its buttons are.
   host: {
@@ -81,15 +83,29 @@ import type { EditorWord } from './suggestions.store';
           [attr.dir]="i18n.dir()"
           >{{ reason() }}</span
         >
+        @if (playable()) {
+          <button
+            type="button"
+            class="kbd-key shrink-0 px-2 text-amber-900"
+            [attr.tabindex]="focusIndex() === 0 ? 0 : -1"
+            [attr.aria-label]="t().suggestions.listen(word().text)"
+            [title]="t().suggestions.listen(word().text)"
+            (mousedown)="$event.preventDefault()"
+            (focus)="focusIndex.set(0)"
+            (click)="played.emit()"
+          >
+            <app-icon name="listen" [size]="18" />
+          </button>
+        }
         @for (option of word().options; track option; let i = $index) {
           <button
             type="button"
             class="kbd-key shrink-0 gap-1 px-3"
             lang="fa"
-            [attr.tabindex]="i === focusIndex() ? 0 : -1"
+            [attr.tabindex]="first() + i === focusIndex() ? 0 : -1"
             [attr.aria-label]="t().suggestions.pick(option)"
             (mousedown)="$event.preventDefault()"
-            (focus)="focusIndex.set(i)"
+            (focus)="focusIndex.set(first() + i)"
             (click)="picked.emit(option)"
           >
             @if (i < 9) {
@@ -111,10 +127,10 @@ import type { EditorWord } from './suggestions.store';
           type="button"
           class="shrink-0 px-2 text-sm text-amber-900 underline underline-offset-4"
           [attr.dir]="i18n.dir()"
-          [attr.tabindex]="focusIndex() === word().options.length ? 0 : -1"
+          [attr.tabindex]="focusIndex() === first() + word().options.length ? 0 : -1"
           [attr.aria-label]="t().suggestions.editLabel(word().text)"
           (mousedown)="$event.preventDefault()"
-          (focus)="focusIndex.set(word().options.length)"
+          (focus)="focusIndex.set(first() + word().options.length)"
           (click)="editing.set(true)"
         >
           {{ t().suggestions.edit }}
@@ -124,10 +140,10 @@ import type { EditorWord } from './suggestions.store';
             type="button"
             class="shrink-0 px-2 text-sm text-amber-900 underline underline-offset-4"
             [attr.dir]="i18n.dir()"
-            [attr.tabindex]="focusIndex() === word().options.length + 1 ? 0 : -1"
+            [attr.tabindex]="focusIndex() === first() + word().options.length + 1 ? 0 : -1"
             [attr.aria-label]="t().suggestions.keepLabel(word().text)"
             (mousedown)="$event.preventDefault()"
-            (focus)="focusIndex.set(word().options.length + 1)"
+            (focus)="focusIndex.set(first() + word().options.length + 1)"
             (click)="kept.emit()"
           >
             {{ t().suggestions.keep }}
@@ -141,6 +157,9 @@ export class SuggestionBar {
   readonly word = input.required<EditorWord>();
   /** More spellings for the word are being searched. */
   readonly searching = input(false);
+  /** What was said for the word can be played. */
+  readonly playable = input(false);
+  readonly played = output<void>();
   /** A variant tapped, or a word typed in its place. */
   readonly picked = output<string>();
   readonly kept = output<void>();
@@ -153,6 +172,8 @@ export class SuggestionBar {
   protected readonly t = this.i18n.t;
   /** The button that takes the Tab stop. */
   protected readonly focusIndex = signal(0);
+  /** Position of the first variant among the buttons. */
+  protected readonly first = computed(() => (this.playable() ? 1 : 0));
   /** The field for a typed replacement is open. */
   protected readonly editing = signal(false);
   private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
@@ -180,8 +201,11 @@ export class SuggestionBar {
     // Another word: start again at its first variant, without the field.
     effect(() => {
       this.place();
-      this.focusIndex.set(0);
       this.editing.set(false);
+    });
+    effect(() => {
+      this.place();
+      this.focusIndex.set(this.first());
     });
     // The field opens with the word selected, ready to be typed over.
     afterRenderEffect(() => {

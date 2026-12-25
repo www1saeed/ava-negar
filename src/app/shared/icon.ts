@@ -27,6 +27,7 @@ import {
   Share2,
   Trash2,
   Undo2,
+  Volume2,
   X,
 } from 'lucide';
 
@@ -54,6 +55,7 @@ const ICONS = {
   search: Search,
   back: ChevronLeft,
   forward: ChevronRight,
+  listen: Volume2,
 } satisfies Record<string, IconNode>;
 
 export type IconName = keyof typeof ICONS;

@@ -168,6 +168,11 @@ export interface OfflineAsrPlugin {
 
   /** Recordings an earlier run of the app left behind, oldest first; none while recording. */
   getRecordings(): Promise<{ recordings: RecordingResult[] }>;
+  /**
+   * Keeps a recording that is text now for listening: it is no longer offered by `getRecordings`,
+   * which deletes it when the page starts again. `deleteRecording` takes the returned path.
+   */
+  keepRecording(options: { filePath: string }): Promise<{ filePath: string }>;
   /** Deletes earlier recordings, except those at `keep`. */
   startRecording(options?: { keep?: string[] }): Promise<void>;
   /** Deletes a recording once its text has arrived or the user discards it. */

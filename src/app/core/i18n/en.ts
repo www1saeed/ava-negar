@@ -197,7 +197,7 @@ export const EN: Messages = {
     positionLabel: (at: string, n: string) => `Uncertain word ${at} of ${n}`,
     next: 'Next uncertain word',
     nextHint:
-      'Next uncertain word (Alt+↓, back: Alt+↑). Alt+1 … 9 picks a variant, Esc keeps the word.',
+      'Next uncertain word (Alt+↓, back: Alt+↑). Alt+1 … 9 picks a variant, Alt+0 plays the word, Esc keeps the word.',
     bar: (word: string) => `Options for “\u2068${word}\u2069”`,
     pick: (option: string) => `Use “\u2068${option}\u2069”`,
     keep: 'Keep',
@@ -208,6 +208,8 @@ export const EN: Messages = {
     editField: 'Correct word',
     editApply: 'Use',
     editCancel: 'Cancel',
+    listen: (word: string) => `Listen to “\u2068${word}\u2069” in the audio (Alt+0)`,
+    listenFailed: 'This audio cannot be played.',
     keepLabel: (word: string) => `Keep “\u2068${word}\u2069”`,
     count: (n: number, shown: string) =>
       n === 1 ? '1 uncertain word' : `${shown} uncertain words`,
@@ -256,6 +258,9 @@ export const EN: Messages = {
     colloquialKeep: 'Keep as spoken',
     colloquialOffer: 'Offer the written form',
     colloquialReplace: 'Write them out',
+    listen: 'Listen to words',
+    listenHint:
+      'Tapping a word shows a button that plays what was said. For this, the audio stays on the device until you clear the text, close the app or turn this off. Not with Whisper.',
     numbers: 'Numbers as digits',
     numbersHint:
       'هزار و نهصد و چهل becomes ۱۹۴۰ in new text. Single words such as سه or پنجاه stay, except in percentages and dates. Tap the number to go back.',

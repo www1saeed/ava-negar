@@ -6,12 +6,14 @@ import {
   type SpeechErrorCode,
   type LevelCallback,
   type SpeechToTextEngine,
+  type SpokenAudio,
   type TranscriptionOptions,
   type TranscriptionResult,
   type WordTime,
   wordTimes,
 } from '../../core/domain';
 import type { CatalogModelManager } from './catalog-model-manager';
+import { pcmWav } from './wasm/pcm-wav';
 import {
   type AudioCapture,
   type RecordedAudio,
@@ -132,10 +134,12 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   private async transcribeBytes(
     bytes: ArrayBuffer,
     unreadable: SpeechErrorCode,
-    { onProgress, signal }: TranscriptionOptions = {},
+    { onProgress, signal, keepAudio }: TranscriptionOptions = {},
   ): Promise<FileTranscriptionResult> {
     const samples = await coded(unreadable, () => this.audio.decode(bytes));
     await coded('MODEL_LOAD_FAILED', () => this.loadModel());
+    // Before the worker takes the pieces away and their level is raised.
+    const heard = keepAudio ? pcmWav(samples) : null;
     const texts: string[] = [];
     let words: (WordTime | null)[] = [];
     let done = 0;
@@ -159,7 +163,7 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
         percent: Math.round((done / samples.length) * 100),
       });
     }
-    return { rawText: texts.join(' '), words };
+    return { rawText: texts.join(' '), words, ...(heard ? { audio: spokenAudio(heard) } : {}) };
   }
 
   /**
@@ -203,6 +207,12 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
         // A failed warm-up shows up again (with its error) on the first transcription.
       });
   }
+}
+
+/** In the memory of the page, so it ends with it at the latest. */
+function spokenAudio(audio: Blob): SpokenAudio {
+  const url = URL.createObjectURL(audio);
+  return { url, release: () => URL.revokeObjectURL(url) };
 }
 
 /** Runs one step; its failure gets `code`, unless the error says more. */

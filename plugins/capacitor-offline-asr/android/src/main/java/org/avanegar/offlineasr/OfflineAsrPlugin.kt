@@ -59,6 +59,9 @@ class OfflineAsrPlugin : Plugin() {
     }
 
     private val recordings by lazy { File(context.cacheDir, "recordings") }
+
+    /** Recordings that are text now, kept while the page shows it, to listen to single words. */
+    private val heard by lazy { File(context.cacheDir, "heard") }
     private val recorder by lazy {
         Pcm16Recorder(
             AudioDecoder.TARGET_RATE,
@@ -291,6 +294,8 @@ class OfflineAsrPlugin : Plugin() {
     fun getRecordings(call: PluginCall) {
         io.execute {
             try {
+                // Asked once by a page that starts: what an earlier one kept for listening is over.
+                heard.deleteRecursively()
                 val found = if (recorder.isRecording) emptyList() else Pcm16Recorder.leftovers(recordings, AudioDecoder.TARGET_RATE)
                 call.resolve(JSObject().apply { put("recordings", JSArray(found.map(::recording))) })
             } catch (e: Exception) {
@@ -313,7 +318,16 @@ class OfflineAsrPlugin : Plugin() {
 
     /** The file at [path] if it is a recording of this app, else null: nothing else may be deleted. */
     private fun ownRecording(path: String): File? =
-        File(path).takeIf { it.parentFile?.canonicalFile == recordings.canonicalFile }
+        File(path).takeIf { it.parentFile?.canonicalFile in listOf(recordings.canonicalFile, heard.canonicalFile) }
+
+    @PluginMethod
+    fun keepRecording(call: PluginCall) {
+        val file = call.getString("filePath")?.let(::ownRecording) ?: return call.reject("Not a recording of this app")
+        heard.mkdirs()
+        val kept = File(heard, file.name)
+        if (!file.renameTo(kept)) return call.reject("The recording could not be kept")
+        call.resolve(JSObject().apply { put("filePath", kept.absolutePath) })
+    }
 
     @PluginMethod
     fun discardRecording(call: PluginCall) {
@@ -507,6 +521,7 @@ class OfflineAsrPlugin : Plugin() {
         RecordingService.stop(context)
         // Not deleted: it is offered at the next start (getRecordings).
         if (recorder.isRecording) runCatching { recorder.stop() }
+        heard.deleteRecursively()
         io.shutdownNow()
         inference.execute { engine.release() }
         inference.shutdown()
