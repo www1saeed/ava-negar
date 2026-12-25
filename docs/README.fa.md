@@ -239,7 +239,7 @@ SHA-256 و اندازهٔ هر فایل تعریف شده‌اند. با دکم�
 
 ## افزونهٔ مرورگر
 
-نصب از فروشگاه: [Chrome](https://chromewebstore.google.com/detail/mnofgaomjnnadjpkkkebpfkfnjmfablf)، [Edge](https://microsoftedge.microsoft.com/addons/detail/eidddpadcelcgigafagghpahojpabnop) یا [Firefox](https://addons.mozilla.org/firefox/addon/ava/). سپس تنظیمات آن را باز کنید (نماد نوار ابزار ← **تنظیمات**)، یک بار مدل گفتاری را بارگیری کنید و اجازهٔ
+نصب از فروشگاه: [Chrome](https://chromewebstore.google.com/detail/mnofgaomjnnadjpkkkebpfkfnjmfablf)، [Edge](https://microsoftedge.microsoft.com/addons/detail/eidddpadcelcgigafagghpahojpabnop) یا [Firefox](https://addons.mozilla.org/firefox/addon/ava/). سپس تنظیمات آن را باز کنید (نماد نوار ابزار، شاید پشت نماد پازل ← **تنظیمات**)، یک بار مدل گفتاری را بارگیری کنید و اجازهٔ
 میکروفون را بدهید. در یک کادر متنی کلیک کنید، دکمهٔ میکروفون درون آن یا **Alt+Shift+A** را بزنید، صحبت کنید و دوباره بزنید.
 
 `projects/extension` یک افزونهٔ Manifest V3 برای **Chrome/Edge و Firefox** است: گفتار فارسی در هر

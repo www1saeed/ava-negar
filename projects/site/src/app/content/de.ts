@@ -18,7 +18,7 @@ export const DE: SiteContent = {
     title: 'AVA Negar – Persische Sprache zu Text, offline',
     tagline: 'Persisch sprechen, sauberen persischen Text bekommen. Auf dem Gerät, ohne Internet.',
     description:
-      'Kostenlose persische Spracherkennung offline für Android, Web, iPhone (PWA) und Chrome/Firefox: diktieren oder Audiodateien umwandeln, mit Negar bereinigt. Ohne Cloud.',
+      'Kostenlose persische Spracherkennung offline für Android, Web, iPhone (PWA) und Chrome/Edge/Firefox: diktieren oder Audio umwandeln, mit Negar bereinigt. Ohne Cloud.',
     intro:
       'AVA Negar wandelt persische Sprache direkt auf dem Handy oder Computer in Text um. Keine Cloud, kein Konto: Was du diktierst, verlässt das Gerät nie. Danach bereinigt Negar den Text, mit korrekten persischen Buchstaben, Halbleerzeichen und Satzzeichen.',
     primary: 'Persisches Diktat starten',
@@ -268,8 +268,8 @@ export const DE: SiteContent = {
           title: 'Lizenzen',
           list: [
             'AVA Negar: siehe Repository auf GitHub.',
-            'sherpa-onnx: Apache-2.0.',
-            'Shenava-Modelle: cc-by-nc-4.0 (nicht-kommerziell); Whisper: MIT.',
+            'sherpa-onnx: Apache-2.0; ONNX Runtime: MIT.',
+            'Shenava-Modelle: cc-by-nc-4.0 (nicht-kommerziell); Whisper: MIT; Satzzeichen-Modell: Apache-2.0.',
             'Schrift Vazirmatn: SIL Open Font License.',
           ],
         },
@@ -379,9 +379,9 @@ export const DE: SiteContent = {
     lead: 'Persisch in die Textfelder gewöhnlicher Websites diktieren (Eingabefelder, Textbereiche und bearbeitbare Felder; keine Passwortfelder): mit der Mikrofon-Taste am Feld, dem Tastenkürzel Alt+Umschalt+A oder dem Symbol in der Leiste. Die Erkennung läuft wie in der App auf deinem Computer.',
     steps: [
       'Öffne mit einer der Tasten unten den Store deines Browsers und füge AVA Negar hinzu.',
-      'Öffne die Einstellungen des Add-ons: auf sein Symbol in der Leiste klicken, dann auf „Einstellungen“. Lade dort einmalig ein Sprachmodell.',
+      'Öffne die Einstellungen des Add-ons: auf sein Symbol in der Leiste klicken (eventuell hinter dem Puzzleteil), dann auf „Einstellungen“. Lade dort einmalig ein Sprachmodell.',
       'Erlaube auf derselben Seite das Mikrofon.',
-      'Klicke in ein Textfeld und dann auf die Mikrofon-Taste darin, oder drücke Alt+Umschalt+A. Sprich Persisch und klicke noch einmal: Der Text erscheint im Feld.',
+      'Klicke in ein Textfeld und dann auf die Mikrofon-Taste darin, oder drücke Alt+Umschalt+A. Sprich Persisch und klicke noch einmal: Der Text erscheint im Feld. In Firefox zeigt ein kleines Fenster die Aufnahme; auch dort kannst du sie beenden.',
     ],
     more: 'So installierst du es',
   },

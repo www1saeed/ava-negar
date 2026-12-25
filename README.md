@@ -277,7 +277,7 @@ own stores, and the dialog shows them together.
 
 ## Browser add-on
 
-Install it from the store: [Chrome](https://chromewebstore.google.com/detail/mnofgaomjnnadjpkkkebpfkfnjmfablf), [Edge](https://microsoftedge.microsoft.com/addons/detail/eidddpadcelcgigafagghpahojpabnop) or [Firefox](https://addons.mozilla.org/firefox/addon/ava/). Then open its settings (toolbar icon → **Settings**), download a
+Install it from the store: [Chrome](https://chromewebstore.google.com/detail/mnofgaomjnnadjpkkkebpfkfnjmfablf), [Edge](https://microsoftedge.microsoft.com/addons/detail/eidddpadcelcgigafagghpahojpabnop) or [Firefox](https://addons.mozilla.org/firefox/addon/ava/). Then open its settings (toolbar icon, maybe behind the puzzle piece → **Settings**), download a
 speech model once and allow the microphone. Click into a text field, press its microphone button or
 **Alt+Shift+A**, speak, and press again.
 

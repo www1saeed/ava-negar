@@ -285,7 +285,7 @@ behalten ihre eigenen Stores, der Dialog zeigt sie zusammen.
 
 ## Browser-Add-on
 
-Installation aus dem Store: [Chrome](https://chromewebstore.google.com/detail/mnofgaomjnnadjpkkkebpfkfnjmfablf), [Edge](https://microsoftedge.microsoft.com/addons/detail/eidddpadcelcgigafagghpahojpabnop) oder [Firefox](https://addons.mozilla.org/firefox/addon/ava/). Danach die Einstellungen öffnen (Symbol in der Leiste →
+Installation aus dem Store: [Chrome](https://chromewebstore.google.com/detail/mnofgaomjnnadjpkkkebpfkfnjmfablf), [Edge](https://microsoftedge.microsoft.com/addons/detail/eidddpadcelcgigafagghpahojpabnop) oder [Firefox](https://addons.mozilla.org/firefox/addon/ava/). Danach die Einstellungen öffnen (Symbol in der Leiste, eventuell hinter dem Puzzleteil →
 **Einstellungen**), einmalig ein Sprachmodell laden und das Mikrofon erlauben. In ein Textfeld klicken, die
 Mikrofon-Taste darin oder **Alt+Umschalt+A** drücken, sprechen und noch einmal drücken.
 

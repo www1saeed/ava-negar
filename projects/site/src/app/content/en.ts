@@ -18,7 +18,7 @@ export const EN: SiteContent = {
     title: 'AVA Negar – Persian speech to text, offline',
     tagline: 'Speak Persian, get clean Persian text. On your device, without the internet.',
     description:
-      'Free offline Persian speech-to-text for Android, the web, iPhone (PWA) and Chrome/Firefox: dictate or convert audio files, cleaned up with Negar. No cloud, no account.',
+      'Free offline Persian speech-to-text for Android, the web, iPhone (PWA) and Chrome/Edge/Firefox: dictate or convert audio files, cleaned up with Negar. No cloud, no account.',
     intro:
       'AVA Negar turns Persian speech into text right on your phone or computer. No cloud, no account: what you dictate never leaves the device. The text is then cleaned up with Negar, so it comes out with proper Persian letters, half-spaces and punctuation.',
     primary: 'Start Persian dictation',
@@ -268,8 +268,8 @@ export const EN: SiteContent = {
           title: 'Licences',
           list: [
             'AVA Negar: see the repository on GitHub.',
-            'sherpa-onnx: Apache-2.0.',
-            'Shenava models: cc-by-nc-4.0 (non-commercial); Whisper: MIT.',
+            'sherpa-onnx: Apache-2.0; ONNX Runtime: MIT.',
+            'Shenava models: cc-by-nc-4.0 (non-commercial); Whisper: MIT; punctuation model: Apache-2.0.',
             'Vazirmatn font: SIL Open Font License.',
           ],
         },
@@ -378,9 +378,9 @@ export const EN: SiteContent = {
     lead: 'Dictate Persian into the text fields of ordinary websites (text boxes, text areas and editable fields; not password fields): with the microphone button at the field, the shortcut Alt+Shift+A or the toolbar button. Recognition runs on your computer like in the app.',
     steps: [
       'Open the store of your browser with one of the buttons below and add AVA Negar.',
-      'Open the settings of the add-on: click its icon in the toolbar, then “Settings”. Download a speech model there, once.',
+      'Open the settings of the add-on: click its icon in the toolbar (it may be behind the puzzle piece), then “Settings”. Download a speech model there, once.',
       'Allow the microphone on the same page.',
-      'Click into a text field, then on the microphone button in it, or press Alt+Shift+A. Speak Persian and click again: the text appears in the field.',
+      'Click into a text field, then on the microphone button in it, or press Alt+Shift+A. Speak Persian and click again: the text appears in the field. In Firefox a small window shows the recording; you can stop it there too.',
     ],
     more: 'How to install it',
   },
