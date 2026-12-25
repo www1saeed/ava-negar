@@ -1,0 +1,7 @@
+• Satzzeichen auf Wunsch, von einem kleinen Modell
+• Aufnahme läuft bei gesperrtem Bildschirm weiter
+• Sprachnachrichten aus anderen Apps umwandeln
+• Als Textdatei, Word-Dokument oder Untertitel speichern
+• Text bleibt beim Schließen erhalten; Diktat kommt an den Cursor
+• Fortschritt und Abbruch bei langen Dateien
+• Dunkles Design und Textgröße

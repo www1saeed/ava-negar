@@ -364,7 +364,7 @@ export const DE: SiteContent = {
     ],
     androidTitle: 'Android: die APK installieren',
     androidLead:
-      'Die App ist noch nicht bei Google Play: Du installierst die signierte APK (etwa 100 MB, ab Android 8) direkt von hier.',
+      'Die App ist noch nicht bei Google Play: Du installierst die signierte APK (etwa 115 MB, ab Android 8) direkt von hier.',
     androidSteps: [
       'Oben auf „Android-APK herunterladen“ tippen und warten, bis der Download fertig ist.',
       'Die geladene Datei ava-negar.apk über die Benachrichtigung oder im Ordner „Downloads“ öffnen.',
@@ -378,11 +378,15 @@ export const DE: SiteContent = {
     title: 'Browser-Add-on für Chrome, Edge und Firefox',
     lead: 'Persisch in die Textfelder gewöhnlicher Websites diktieren (Eingabefelder, Textbereiche und bearbeitbare Felder; keine Passwortfelder): mit der Mikrofon-Taste am Feld, dem Tastenkürzel Alt+Umschalt+A oder dem Symbol in der Leiste. Die Erkennung läuft wie in der App auf deinem Computer.',
     steps: [
-      'Öffne mit einer der Tasten unten den Store deines Browsers und füge AVA Negar hinzu.',
+      'Öffne mit einer der Tasten oben den Store deines Browsers und füge AVA Negar hinzu.',
       'Öffne die Einstellungen des Add-ons: auf sein Symbol in der Leiste klicken (eventuell hinter dem Puzzleteil), dann auf „Einstellungen“. Lade dort einmalig ein Sprachmodell.',
       'Erlaube auf derselben Seite das Mikrofon.',
       'Klicke in ein Textfeld und dann auf die Mikrofon-Taste darin, oder drücke Alt+Umschalt+A. Sprich Persisch und klicke noch einmal: Der Text erscheint im Feld. In Firefox zeigt ein kleines Fenster die Aufnahme; auch dort kannst du sie beenden.',
     ],
+    imageAlt:
+      'Eine auf Persisch diktierte Nachricht auf einer Website, mit der Mikrofon-Taste im Textfeld',
+    trademarks:
+      'Namen und Logos von Chrome, Edge, Firefox und Android gehören ihren Inhabern. AVA Negar ist nicht mit ihnen verbunden.',
     more: 'So installierst du es',
   },
   footer: {

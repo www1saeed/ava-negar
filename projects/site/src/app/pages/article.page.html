@@ -10,7 +10,10 @@
     }
     <div class="mt-4 flex flex-wrap gap-3">
       @if (apkReleased) {
-        <a [href]="links.apk" class="btn-primary" download>{{ content().download.apk }}</a>
+        <a [href]="links.apk" class="btn-primary gap-3" download>
+          <img src="/img/android.svg" alt="" width="24" height="24" class="" />
+          {{ content().download.apk }}
+        </a>
       }
       <a [href]="links.app" [class]="apkReleased ? 'btn-secondary' : 'btn-primary'">{{
         content().download.web
@@ -25,21 +28,27 @@
 
     @if (apkReleased) {
       <section id="android" class="mt-10 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-6">
-        <h2 class="mt-0!">{{ content().download.androidTitle }}</h2>
+        <h2 class="mt-0! flex items-center gap-3">
+          <img src="/img/android.svg" alt="" width="44" height="44" class="shrink-0" />
+          {{ content().download.androidTitle }}
+        </h2>
         <p>{{ content().download.androidLead }}</p>
-        <ol>
+        <ol class="steps">
           @for (step of content().download.androidSteps; track $index) {
             <li>{{ step }}</li>
           }
         </ol>
-        <a [href]="links.apk" class="btn-primary mt-2" download>{{ content().download.apk }}</a>
+        <a [href]="links.apk" class="btn-primary mt-2 gap-3" download>
+          <img src="/img/android.svg" alt="" width="24" height="24" class="" />
+          {{ content().download.apk }}
+        </a>
       </section>
     }
 
     <section id="ios" class="mt-10 rounded-2xl border-2 border-brand-300 bg-brand-50 p-6">
       <h2 class="mt-0!">{{ content().download.iosTitle }}</h2>
       <p>{{ content().download.iosLead }}</p>
-      <ol>
+      <ol class="steps">
         @for (step of content().download.iosSteps; track $index) {
           <li>{{ step }}</li>
         }
@@ -50,16 +59,31 @@
     <section id="addon" class="mt-10 rounded-2xl border-2 border-slate-300 bg-slate-50 p-6">
       <h2 class="mt-0!">{{ content().addon.title }}</h2>
       <p>{{ content().addon.lead }}</p>
-      <ol>
+      <div class="my-5 grid gap-3 sm:grid-cols-3">
+        @for (store of addons(); track store.browser) {
+          <a [href]="store.url" class="store-card">
+            <img [src]="store.logo" alt="" width="44" height="44" loading="lazy" />
+            <span>
+              <span class="block font-bold text-slate-900">{{ store.browser }}</span>
+              <span class="block text-sm text-slate-600" dir="ltr">{{ store.store }} ↗</span>
+            </span>
+          </a>
+        }
+      </div>
+      <img
+        [src]="'/img/addon-' + lang() + '.webp'"
+        [alt]="content().addon.imageAlt"
+        width="960"
+        height="600"
+        loading="lazy"
+        class="my-6 h-auto w-full rounded-xl shadow-md"
+      />
+      <ol class="steps">
         @for (step of content().addon.steps; track $index) {
           <li>{{ step }}</li>
         }
       </ol>
-      <div class="mt-2 flex flex-wrap gap-3">
-        @for (store of addons(); track store.browser) {
-          <a [href]="store.url" class="btn-primary">{{ store.browser }} ↗</a>
-        }
-      </div>
+      <p class="mb-0! text-sm! text-slate-500!">{{ content().addon.trademarks }}</p>
     </section>
   }
 
