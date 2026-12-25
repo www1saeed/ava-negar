@@ -439,7 +439,7 @@ export class TranscriberStore {
     if (result.interrupted) this.fail(new SpeechError('RECORDING_CUT'), false);
   }
 
-  private async append(segment: string, words?: readonly WordTime[]): Promise<void> {
+  private async append(segment: string, words?: readonly (WordTime | null)[]): Promise<void> {
     if (!segment.trim()) {
       // Without a word the screen would look as if nothing had happened.
       this.fail(new SpeechError('NO_SPEECH'), false);

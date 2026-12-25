@@ -137,7 +137,7 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
     const samples = await coded(unreadable, () => this.audio.decode(bytes));
     await coded('MODEL_LOAD_FAILED', () => this.loadModel());
     const texts: string[] = [];
-    let words: WordTime[] | undefined = [];
+    let words: (WordTime | null)[] = [];
     let done = 0;
     for (const piece of splitAtPauses(samples)) {
       signal?.throwIfAborted();
@@ -150,8 +150,7 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
       );
       if (text) {
         texts.push(text);
-        const more = wordTimes(text, tokens, times, startMs);
-        words = words && more && [...words, ...more];
+        words = [...words, ...wordTimes(text, tokens, times, startMs)];
       }
       if (done === samples.length) break; // Complete, even if cancelled meanwhile.
       onProgress?.({

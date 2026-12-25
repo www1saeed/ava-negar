@@ -134,9 +134,12 @@ describe('WasmSherpaOnnxAdapter', () => {
       { start: Math.round(cut + 100), end: Math.round(cut + 100) },
       { start: Math.round(cut + 500), end: Math.round(cut + 600) },
     ]);
-    // One piece without times: none rather than wrong ones.
+    // One piece without times: the others keep theirs.
     worker.transcribe.mockResolvedValueOnce({ text: 'سه' });
-    expect((await engine.transcribeAudioFile('long.wav')).words).toBeUndefined();
+    expect((await engine.transcribeAudioFile('long.wav')).words).toEqual([
+      null,
+      ...words!.slice(2),
+    ]);
   });
 
   it('hands quiet speech to the recognizer at a higher level', async () => {
@@ -184,7 +187,7 @@ describe('WasmSherpaOnnxAdapter', () => {
       worker as unknown as SherpaWorkerClient,
       audio,
     );
-    expect(await engine.transcribeAudioFile('blob:x')).toEqual({ rawText: 'متن' });
+    expect(await engine.transcribeAudioFile('blob:x')).toEqual({ rawText: 'متن', words: [null] });
     expect(worker.load).toHaveBeenLastCalledWith(PLAIN);
     expect(models.engineModelId()).toBe(DEFAULT.model.id);
   });
@@ -280,7 +283,7 @@ describe('WasmSherpaOnnxAdapter', () => {
     await expect(engine.startRecording()).rejects.toThrow('already running');
     const result = await engine.stopAndTranscribe();
 
-    expect(result).toEqual({ rawText: 'بخش 1', durationMs: 4200 });
+    expect(result).toMatchObject({ rawText: 'بخش 1', durationMs: 4200 });
     expect(capture.stop).toHaveBeenCalled();
     expect(audio.decode).toHaveBeenCalled();
     expect(worker.load).toHaveBeenCalledWith(PLAIN);

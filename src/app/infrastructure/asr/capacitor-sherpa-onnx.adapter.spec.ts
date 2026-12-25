@@ -1,4 +1,9 @@
-import type { AsrModelSpec, DownloadProgressEvent, OfflineAsrPlugin } from 'capacitor-offline-asr';
+import type {
+  AsrModelSpec,
+  DownloadProgressEvent,
+  OfflineAsrPlugin,
+  TranscriptionProgressEvent,
+} from 'capacitor-offline-asr';
 import { FA_SHENAVA_115M_TRANSDUCER, FA_SHENAVA_KOOCHIK, WHISPER_SMALL_FA } from './asr-models';
 import { CapacitorSherpaOnnxAdapter } from './capacitor-sherpa-onnx.adapter';
 
@@ -85,7 +90,7 @@ describe('CapacitorSherpaOnnxAdapter', () => {
 
   it('reports pieces, asks the plugin to cancel and keeps the recording', async () => {
     const { plugin } = fakePlugin();
-    let report!: (e: { text: string; audioMs: number; totalMs?: number }) => void;
+    let report!: (e: TranscriptionProgressEvent) => void;
     const remove = vi.fn(async () => undefined);
     plugin.addListener = vi.fn(async (_: string, listener: typeof report) => {
       report = listener;
@@ -102,15 +107,15 @@ describe('CapacitorSherpaOnnxAdapter', () => {
     await engine.startRecording();
     const done = engine.stopAndTranscribe({ onProgress, signal: abort.signal });
     await vi.waitFor(() => expect(plugin.transcribe).toHaveBeenCalled());
-    report({ text: 'یک', audioMs: 25_000, totalMs: 100_000 });
+    report({ text: 'یک', tokens: [' یک'], times: [70], audioMs: 25_000, totalMs: 100_000 });
     report({ text: '', audioMs: 50_000, totalMs: 100_000 });
     report({ text: 'دو', audioMs: 75_000, totalMs: 100_000 });
     report({ text: 'سه', audioMs: 130_000, totalMs: 100_000 }); // Longer than the header says.
     expect(onProgress.mock.calls.map(([p]) => p)).toEqual([
-      { rawText: 'یک', percent: 25 },
-      { rawText: 'یک', percent: 50 },
-      { rawText: 'یک دو', percent: 75 },
-      { rawText: 'یک دو سه', percent: 100 },
+      { rawText: 'یک', words: [{ start: 70, end: 70 }], percent: 25 },
+      { rawText: 'یک', words: [{ start: 70, end: 70 }], percent: 50 },
+      { rawText: 'یک دو', words: [{ start: 70, end: 70 }, null], percent: 75 },
+      { rawText: 'یک دو سه', words: [{ start: 70, end: 70 }, null, null], percent: 100 },
     ]);
     abort.abort();
     await expect(done).rejects.toBeDefined();
@@ -122,9 +127,12 @@ describe('CapacitorSherpaOnnxAdapter', () => {
     onProgress.mockClear();
     vi.mocked(plugin.transcribe).mockImplementationOnce(async () => {
       report({ text: 'یک', audioMs: 1_490, totalMs: 1_500 });
-      return { text: 'یک', elapsedMs: 1, audioMs: 1_490 };
+      return { text: ' یک', tokens: [' ی', 'ک'], times: [70, 90], elapsedMs: 1, audioMs: 1_490 };
     });
-    await engine.transcribeAudioFile('/short.wav', { onProgress });
+    expect(await engine.transcribeAudioFile('/short.wav', { onProgress })).toEqual({
+      rawText: 'یک',
+      words: [{ start: 70, end: 90 }],
+    });
     expect(onProgress).not.toHaveBeenCalled();
 
     // Cancelled before the plugin was asked: nothing is converted.
@@ -199,7 +207,7 @@ describe('CapacitorSherpaOnnxAdapter', () => {
     const engine = new CapacitorSherpaOnnxAdapter(plugin, MODEL, 4);
     await engine.startRecording();
     const result = await engine.stopAndTranscribe();
-    expect(result).toEqual({ rawText: 'سلام', durationMs: 1500 });
+    expect(result).toEqual({ rawText: 'سلام', words: [null], durationMs: 1500 });
     expect(plugin.transcribe).toHaveBeenCalledWith({
       model: MODEL,
       filePath: '/data/rec.wav',

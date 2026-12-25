@@ -20,7 +20,9 @@ function fakeWorker(answer: (m: Sent['message']) => object = () => ({})) {
       sent.push({ message: m, transfer });
       queueMicrotask(() => {
         const reply =
-          m.type === 'load' ? { type: 'loaded' } : { type: 'result', text: `text ${m.id}` };
+          m.type === 'load'
+            ? { type: 'loaded' }
+            : { type: 'result', text: `text ${m.id}`, tokens: [' text'], times: [40] };
         for (const l of listeners['message']) l({ data: { id: m.id, ...reply, ...answer(m) } });
       });
     },
@@ -99,7 +101,11 @@ describe('SherpaWorkerClient', () => {
     const { worker, sent } = fakeWorker();
     const client = new SherpaWorkerClient(() => worker);
     const samples = new Float32Array(16);
-    expect(await client.transcribe(samples)).toMatchObject({ text: 'text 1' });
+    expect(await client.transcribe(samples)).toEqual({
+      text: 'text 1',
+      tokens: [' text'],
+      times: [40],
+    });
     expect(sent[0].transfer).toEqual([samples.buffer]);
   });
 

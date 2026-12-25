@@ -11,10 +11,20 @@ describe('wordTimes', () => {
   });
 
   it('gives nothing rather than wrong times', () => {
-    expect(wordTimes('یک دو')).toBeUndefined(); // Whisper: no tokens with times.
-    expect(wordTimes('یک دو', [' یک', ' دو'], [1])).toBeUndefined();
-    expect(wordTimes('یک دو', [' یک'], [1])).toBeUndefined();
+    expect(wordTimes('یک دو')).toEqual([null, null]); // Whisper: no tokens with times.
+    expect(wordTimes('یک دو', [' یک', ' دو'], [1])).toEqual([null, null]);
     expect(wordTimes('', [], [])).toEqual([]);
+  });
+
+  it('leaves out only the words that differ', () => {
+    const at = (t: number) => ({ start: t, end: t });
+    expect(wordTimes('a b c d', [' a', ' x', ' y', ' c', ' d'], [1, 2, 3, 4, 5])).toEqual([
+      at(1),
+      null,
+      at(4),
+      at(5),
+    ]);
+    expect(wordTimes('a b', [' a'], [1])).toEqual([at(1), null]);
   });
 });
 
@@ -38,6 +48,11 @@ describe('breakAtPauses', () => {
   it('leaves no paragraph of a few words', () => {
     const lines = breakAtPauses(text, times({ 3: 4000, 9: 4000, 12: 4000 })).split('\n');
     expect(lines.map((l) => l.split(' ')[0])).toEqual(['w0', 'w9']);
+  });
+
+  it('does not split a word written in two parts', () => {
+    const parts = text.replace('w9 w10 ', 'می رود ').replace('w15', 'ها');
+    expect(breakAtPauses(parts, times({ 10: 4000, 15: 4000 }))).toBe(parts);
   });
 
   it('changes nothing without times', () => {

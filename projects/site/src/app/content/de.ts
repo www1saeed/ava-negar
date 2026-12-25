@@ -155,6 +155,7 @@ export const DE: SiteContent = {
             '„Automatisch mit Negar bearbeiten“ ist eingeschaltet und bereinigt den Text beim Eintreffen.',
             '„Vergleich“ zeigt jede Änderung von Negar.',
             'AVA Negar korrigiert eindeutige Schreibfehler; zweifelhafte Wörter bleiben wie gehört und sind gepunktet unterstrichen. Ein Tipp auf ein Wort zeigt seine Varianten oder lässt es, wie es ist. Gewählte Varianten lernt die App auf dem Gerät und wendet sie beim nächsten Mal an; Liste, Export und Import (Negars Format) sind in den Einstellungen. Umgangssprachliche Wörter (دیگه) lassen sich behalten, in Schriftform anbieten oder umschreiben; die Schaltfläche Schriftsprache wandelt den ganzen Text auf einmal um, mit Rückgängig. Nächstes unsicheres Wort springt durch die markierten Wörter; Alt+1 … 9 wählt eine Variante, Alt+↓/↑ springt, Esc behält.',
+            'Eine Pause von etwa zwei Sekunden beginnt einen neuen Absatz (nicht mit Whisper). Das lässt sich in den Einstellungen abschalten.',
             'Frei bearbeiten, dann kopieren oder teilen.',
             'Die Oberfläche gibt es auf Persisch, Englisch und Deutsch (Auswahl in den Einstellungen, Zahnrad oben, zusammen mit Negar, Wortvorschlägen und Tastatur); „Über“ zeigt die Version und verlinkt auf diese Website. Der Editor bleibt immer Persisch.',
           ],

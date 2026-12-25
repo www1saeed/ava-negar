@@ -170,7 +170,7 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
   ): Promise<FileTranscriptionResult> {
     const model = await this.loadableModel();
     const texts: string[] = [];
-    let words: WordTime[] | undefined = [];
+    let words: (WordTime | null)[] = [];
     let reported = false;
     const listener =
       onProgress &&
@@ -179,8 +179,7 @@ export class CapacitorSherpaOnnxAdapter implements SpeechToTextEngine {
         ({ text, tokens, times, audioMs, totalMs }) => {
           if (text) {
             texts.push(text);
-            const more = wordTimes(text, tokens, times);
-            words = words && more && [...words, ...more];
+            words = [...words, ...wordTimes(text, tokens, times)];
           }
           // Short audio, a single piece: the whole text follows at once. Later pieces always count,
           // as the length in the header can be too short.
