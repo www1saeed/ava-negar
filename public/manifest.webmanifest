@@ -11,6 +11,31 @@
   "theme_color": "#2563eb",
   "background_color": "#f8fafc",
   "categories": ["productivity", "utilities"],
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "audio",
+          "accept": [
+            "audio/*",
+            ".aac",
+            ".amr",
+            ".flac",
+            ".m4a",
+            ".mp3",
+            ".oga",
+            ".ogg",
+            ".opus",
+            ".wav",
+            ".weba"
+          ]
+        }
+      ]
+    }
+  },
   "icons": [
     {
       "src": "icons/icon-192x192.png",

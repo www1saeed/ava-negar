@@ -203,10 +203,14 @@ export class TranscriberStore {
   readonly sharedFiles = signal<readonly PickedAudioFile[]>([]);
 
   listenForShared(): void {
-    this.picker.onShared?.((file) => this.sharedFiles.update((files) => [...files, file]));
+    this.picker.onShared?.(
+      (file) => this.sharedFiles.update((files) => [...files, file]),
+      (e) => this.fail(e, false),
+    );
   }
 
   dismissShared(): void {
+    this.sharedFiles()[0]?.release?.();
     this.sharedFiles.update((files) => files.slice(1));
   }
 
@@ -216,6 +220,9 @@ export class TranscriberStore {
     if (!file || !this.canTranscribeFile()) return;
     this.sharedFiles.update((files) => files.slice(1));
     await this.transcribePicked(async () => file);
+    // Also after an error or a cancel: it is still in the other app. Only if the page ends first, it
+    // is offered again.
+    file.release?.();
   }
 
   /** Lets the user choose an audio file and appends its transcription. */

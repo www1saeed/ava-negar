@@ -146,6 +146,7 @@ export const EN: SiteContent = {
           steps: [
             'Tap the microphone, speak, and tap again to stop. The text appears in the editor.',
             'Or choose “Convert audio file” and pick a recording.',
+            'Or share a voice message from another app with AVA Negar: with the Android app, or with the installed web app in Chrome and Edge.',
             'Further recordings are added on a new line.',
           ],
         },
@@ -302,7 +303,7 @@ export const EN: SiteContent = {
         {
           title: 'Microphone and audio files',
           paragraphs: [
-            'The microphone is used only while you record. In the Android app a recording goes on while the screen is locked or another app is open, until you stop it; a notification shows it if you allow notifications. The audio is turned into text on the device and never leaves it. In the browser it stays in memory and is then discarded. The Android app writes the recording to its private cache while it is turned into text and deletes it afterwards; if that fails or the app is closed before, it stays there and the app offers it again until it has become text, you discard it or the app’s cache is cleared. If you turn on “Listen to words”, the audio stays on the device while its text is in the editor: in memory in the browser, in the private cache in the Android app. It goes when you clear the whole text, turn this off or close the app, at the latest when the app starts again. Your own audio files stay untouched. Audio files you convert, also those shared from other apps, are read on the device and are not uploaded.',
+            'The microphone is used only while you record. In the Android app a recording goes on while the screen is locked or another app is open, until you stop it; a notification shows it if you allow notifications. The audio is turned into text on the device and never leaves it. In the browser it stays in memory and is then discarded. The Android app writes the recording to its private cache while it is turned into text and deletes it afterwards; if that fails or the app is closed before, it stays there and the app offers it again until it has become text, you discard it or the app’s cache is cleared. If you turn on “Listen to words”, the audio stays on the device while its text is in the editor: in memory in the browser, in the private cache in the Android app. It goes when you clear the whole text, turn this off or close the app, at the latest when the app starts again. Your own audio files stay untouched. Audio files you convert, also those shared from other apps, are read on the device and are not uploaded. What you share with the installed web app waits in the browser’s storage until the conversion has ended or you decline. If you clear the site’s data but keep the app installed, open the app once and wait half a minute before you share again: until then the browser would send the file to the server of this website (GitHub Pages).',
           ],
         },
         {
