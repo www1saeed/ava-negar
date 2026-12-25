@@ -652,6 +652,7 @@
   @if (showExport()) {
     <app-export-dialog
       [text]="store.text()"
+      [words]="store.timedText()"
       (shareText)="share()"
       (closed)="showExport.set(false)"
     />

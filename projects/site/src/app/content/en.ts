@@ -157,7 +157,7 @@ export const EN: SiteContent = {
             'AVA Negar corrects clear misspellings; words in doubt stay as heard and get a dotted underline. Tap a word to see its variants or keep it as it is. Picked variants are learned on the device and applied next time; the list, export and import (Negar’s format) are in the settings. Colloquial words (دیگه) can be kept, offered in written form or written out; the Written style button converts the whole text at once, with an undo. Next uncertain word jumps through the marked words; Alt+1 … 9 picks a variant, Alt+↓/↑ moves, Esc keeps.',
             'A pause of about two seconds starts a new paragraph (not with Whisper). This can be turned off in the settings. Numbers in words can be written in digits: turn it on there.',
             'With “Listen to words” turned on in the settings, tapping a word shows a button that plays what was said (not with Whisper).',
-            'Edit freely, then copy or share the text.',
+            'Edit freely, then copy or share the text, or save it as a text file, Word document or subtitles (.srt, from a single recording or file, not with Whisper).',
             'The interface speaks Persian, English or German (chosen in the settings, the gear button at the top, together with Negar, word suggestions and the keyboard); “About” shows the version and links back to this website. The editor always stays Persian.',
           ],
         },
@@ -309,7 +309,7 @@ export const EN: SiteContent = {
           title: 'Text, settings and learned corrections',
           paragraphs: [
             'The app stores settings, downloaded models and learned corrections in app or browser storage. It also keeps the text in the editor there, so a restart does not lose it; the clear button removes it. Android system backup and device-to-device transfer leave this text out. You can delete models and learned corrections in the settings. To remove local settings, clear the app or site data in your device or browser settings, or uninstall the Android app or browser add-on. Existing Google cloud backups follow Google’s retention rules. When Android system backup is enabled, eligible app data such as settings and learned corrections may be included in a system backup. The models directory is also eligible for backup or device-to-device transfer. It contains downloaded models and may temporarily hold a hotword file with user-entered terms or terms from learned corrections. If eligible app data exceeds the 25 MB per-app Google cloud backup limit, Android skips that cloud backup. Device-to-device transfer can still include the models directory. The temporary recording cache is excluded from Android Auto Backup.',
-            'You can copy a transcript to the clipboard or share it through your device’s share sheet where supported. The destination app can process the text it receives. You can also save it as a text file or Word document. On Android, the file for the share sheet stays in the app’s temporary cache until the next export or the next start of the app.',
+            'You can copy a transcript to the clipboard or share it through your device’s share sheet where supported. The destination app can process the text it receives. You can also save it as a text file, Word document or subtitles. On Android, the file for the share sheet stays in the app’s temporary cache until the next export or the next start of the app.',
           ],
         },
         {

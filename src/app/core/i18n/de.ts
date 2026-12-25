@@ -23,6 +23,11 @@ export const DE: Messages = {
     text: 'Als Text teilen',
     txt: 'Textdatei (.txt)',
     docx: 'Word-Dokument (.docx)',
+    srt: 'Untertitel (.srt)',
+    srtHint:
+      'Untertitel haben die Zeiten der Aufnahme oder Datei. Selbst getippte Zeilen fehlen darin.',
+    srtMissing:
+      'Untertitel brauchen Text aus einer einzigen Aufnahme oder Datei, umgewandelt seit dem Öffnen der App und nicht mit Whisper. Leere den Editor und wandle sie neu um.',
     cancel: 'Abbrechen',
     failed: 'Die Datei konnte nicht gespeichert werden.',
   },

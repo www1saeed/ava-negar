@@ -48,6 +48,25 @@ describe('ExportDialog', () => {
     expect(new TextDecoder().decode(data.subarray(0, 2))).toBe('PK');
   });
 
+  it('saves subtitles only where the times are known', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const { press, closed, t, fixture, element } = setup(save);
+    expect(element.textContent).toContain(t.srtMissing);
+    press(t.srt);
+    expect(save).not.toHaveBeenCalled();
+    fixture.componentRef.setInput('words', [
+      { text: 'سلام', time: { start: 1000, end: 1200 }, newLine: true },
+    ]);
+    fixture.detectChanges();
+    expect(element.textContent).toContain(t.srtHint);
+    press(t.srt);
+    await vi.waitFor(() => expect(closed).toHaveBeenCalled());
+    const [name, data] = save.mock.calls[0];
+    expect(name).toMatch(/\.srt$/);
+    expect([...data.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    expect(new TextDecoder().decode(data)).toContain('00:00:00,800 --> 00:00:02,000');
+  });
+
   it('stays open and says so when the file cannot be written', async () => {
     const { press, closed, t, element, fixture } = setup(vi.fn().mockRejectedValue(new Error('x')));
     press(t.txt);

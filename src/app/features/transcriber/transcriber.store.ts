@@ -55,7 +55,7 @@ export class TranscriberStore {
   private readonly pendingTasks = inject(PendingTasks);
   /** Word suggestions, where the screen provides them. */
   private readonly suggestions = inject(SuggestionsStore, { optional: true });
-  /** The audio of the text, where the screen provides it. */
+  /** When the words were spoken, and their audio, where the screen provides it. */
   private readonly spoken = inject(SpokenWords, { optional: true });
 
   readonly modelStatus = signal<ModelStatus>('checking');
@@ -125,9 +125,12 @@ export class TranscriberStore {
   constructor() {
     // Turned off: the audio goes at once.
     effect(() => {
-      if (!this.settings.listen()) this.spoken?.clear();
+      if (!this.settings.listen()) this.spoken?.releaseAudio();
     });
   }
+
+  /** The words with their times, for subtitles; null unless all come from one recording or file. */
+  readonly timedText = computed(() => this.spoken?.timed(this.rawText(), this.text()) ?? null);
 
   /** Where this word can be heard; null while the microphone would hear it too. */
   spokenAt(word: TextRange): SpokenPlace | null {
@@ -355,7 +358,8 @@ export class TranscriberStore {
     const text = this.text();
     this.rawText.set('');
     this.text.set('');
-    // Not for the undo either: cleared means gone.
+    // The audio not for the undo either: cleared means gone.
+    const spoken = this.spoken?.snapshot();
     this.spoken?.clear();
     this.error.set(null);
     const restoreSuggestions = this.suggestions?.reset();
@@ -363,6 +367,7 @@ export class TranscriberStore {
       if (this.rawText() || this.text()) return false;
       this.rawText.set(raw);
       this.text.set(text);
+      if (spoken) this.spoken?.restore(spoken);
       restoreSuggestions?.();
       return true;
     };
