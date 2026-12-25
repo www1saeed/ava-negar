@@ -203,7 +203,10 @@ export class TranscriberStore {
   readonly sharedFiles = signal<readonly PickedAudioFile[]>([]);
 
   listenForShared(): void {
-    this.picker.onShared?.((file) => this.sharedFiles.update((files) => [...files, file]));
+    this.picker.onShared?.(
+      (file) => this.sharedFiles.update((files) => [...files, file]),
+      (e) => this.fail(e, false),
+    );
   }
 
   dismissShared(): void {

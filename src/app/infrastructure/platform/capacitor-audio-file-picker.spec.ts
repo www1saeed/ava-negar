@@ -50,4 +50,16 @@ describe('CapacitorAudioFilePicker', () => {
     notify();
     await vi.waitFor(() => expect(names).toEqual(['a', 'b', 'c']));
   });
+
+  it('says when a shared file could not be taken', async () => {
+    const plugin = {
+      addListener: vi.fn(async () => ({ remove: vi.fn() })),
+      takeSharedAudio: vi.fn(async () => Promise.reject(new Error('full'))),
+    } as unknown as OfflineAsrPlugin;
+    const failed = vi.fn();
+    new CapacitorAudioFilePicker(plugin).onShared(vi.fn(), failed);
+    await vi.waitFor(() =>
+      expect(failed).toHaveBeenCalledWith(expect.objectContaining({ code: 'PICK_FAILED' })),
+    );
+  });
 });

@@ -2,6 +2,8 @@ import type { OfflineAsrPlugin, PickAudioFileResult } from 'capacitor-offline-as
 import type { AudioFilePicker, PickedAudioFile } from '../../core/domain';
 import { toSpeechError } from '../asr/speech-errors';
 
+type Failed = (error: unknown) => void;
+
 /**
  * Uses the plugin's picker: Android's document picker (`content://` URI) natively,
  * an `<input type="file">` (`blob:` URL) in the browser.
@@ -16,12 +18,12 @@ export class CapacitorAudioFilePicker implements AudioFilePicker {
     return toFile(result);
   }
 
-  onShared(listener: (file: PickedAudioFile) => void): void {
+  onShared(listener: (file: PickedAudioFile) => void, failed = console.warn as Failed): void {
     const takeAll = async () => {
       let file: PickedAudioFile | null;
       while ((file = toFile(await this.plugin.takeSharedAudio()))) listener(file);
     };
-    const take = () => void takeAll().catch((e: unknown) => console.warn(e));
+    const take = () => void takeAll().catch((e) => failed(toSpeechError(e, 'PICK_FAILED')));
     // Listening first: nothing shared in between is missed.
     void this.plugin.addListener('audioShared', take).then(take, (e: unknown) => console.warn(e));
   }

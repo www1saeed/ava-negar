@@ -325,6 +325,8 @@ Firefox ← _Load Temporary Add-on_ ← `dist/extension/firefox/manifest.json`. 
 و Service Worker انگولار ([`ngsw-config.json`](../ngsw-config.json)). در نخستین بازدید، برنامه و
 قلم وزیرمتن ذخیره می‌شوند و پس از آن برنامه بدون اینترنت باز می‌شود. Service Worker فقط در نسخهٔ نهایی
 در مرورگر فعال است، نه در `ng serve` و نه در برنامهٔ اندروید.
+[`share-worker.js`](../public/share-worker.js) آن را بار می‌کند و پیش از آن، صدایی را که برنامه‌های دیگر با
+برنامهٔ نصب‌شده هم‌رسانی می‌کنند (`share_target`) می‌گیرد: تا وقتی صفحه تبدیلش را پیشنهاد کند، در حافظهٔ جداگانه‌ای می‌ماند.
 
 **مدل‌های گفتار در مرورگر** در فضای خصوصی فایل‌های مرورگر (OPFS) ذخیره می‌شوند
 ([`opfs-speech-model-manager.ts`](../src/app/infrastructure/asr/opfs-speech-model-manager.ts)). پنجرهٔ
