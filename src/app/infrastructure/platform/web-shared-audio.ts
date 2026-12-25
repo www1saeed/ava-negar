@@ -14,7 +14,15 @@ export async function sharedAudio(): Promise<PickedAudioFile[]> {
   for (const request of await cache.keys()) {
     const response = await cache.match(request);
     if (!response) continue; // Released in another tab just now.
-    const file = await response.blob();
+    const file = await response.blob().catch((e: unknown) => {
+      console.warn(e);
+      return null;
+    });
+    if (!file) {
+      // Damaged storage: it would never become readable, and stand in the way at every start.
+      await cache.delete(request);
+      continue;
+    }
     const uri = URL.createObjectURL(file);
     files.push({
       uri,
