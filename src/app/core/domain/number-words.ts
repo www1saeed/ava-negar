@@ -1,3 +1,5 @@
+import { GAP_SLOT } from './speech-to-text-engine';
+
 /** A number in words and how it reads in digits (offsets into the text, end exclusive). */
 export interface NumberInWords {
   readonly start: number;
@@ -42,14 +44,16 @@ const MONTHS = new Set(
 );
 /** "Two hundredths", "and a half", "and some": more than the number in front of them. */
 const FRACTIONS = new Set(['صدم', 'هزارم', 'میلیونم']);
-const OPEN_ENDED = new Set(['نیم', 'ربع', 'اندی', 'خرده', 'خورده', 'چند']);
-/** Names and phrases that are written in words: One Thousand and One Nights, Si-o-se-pol. */
+const OPEN_ENDED = new Set('نیم ربع اندی خرده خورده خرده\u200cای خورده\u200cای چند'.split(' '));
+/** Names that are written in words: Si-o-se-pol, the seventy-two nations. */
 const FIXED: readonly (readonly [number, string])[] = [
-  [1001, 'شب'],
   [33, 'پل'],
   [72, 'ملت'],
 ];
+/** "A thousand and one" nights, reasons, problems: countless. */
+const COUNTLESS = 1001;
 const AND = 'و';
+const RANGE = new Set(['تا', 'الی', 'یا']);
 
 const isNumber = (word: string | undefined) =>
   !!word &&
@@ -60,6 +64,14 @@ const isNumber = (word: string | undefined) =>
     SCALES.has(word) ||
     ORDINALS.has(word) ||
     FRACTIONS.has(word));
+
+/** A number word, also at the start of a joined word (بیست‌وچهار), or a gap, which often is one. */
+const mayBeNumber = (word: string | undefined) =>
+  word === GAP_SLOT || isNumber(word?.split('\u200c')[0]);
+
+/** The space between these words is inside a number: هزار و|نهصد. */
+export const insideNumber = (before: string, after: string) =>
+  (isNumber(before) && (after === AND || isNumber(after))) || (before === AND && isNumber(after));
 
 interface Token {
   readonly word: string;
@@ -72,7 +84,7 @@ interface Token {
 function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
   let last = 0;
-  for (const m of text.matchAll(/[\p{L}\p{M}\p{N}\u200c]+/gu)) {
+  for (const m of text.matchAll(new RegExp(`${GAP_SLOT}|[\\p{L}\\p{M}\\p{N}\\u200c]+`, 'gu'))) {
     const apart = !/^[ \t]*$/.test(text.slice(last, m.index));
     last = m.index + m[0].length;
     // The cleanup may join number words with a half-space: سی‌و‌سه, سی‌ام.
@@ -170,46 +182,71 @@ function large(parts: Parsed['parts']): string {
   return shown.join(` ${AND} `);
 }
 
+/** How a complete number reads in digits; null where the words are better. */
+function inDigits({ parts, value, words, ordinal }: Parsed, after: string | undefined) {
+  if (ordinal) {
+    const month = after && MONTHS.has(after.replace(/\u200c?ماه$/u, ''));
+    if (month && value <= 31) return digits(value);
+    return words > 1 ? `${digits(value)}\u200cام` : null;
+  }
+  if (after === 'درصد') return value < 1e6 ? small(value) : null;
+  if (words < 2 || value === COUNTLESS) return null;
+  if (FIXED.some(([n, name]) => n === value && name === after)) return null;
+  if (value < 1e6) return small(value);
+  // "Three million" reads well as it is.
+  return words > 2 ? large(parts) : null;
+}
+
 /**
  * Persian numbers in words that are better read in digits: those of several words (هزار و نهصد و
  * چهل), percentages and days of a month. Single words (سه, پنجاه, هزار) stay, and so does everything
- * that may mean something else: numbers next to each other (سی چهل), fractions, open ends (و اندی)
- * and fixed names.
+ * that may mean something else or be only a part: numbers next to each other (سی چهل), next to a gap
+ * or cut off by a line break or comma, fractions, open ends (و اندی) and fixed names. In a range or
+ * list (بیست و یک تا سی), either all numbers change or none.
  */
 export function numbersInWords(text: string): NumberInWords[] {
   const tokens = tokenize(text);
-  const found: NumberInWords[] = [];
-  let i = 0;
-  while (i < tokens.length) {
+  const numbers: { from: number; next: number; digits: string | null }[] = [];
+  for (let i = 0; i < tokens.length;) {
     const number = parse(tokens, i);
     if (!number) {
       i++;
       continue;
     }
-    const { next, value, words, ordinal, parts } = number;
-    const follows = (k: number) => (tokens[next + k]?.apart ? undefined : tokens[next + k]?.word);
+    const { next } = number;
+    const after = tokens[next]?.apart ? undefined : tokens[next]?.word;
     const before = tokens[i].apart ? undefined : tokens[i - 1]?.word;
-    const after = follows(0);
     const unclear =
-      isNumber(before) ||
+      mayBeNumber(before) ||
+      mayBeNumber(after) ||
       before === 'چند' ||
       before === 'چندین' ||
-      isNumber(after) ||
-      (after === AND && !tokens[next + 1]?.apart && OPEN_ENDED.has(follows(1) ?? '')) ||
-      FIXED.some(([n, name]) => n === value && name === after);
-    let shown: string | null = null;
-    if (!unclear) {
-      if (ordinal) {
-        if (after && MONTHS.has(after) && value <= 31) shown = digits(value);
-        else if (words > 1) shown = `${digits(value)}\u200cام`;
-      } else if (after === 'درصد' || words > 1) {
-        // "Three million" reads well as it is.
-        if (value < 1e6) shown = small(value);
-        else if (words > 2) shown = large(parts);
-      }
-    }
-    if (shown) found.push({ start: tokens[i].start, end: tokens[next - 1].end, digits: shown });
+      (after === AND && OPEN_ENDED.has(tokens[next + 1]?.word));
+    numbers.push({ from: i, next, digits: unclear ? null : inDigits(number, after) });
     i = next;
   }
-  return found;
+
+  // Numbers joined by a word: from left to right, then back, so that a whole list stays in words.
+  const link = (k: number, right: boolean) => {
+    const { from, next } = numbers[k];
+    const [word, other] = right ? [next, next + 1] : [from - 1, from - 2];
+    const joint = tokens[word]?.word;
+    if (joint !== AND && !RANGE.has(joint)) return true;
+    if (!mayBeNumber(tokens[other]?.word)) return true;
+    // "هزار و نهصد، و چهل": one number in two parts, or two.
+    if (joint === AND && (tokens[word].apart || tokens[Math.max(other, right ? 0 : from)].apart))
+      return false;
+    const neighbour = numbers[right ? k + 1 : k - 1];
+    const touches = neighbour && (right ? neighbour.from === other : neighbour.next === other + 1);
+    return !!touches && neighbour.digits !== null;
+  };
+  for (const right of [false, true]) {
+    const order = numbers.map((_, k) => k);
+    for (const k of right ? order.reverse() : order) {
+      if (!link(k, right)) numbers[k].digits = null;
+    }
+  }
+  return numbers.flatMap(({ from, next, digits: shown }) =>
+    shown ? [{ start: tokens[from].start, end: tokens[next - 1].end, digits: shown }] : [],
+  );
 }

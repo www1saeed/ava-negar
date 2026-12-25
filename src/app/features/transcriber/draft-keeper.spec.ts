@@ -60,6 +60,23 @@ describe('DraftKeeper', () => {
     expect(storage.remove).not.toHaveBeenCalled();
   });
 
+  it('keeps the words of a number in digits, and writes nothing for it', async () => {
+    const stored = JSON.stringify({
+      text: 'سال ۱۹۴۰ بود',
+      raw: 'سال هزار و نهصد و چهل بود',
+      gaps: [],
+      numbers: [[4, 8, 'هزار و نهصد و چهل']],
+    });
+    const storage = fakeStorage(stored);
+    const { store, fixture } = await open(storage);
+    expect(store.numbers()).toEqual([[4, 8, 'هزار و نهصد و چهل']]);
+    hide();
+    await fixture.whenStable();
+    expect(storage.save).not.toHaveBeenCalled();
+    // A damaged entry is left out.
+    expect(parseDraft('{"text":"x","numbers":[[1,2],3,null]}')?.numbers).toEqual([]);
+  });
+
   it('saves typed text after a moment', async () => {
     const storage = fakeStorage();
     const { editor, fixture } = await open(storage);

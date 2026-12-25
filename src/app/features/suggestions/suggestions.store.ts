@@ -297,6 +297,26 @@ export class SuggestionsStore {
       .map((s) => s.start);
   }
 
+  /** Numbers now in digits with the words they stand for, as {@link openGaps}. */
+  numbersIn(text: string): readonly NumberPlace[] {
+    return this.spans()
+      .filter((s) => s.number && s.originals?.length && /^[۰-۹]/u.test(text.slice(s.start)))
+      .map((s) => [s.start, s.end, s.originals![0]] as const);
+  }
+
+  placeNumbers(numbers: readonly NumberPlace[]): void {
+    this.addSpans(
+      numbers.map(([start, end, words]) => ({
+        start,
+        end,
+        kind: 'corrected' as const,
+        originals: [words],
+        number: true,
+      })),
+      0,
+    );
+  }
+
   private addSpans(spans: readonly Span[], offset: number): void {
     this.spans.update((s) =>
       [...s, ...spans.map((c) => ({ ...c, start: c.start + offset, end: c.end + offset }))].sort(
@@ -758,6 +778,9 @@ function withDigits({ text, spans }: Correction): Correction {
   keep(text.length);
   return { text: out + text.slice(at), spans: result };
 }
+
+/** Where a number in digits stands, and its words. */
+export type NumberPlace = readonly [start: number, end: number, words: string];
 
 /** Where a word stands in the text. */
 export interface WordPlace {
