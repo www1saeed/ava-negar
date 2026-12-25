@@ -19,14 +19,14 @@ describe('SpokenWords', () => {
     const a = audio();
     spoken.insert('', 0, raw, times(11), a);
     const find = (word: string) => spoken.find(raw, text, at(text, word));
-    expect(find('او')).toEqual({ audio: a, start: 0, end: 800 });
-    expect(find('می‌رود')).toEqual({ audio: a, start: 800, end: 2800 });
-    expect(find('سال')).toMatchObject({ start: 2800, end: 3800 });
-    expect(find('بود')).toMatchObject({ start: 9800 });
+    expect(find('او')).toEqual({ audio: a, start: 0, end: 900 });
+    expect(find('می‌رود')).toEqual({ audio: a, start: 700, end: 2900 });
+    expect(find('سال')).toMatchObject({ start: 2700, end: 3900 });
+    expect(find('بود')).toMatchObject({ start: 9700 });
     // The number and the corrected word stand side by side: heard together.
     const number = find('۱۹۴۰')!;
-    expect(number.start).toBe(3800);
-    expect(number.end).toBeGreaterThanOrEqual(8800);
+    expect(number.start).toBe(3700);
+    expect(number.end).toBeGreaterThanOrEqual(8900);
   });
 
   it('keeps the words of each dictation apart, also one in the middle', () => {
@@ -35,8 +35,8 @@ describe('SpokenWords', () => {
     spoken.insert('', 0, 'یک دو', times(2), a);
     spoken.insert('یک دو', 2, 'سه', times(1, 7000), b);
     const text = 'یک سه دو';
-    expect(spoken.find(text, text, at(text, 'سه'))).toMatchObject({ audio: b, start: 6800 });
-    expect(spoken.find(text, text, at(text, 'دو'))).toMatchObject({ audio: a, start: 800 });
+    expect(spoken.find(text, text, at(text, 'سه'))).toMatchObject({ audio: b, start: 6700 });
+    expect(spoken.find(text, text, at(text, 'دو'))).toMatchObject({ audio: a, start: 700 });
     // Over two recordings there is nothing to play as one.
     expect(spoken.find(text, text, { start: 0, end: text.length })).toBeNull();
   });

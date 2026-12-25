@@ -260,7 +260,7 @@ export const EN: Messages = {
     colloquialReplace: 'Write them out',
     listen: 'Listen to words',
     listenHint:
-      'Tapping a word shows a button that plays what was said. For this, the audio stays on the device until you clear the text, close the app or turn this off. Not with Whisper.',
+      'Tapping a word shows a button that plays what was said. For this, the audio stays on the device until you clear the whole text, close the app or turn this off. Not with Whisper.',
     numbers: 'Numbers as digits',
     numbersHint:
       'هزار و نهصد و چهل becomes ۱۹۴۰ in new text. Single words such as سه or پنجاه stay, except in percentages and dates. Tap the number to go back.',

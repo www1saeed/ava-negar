@@ -342,6 +342,7 @@ export class TranscriberStore {
   /** The user edited the text in the editor. */
   editText(text: string): void {
     this.setText(text, true);
+    if (!text.trim()) this.spoken?.clear();
   }
 
   /**

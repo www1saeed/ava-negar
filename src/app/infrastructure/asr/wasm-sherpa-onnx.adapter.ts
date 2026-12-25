@@ -138,8 +138,6 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
   ): Promise<FileTranscriptionResult> {
     const samples = await coded(unreadable, () => this.audio.decode(bytes));
     await coded('MODEL_LOAD_FAILED', () => this.loadModel());
-    // Before the worker takes the pieces away and their level is raised.
-    const heard = keepAudio ? pcmWav(samples) : null;
     const texts: string[] = [];
     let words: (WordTime | null)[] = [];
     let done = 0;
@@ -163,7 +161,9 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
         percent: Math.round((done / samples.length) * 100),
       });
     }
-    return { rawText: texts.join(' '), words, ...(heard ? { audio: spokenAudio(heard) } : {}) };
+    // Without word times (Whisper) nothing could be found in it.
+    const audio = keepAudio && words.some(Boolean) ? spokenAudio(samples) : undefined;
+    return { rawText: texts.join(' '), words, ...(audio ? { audio } : {}) };
   }
 
   /**
@@ -210,9 +210,14 @@ export class WasmSherpaOnnxAdapter implements SpeechToTextEngine {
 }
 
 /** In the memory of the page, so it ends with it at the latest. */
-function spokenAudio(audio: Blob): SpokenAudio {
-  const url = URL.createObjectURL(audio);
-  return { url, release: () => URL.revokeObjectURL(url) };
+function spokenAudio(samples: Float32Array): SpokenAudio | undefined {
+  try {
+    const url = URL.createObjectURL(pcmWav(samples));
+    return { url, release: () => URL.revokeObjectURL(url) };
+  } catch (e) {
+    console.warn(e); // No memory for it: the text matters more.
+    return undefined;
+  }
 }
 
 /** Runs one step; its failure gets `code`, unless the error says more. */

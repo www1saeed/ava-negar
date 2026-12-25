@@ -268,7 +268,7 @@ export const DE: Messages = {
     colloquialReplace: 'In Schriftform schreiben',
     listen: 'Wörter anhören',
     listenHint:
-      'Ein Tipp auf ein Wort zeigt eine Taste, die abspielt, was gesagt wurde. Dafür bleibt der Ton auf dem Gerät, bis du den Text leerst, die App schließt oder dies ausschaltest. Nicht mit Whisper.',
+      'Ein Tipp auf ein Wort zeigt eine Taste, die abspielt, was gesagt wurde. Dafür bleibt der Ton auf dem Gerät, bis du den ganzen Text leerst, die App schließt oder dies ausschaltest. Nicht mit Whisper.',
     numbers: 'Zahlen als Ziffern',
     numbersHint:
       'هزار و نهصد و چهل wird in neuem Text zu ۱۹۴۰. Einzelne Wörter wie سه oder پنجاه bleiben, außer bei Prozent und Datum. Ein Tipp auf die Zahl führt zurück.',

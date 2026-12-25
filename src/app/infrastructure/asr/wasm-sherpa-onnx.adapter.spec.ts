@@ -193,11 +193,15 @@ describe('WasmSherpaOnnxAdapter', () => {
   });
 
   it('gives the audio as WAV only when asked', async () => {
-    const { engine } = setup();
+    const { engine, worker } = setup();
+    // Whisper gives no word times: nothing could be found in the audio.
+    const keepAudio = true;
+    expect((await engine.transcribeAudioFile('blob:x', { keepAudio })).audio).toBeUndefined();
+    worker.transcribe.mockResolvedValue({ text: 'متن', tokens: [' متن'], times: [10] });
     expect((await engine.transcribeAudioFile('blob:x')).audio).toBeUndefined();
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:heard');
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockReturnValue();
-    const { audio } = await engine.transcribeAudioFile('blob:x', { keepAudio: true });
+    const { audio } = await engine.transcribeAudioFile('blob:x', { keepAudio });
     expect(audio?.url).toBe('blob:heard');
     const wav = create.mock.calls[0][0] as Blob;
     const view = new DataView(await wav.arrayBuffer());

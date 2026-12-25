@@ -13,8 +13,8 @@ export interface SpokenPlace {
 /** Older audio goes once there is more than this: an hour takes 115 MB on Android. */
 const MAX_TOTAL_MS = 2 * 60 * 60 * 1000;
 /** Heard around a word: the time of its last token is where that token begins. */
-const BEFORE_MS = 200;
-const AFTER_MS = 500;
+const BEFORE_MS = 300;
+const AFTER_MS = 600;
 /** In a long text, words are looked for this far around where they should be. */
 const TEXT_WINDOW = 80;
 const RAW_WINDOW = 400;
@@ -32,6 +32,8 @@ export class SpokenWords implements OnDestroy {
   /** One entry for each word of the recognizer's text. */
   private readonly places = signal<readonly (SpokenPlace | null)[]>([]);
   private readonly audios: { readonly audio: SpokenAudio; readonly ms: number }[] = [];
+  /** No longer there: a dictation moved later does not bring it back. */
+  private readonly released = new WeakSet<SpokenAudio>();
   private player: HTMLAudioElement | null = null;
   private timer: ReturnType<typeof setInterval> | undefined;
 
@@ -41,8 +43,9 @@ export class SpokenWords implements OnDestroy {
     at: number,
     segment: string,
     words: readonly (WordTime | null)[] = [],
-    audio?: SpokenAudio,
+    heard?: SpokenAudio,
   ): void {
+    const audio = heard && !this.released.has(heard) ? heard : undefined;
     const known = this.places();
     const count = splitWords(raw).length;
     const before = known.length === count ? known : new Array<null>(count).fill(null);
@@ -53,7 +56,7 @@ export class SpokenWords implements OnDestroy {
     const index = splitWords(raw.slice(0, at)).length;
     this.places.set([...before.slice(0, index), ...timed, ...before.slice(index)]);
     if (audio && !this.audios.some((a) => a.audio === audio)) {
-      this.audios.push({ audio, ms: Math.max(0, ...timed.slice(-1).map((t) => t?.end ?? 0)) });
+      this.audios.push({ audio, ms: timed.reduce((ms, t) => t?.end ?? ms, 0) });
       while (this.audios.length > 1 && this.audios.reduce((s, a) => s + a.ms, 0) > MAX_TOTAL_MS)
         this.drop(this.audios[0].audio);
     }
@@ -95,7 +98,7 @@ export class SpokenWords implements OnDestroy {
     this.player = player;
     player.currentTime = start / 1000;
     this.timer = setInterval(() => {
-      if (player.currentTime * 1000 >= end) this.stop();
+      if (player.currentTime * 1000 >= end || player.ended || player.error) this.stop();
     }, 20);
     try {
       await player.play();
@@ -115,7 +118,7 @@ export class SpokenWords implements OnDestroy {
   /** Lets go of all audio. */
   clear(): void {
     this.stop();
-    for (const { audio } of this.audios.splice(0)) audio.release();
+    for (const { audio } of this.audios.splice(0)) this.release(audio);
     this.places.set([]);
   }
 
@@ -130,6 +133,11 @@ export class SpokenWords implements OnDestroy {
       1,
     );
     this.places.update((places) => places.map((p) => (p?.audio === audio ? null : p)));
+    this.release(audio);
+  }
+
+  private release(audio: SpokenAudio): void {
+    this.released.add(audio);
     audio.release();
   }
 }

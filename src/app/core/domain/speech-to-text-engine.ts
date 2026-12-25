@@ -44,7 +44,7 @@ export interface TranscriptionOptions {
   readonly onProgress?: (progress: TranscriptionProgress) => void;
   /** Aborting ends the work after the current piece at the latest, and the promise rejects. */
   readonly signal?: AbortSignal;
-  /** Keep the audio playable after it became text, until the caller releases it. */
+  /** Keep the audio playable after it became text, where possible, until the caller releases it. */
   readonly keepAudio?: boolean;
 }
 
