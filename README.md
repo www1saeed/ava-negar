@@ -365,8 +365,8 @@ The production build is an installable PWA ([#13](https://github.com/www1saeed/a
 service worker caches the app and the Vazirmatn fonts on the first visit, so the app opens without a
 network afterwards; it is only active in production builds in the browser, not in `ng serve` and not
 in the Android app. [`share-worker.js`](public/share-worker.js) loads it and, before it, takes audio that
-other apps share with the installed app (`share_target`): it waits in a cache of its own until the page
-offers to convert it.
+other apps share with the installed app (`share_target`): it waits in a cache of its own until it is
+converted or declined.
 
 **Speech models in the browser** are stored in the origin private file system (OPFS), see
 [`opfs-speech-model-manager.ts`](src/app/infrastructure/asr/opfs-speech-model-manager.ts). The

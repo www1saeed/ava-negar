@@ -174,11 +174,20 @@ appTest(
     await page.getByRole('button', { name: 'Not now', exact: true }).click();
     await expect(page.getByText('two.ogg')).toBeVisible();
 
-    // Taken once: nothing stays behind.
-    expect(await page.evaluate(() => caches.has('shared-audio'))).toBe(false);
+    // Another share and a reload do not lose the one that still waits.
+    await share([audio('three.ogg')]);
+    await expect(page.getByText('two.ogg')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('two.ogg')).toBeVisible();
+    await page.getByRole('button', { name: 'Not now', exact: true }).click();
+    await expect(page.getByText('three.ogg')).toBeVisible();
+    await page.getByRole('button', { name: 'Not now', exact: true }).click();
+    const waiting = () =>
+      page.evaluate(async () => (await (await caches.open('shared-audio')).keys()).length);
+    await expect.poll(waiting).toBe(0);
     await page.reload();
     await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
-    await expect(page.getByText('two.ogg')).toBeHidden();
+    await expect(page.getByText('three.ogg')).toBeHidden();
 
     // Nothing usable in it: said instead of silence.
     await share([]);

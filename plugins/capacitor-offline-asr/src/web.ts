@@ -59,35 +59,8 @@ export class OfflineAsrWeb extends WebPlugin implements OfflineAsrPlugin {
     throw this.unimplemented('cancelTranscription is not available on web yet.');
   }
 
-  /** What the service worker of the installed web app kept (public/share-worker.js), oldest first. */
   async takeSharedAudio(): Promise<PickAudioFileResult> {
-    const page = new URL(location.href);
-    const shared = page.searchParams.get('shared');
-    if (shared !== null) {
-      // Not again when the page is loaded again.
-      page.searchParams.delete('shared');
-      history.replaceState(history.state, '', page);
-      if (shared === 'failed') throw new Error('The shared audio could not be kept');
-    }
-    if (typeof caches === 'undefined' || !(await caches.has('shared-audio'))) {
-      return { cancelled: true };
-    }
-    const cache = await caches.open('shared-audio');
-    const [request] = await cache.keys();
-    const response = request && (await cache.match(request));
-    if (!response) {
-      await caches.delete('shared-audio');
-      return { cancelled: true };
-    }
-    // Read first: a file that cannot be read is gone, too, or it would block those behind it.
-    const file = await response.blob().finally(() => cache.delete(request));
-    return {
-      cancelled: false,
-      uri: URL.createObjectURL(file),
-      name: decodeURIComponent(response.headers.get('X-File-Name') ?? '') || 'audio',
-      mimeType: file.type || undefined,
-      sizeBytes: file.size,
-    };
+    return { cancelled: true };
   }
 
   async getRecordings(): Promise<{ recordings: RecordingResult[] }> {

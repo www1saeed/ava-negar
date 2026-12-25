@@ -13,6 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 import { I18n } from '../../core/i18n/i18n';
 import { FileSaver } from '../../infrastructure/platform/file-saver';
 import { ShareService } from '../../infrastructure/platform/share.service';
@@ -151,6 +152,13 @@ export class TranscriberPage implements OnInit {
   constructor() {
     this.store.cursor = () => this.cursor();
     this.store.listenForShared();
+    // Another app's share loads an open web app again: ask before that ends a recording.
+    effect((onCleanup) => {
+      if (this.store.recordingStatus() === 'idle' || Capacitor.isNativePlatform()) return;
+      const ask = (event: Event) => event.preventDefault();
+      window.addEventListener('beforeunload', ask);
+      onCleanup(() => window.removeEventListener('beforeunload', ask));
+    });
     effect(() => {
       if (this.store.recordingStatus() !== 'idle' || !this.cancelled) return;
       this.cancelled = false;

@@ -377,8 +377,8 @@ Der Produktions-Build ist eine installierbare PWA ([#13](https://github.com/www1
 speichert App und Vazirmatn-Schriften beim ersten Besuch, danach öffnet sich die App ohne Netz. Aktiv
 ist er nur im Produktions-Build im Browser, nicht bei `ng serve` und nicht in der Android-App.
 [`share-worker.js`](../public/share-worker.js) lädt ihn und nimmt davor Audio an, das andere Apps mit der
-installierten App teilen (`share_target`): Es wartet in einem eigenen Cache, bis die Seite die Umwandlung
-anbietet.
+installierten App teilen (`share_target`): Es wartet in einem eigenen Cache, bis es umgewandelt
+oder abgelehnt ist.
 
 **Sprachmodelle im Browser** liegen im Origin Private File System (OPFS), siehe
 [`opfs-speech-model-manager.ts`](../src/app/infrastructure/asr/opfs-speech-model-manager.ts). Der

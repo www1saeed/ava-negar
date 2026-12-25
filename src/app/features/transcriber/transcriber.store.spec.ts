@@ -195,6 +195,22 @@ describe('TranscriberStore', () => {
     expect(store.hasText()).toBe(true);
   });
 
+  it('releases a shared file once it is text or not wanted', async () => {
+    const store = setup();
+    await store.init();
+    const release = vi.fn();
+    store.sharedFiles.set([
+      { uri: 'blob:a', name: 'a', release: () => release('a') },
+      { uri: 'blob:b', name: 'b', release: () => release('b') },
+    ]);
+    const done = store.transcribeShared();
+    expect(release).not.toHaveBeenCalled();
+    await done;
+    expect(release.mock.calls).toEqual([['a']]);
+    store.dismissShared();
+    expect(release.mock.calls).toEqual([['a'], ['b']]);
+  });
+
   it('starts a paragraph at a long pause, not in the text of the recognizer', async () => {
     const store = setup();
     await store.init();

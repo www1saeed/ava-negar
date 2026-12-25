@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import type { OfflineAsrPlugin, PickAudioFileResult } from 'capacitor-offline-asr';
 import { CapacitorAudioFilePicker } from './capacitor-audio-file-picker';
 
@@ -7,6 +8,8 @@ function pickerReturning(result: PickAudioFileResult) {
 }
 
 describe('CapacitorAudioFilePicker', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('maps a picked file', async () => {
     const picker = pickerReturning({
       cancelled: false,
@@ -31,6 +34,7 @@ describe('CapacitorAudioFilePicker', () => {
   });
 
   it('hands over what was shared before and while the app is open', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     const waiting = ['a', 'b'];
     let notify = () => undefined as void;
     const plugin = {
@@ -52,6 +56,7 @@ describe('CapacitorAudioFilePicker', () => {
   });
 
   it('says when a shared file could not be taken', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     const plugin = {
       addListener: vi.fn(async () => ({ remove: vi.fn() })),
       takeSharedAudio: vi.fn(async () => Promise.reject(new Error('full'))),
