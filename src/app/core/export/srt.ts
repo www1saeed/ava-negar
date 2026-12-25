@@ -27,6 +27,8 @@ const PAUSE_MS = 700;
 /** The recognizer's times are where a word's first and last token begin, a little late. */
 const BEFORE_MS = 200;
 const AFTER_MS = 600;
+/** For a typed word. */
+const WORD_MS = 400;
 /** Long enough to be read, where the next one leaves the time. */
 const MIN_CUE_MS = 1200;
 
@@ -75,14 +77,17 @@ function lines(words: readonly TimedWord[]): Word[][] {
       i++;
       continue;
     }
-    // Typed words share the time between the spoken ones around them.
+    // Typed words take the time between the spoken ones around them, but do not fill a pause.
     let n = i;
     while (n < spoken.length && !spoken[n].time) n++;
     const from = i ? last : Math.max(0, spoken[n].time!.start - BEFORE_MS);
     const to = Math.max(from, spoken[n]?.time?.start ?? from);
+    const each = Math.min(WORD_MS, (to - from) / (n - i));
+    // At the start of a line they belong to what follows, else to what came before.
+    const line = i ? spoken.findIndex((w, k) => k >= i && w.newLine) : 0;
     for (let k = i; k < n; k++) {
-      const at = (j: number) => from + ((to - from) * (j - i)) / (n - i);
-      timed.push({ text: spoken[k].text, start: at(k), end: at(k + 1) });
+      const start = line >= 0 && k >= line ? to - each * (n - k) : from + each * (k - i);
+      timed.push({ text: spoken[k].text, start, end: start + each });
     }
     i = n;
   }
