@@ -34,6 +34,22 @@ export const LINKS = {
   sherpa: 'https://github.com/k2-fsa/sherpa-onnx',
 } as const;
 
+/** The add-on's store pages in the reader's language, by browser. */
+export const addonLinks = (lang: Lang) => [
+  {
+    browser: 'Chrome',
+    url: `https://chromewebstore.google.com/detail/mnofgaomjnnadjpkkkebpfkfnjmfablf?hl=${lang}`,
+  },
+  {
+    browser: 'Edge',
+    url: `https://microsoftedge.microsoft.com/addons/detail/eidddpadcelcgigafagghpahojpabnop?hl=${lang}`,
+  },
+  {
+    browser: 'Firefox',
+    url: `https://addons.mozilla.org/${lang === 'en' ? 'en-US' : lang}/firefox/addon/ava/`,
+  },
+];
+
 /**
  * Whether a signed APK is on the releases page (since v0.1.0). While false, the download page says
  * the APK is coming instead of linking to a missing page.
@@ -107,6 +123,14 @@ export interface SiteContent {
     readonly androidTitle: string;
     readonly androidLead: string;
     readonly androidSteps: readonly string[];
+  };
+  /** The browser add-on, in the stores of Chrome, Edge and Firefox. */
+  readonly addon: {
+    readonly title: string;
+    readonly lead: string;
+    readonly steps: readonly string[];
+    /** Link from the home page to the steps. */
+    readonly more: string;
   };
   readonly footer: {
     readonly privacy: string;

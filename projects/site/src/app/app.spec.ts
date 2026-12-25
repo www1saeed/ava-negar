@@ -8,7 +8,7 @@ import {
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
-import { CONTENT, LANGS, PAGES, langPrefix, type SiteContent } from './content';
+import { addonLinks, CONTENT, LANGS, PAGES, langPrefix, type SiteContent } from './content';
 
 it('lists only published site and app routes in llms.txt', () => {
   const content = readFileSync('projects/site/public/llms.txt', 'utf8');
@@ -98,6 +98,16 @@ describe('site', () => {
     skip.click();
     expect(document.activeElement?.id).toBe('main');
     expect(TestBed.inject(Router).url).toBe('/de/guide');
+  });
+
+  it('links to the add-on stores on the home and the download page, in the language', async () => {
+    const harness = await RouterTestingHarness.create();
+    for (const path of ['/de', '/de/download']) {
+      await harness.navigateByUrl(path);
+      const hrefs = Array.from(harness.routeNativeElement!.querySelectorAll('a'), (a) => a.href);
+      for (const { url } of addonLinks('de')) expect(hrefs).toContain(url);
+    }
+    expect(harness.routeNativeElement!.querySelector('#addon ol')).not.toBeNull();
   });
 
   it('gives every language the same structure', () => {

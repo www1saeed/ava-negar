@@ -252,13 +252,6 @@ export const DE: SiteContent = {
             'Keine Installation nötig: die App im Browser öffnen und auf Wunsch von dort installieren.',
           ],
         },
-        {
-          title: 'Browser-Add-on (Chrome, Edge, Firefox)',
-          paragraphs: [
-            'Persisch in die Textfelder gewöhnlicher Websites diktieren (Eingabefelder, Textbereiche und bearbeitbare Felder; keine Passwortfelder): mit der Mikrofon-Taste am Feld, dem Tastenkürzel Alt+Umschalt+A oder dem Symbol in der Leiste. Die Erkennung läuft wie in der App auf deinem Computer.',
-            'Einträge in den Add-on-Stores folgen; bis dahin lässt sich das Add-on aus dem GitHub-Repository bauen und laden.',
-          ],
-        },
       ],
     },
     about: {
@@ -359,7 +352,8 @@ export const DE: SiteContent = {
     apkRelease: 'Alle Dateien und Prüfsummen auf GitHub',
     apkPending: 'Die Android-APK kommt mit dem ersten Release. Bis dahin die Web-App nutzen.',
     web: 'Web-App öffnen',
-    stores: 'Store-Links erscheinen hier, sobald die App veröffentlicht ist.',
+    stores:
+      'Ein Store-Link für die Android-App erscheint hier, sobald sie dort veröffentlicht ist.',
     iosTitle: 'iPhone und iPad: die Web-App installieren',
     iosLead:
       'AVA Negar läuft auf iPhone und iPad ab iOS / iPadOS 26 als Web-App (PWA) – ohne App Store und auch offline.',
@@ -379,6 +373,17 @@ export const DE: SiteContent = {
       'AVA Negar öffnen und einmal ein Sprachmodell laden (Shenava Rizeh mit 38 MB ist das kleinste); danach diktiert es ohne Internet.',
       'Updates: Die App sagt dir, wenn es eine neue Version gibt. Die neue APK genauso über die alte installieren; Einstellungen und Modelle bleiben.',
     ],
+  },
+  addon: {
+    title: 'Browser-Add-on für Chrome, Edge und Firefox',
+    lead: 'Persisch in die Textfelder gewöhnlicher Websites diktieren (Eingabefelder, Textbereiche und bearbeitbare Felder; keine Passwortfelder): mit der Mikrofon-Taste am Feld, dem Tastenkürzel Alt+Umschalt+A oder dem Symbol in der Leiste. Die Erkennung läuft wie in der App auf deinem Computer.',
+    steps: [
+      'Öffne mit einer der Tasten unten den Store deines Browsers und füge AVA Negar hinzu.',
+      'Öffne die Einstellungen des Add-ons: auf sein Symbol in der Leiste klicken, dann auf „Einstellungen“. Lade dort einmalig ein Sprachmodell.',
+      'Erlaube auf derselben Seite das Mikrofon.',
+      'Klicke in ein Textfeld und dann auf die Mikrofon-Taste darin, oder drücke Alt+Umschalt+A. Sprich Persisch und klicke noch einmal: Der Text erscheint im Feld.',
+    ],
+    more: 'So installierst du es',
   },
   footer: {
     privacy: 'Datenschutzerklärung',
