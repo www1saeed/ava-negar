@@ -17,7 +17,12 @@ export type ToBackground =
   /** A text field in this frame got the focus (the popup inserts there). */
   | { readonly type: 'field-focused' }
   /** The popup inserts its last text into the page. */
-  | { readonly type: 'insert-last'; readonly tabId: number; readonly text: string }
+  | {
+      readonly type: 'insert-last';
+      readonly tabId: number;
+      readonly text: string;
+      readonly addedEnd?: boolean;
+    }
   | { readonly type: 'open-options' }
   | { readonly type: 'recorder-ready' };
 
@@ -59,6 +64,8 @@ export interface DictationState {
   /** The running dictation, so a restarted background can finish it. */
   readonly session?: Session;
   readonly lastText?: string;
+  /** See RecognizedText. */
+  readonly lastAddedEnd?: boolean;
   readonly lastError?: DictationError;
 }
 

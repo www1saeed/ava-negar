@@ -63,6 +63,27 @@ describe('insertText', () => {
   });
 });
 
+describe('insertText into paragraphs', () => {
+  it('keeps an added mark at the start of a paragraph, not within a sentence', () => {
+    document.body.innerHTML = '<div contenteditable="true"><p>سلام</p><p>هوا خوب است</p></div>';
+    const div = document.querySelector('div')!;
+    Object.defineProperty(div, 'isContentEditable', { value: true });
+    const second = div.lastChild!;
+    const put = (offset: number, text: string) => {
+      const range = document.createRange();
+      range.setStart(second.firstChild!, offset);
+      document.getSelection()!.removeAllRanges();
+      document.getSelection()!.addRange(range);
+      insertText(div, text, true);
+    };
+    put(3, 'امروز.');
+    expect(second.textContent).toBe('هوا امروز خوب است');
+    second.textContent = 'هوا خوب است';
+    put(0, 'بله.');
+    expect(second.textContent).toContain('بله.');
+  });
+});
+
 describe('editableTarget', () => {
   it('accepts text fields and refuses others', () => {
     document.body.innerHTML =

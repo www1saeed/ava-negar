@@ -18,6 +18,8 @@ insert.textContent = t.insert;
 copy.textContent = t.copy;
 
 let tabId: number | undefined;
+/** The dictated text, while its last mark is not the speaker's. */
+let addedEndOf: string | undefined;
 void api.tabs.query({ active: true, currentWindow: true }).then(([tab]) => (tabId = tab?.id));
 
 function show(state: DictationState): void {
@@ -36,6 +38,7 @@ function show(state: DictationState): void {
         ]
       : t[state.status];
   result.value = state.lastText ?? '';
+  addedEndOf = state.lastAddedEnd ? result.value : undefined;
   insert.disabled = copy.disabled = !result.value;
 }
 
@@ -49,7 +52,12 @@ mic.addEventListener('click', () => {
 });
 insert.addEventListener('click', async () => {
   if (tabId === undefined || !result.value) return;
-  await api.runtime.sendMessage({ type: 'insert-last', tabId, text: result.value });
+  await api.runtime.sendMessage({
+    type: 'insert-last',
+    tabId,
+    text: result.value,
+    addedEnd: result.value === addedEndOf,
+  });
   window.close();
 });
 copy.addEventListener('click', async () => {

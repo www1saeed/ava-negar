@@ -64,9 +64,7 @@ export function insertText(target: EditableTarget, text: string, addedEnd = fals
   }
   const selection = doc.getSelection();
   const before = selection?.rangeCount ? textBefore(target, selection.getRangeAt(0)) : '';
-  const after = selection?.rangeCount ? textAfter(selection.getRangeAt(0)) : '';
-  const at = { start: before.length, end: before.length };
-  const within = isWithinSentence(before + after, at);
+  const within = !!selection?.rangeCount && cutsSentence(selection.getRangeAt(0));
   const piece = spaced(before, addedEnd ? withoutEnd(text, false, within) : text);
   if (!tryExecInsert(doc, piece)) {
     const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
@@ -89,9 +87,11 @@ function withoutEnd(text: string, oneLine: boolean, within: boolean): string {
   return within ? text.replace(/[.،؟]$/u, '') : oneLine ? text.replace(/[.،]$/u, '') : text;
 }
 
-/** Only what follows in the same piece of text: the next one may be another paragraph. */
-function textAfter({ endContainer: node, endOffset }: Range): string {
-  return node instanceof Text ? node.data.slice(endOffset) : '';
+/** Looks only at the same piece of text: the next one may be another paragraph. */
+function cutsSentence({ startContainer, startOffset, endContainer, endOffset }: Range): boolean {
+  const before = startContainer instanceof Text ? startContainer.data.slice(0, startOffset) : '';
+  const after = endContainer instanceof Text ? endContainer.data.slice(endOffset) : '';
+  return isWithinSentence(before + after, { start: before.length, end: before.length });
 }
 
 function spaced(before: string, text: string): string {

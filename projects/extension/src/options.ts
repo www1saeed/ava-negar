@@ -2,7 +2,13 @@ import { OpfsSpeechModelManager } from '../../../src/app/infrastructure/asr/opfs
 import { extensionApi } from './api';
 import { applyLanguage } from './i18n';
 import { createPunctuator } from './punctuator';
-import { extensionStore, loadSettings, saveSettings } from './storage';
+import {
+  type AddonSettings,
+  extensionStore,
+  loadSettings,
+  saveSettings,
+  SETTINGS_KEY,
+} from './storage';
 
 /** Settings: speech model (download, choose, delete), microphone permission, options. */
 const api = extensionApi();
@@ -115,14 +121,11 @@ const field = $<HTMLInputElement>('field');
 const punctuation = $<HTMLInputElement>('punctuation');
 /** Not the box: that is ticked while the model is still being downloaded. */
 let punctuationOn = false;
-const save = () =>
-  saveSettings(api, {
-    negar: negar.checked,
-    fieldButton: field.checked,
-    punctuation: punctuationOn,
-  });
-negar.addEventListener('change', () => void save());
-field.addEventListener('change', () => void save());
+/** Only what changed: another settings page may be open. */
+const save = async (change: Partial<AddonSettings>) =>
+  saveSettings(api, { ...(await loadSettings(api)), ...change });
+negar.addEventListener('change', () => void save({ negar: negar.checked }));
+field.addEventListener('change', () => void save({ fieldButton: field.checked }));
 
 const punctuator = createPunctuator();
 let download: AbortController | null = null;
@@ -134,7 +137,7 @@ async function renderPunctuation(error = ''): Promise<void> {
   if (punctuationOn && !installed) {
     // The browser deleted it to free space.
     punctuationOn = false;
-    await save();
+    await save({ punctuation: false });
     error ||= t.punctuationMissing;
   }
   punctuation.checked = punctuationOn;
@@ -175,7 +178,7 @@ async function togglePunctuation(): Promise<void> {
   } else {
     punctuationOn = false;
   }
-  await save();
+  await save({ punctuation: punctuationOn });
   await renderPunctuation(error);
 }
 punctuation.addEventListener('change', () => void togglePunctuation());
@@ -184,11 +187,20 @@ $('punctuation-remove').addEventListener('click', async () => {
   await renderPunctuation();
 });
 
-void loadSettings(api).then((s) => {
+async function showSettings(): Promise<void> {
+  const s = await loadSettings(api);
   negar.checked = s.negar;
   field.checked = s.fieldButton;
+  if (download || s.punctuation === punctuationOn) return;
   punctuationOn = s.punctuation;
-  return renderPunctuation();
+  await renderPunctuation();
+}
+void showSettings().then(() => {
+  // Also where it is off: the model may be there to delete.
+  if (!download && !punctuationOn) void renderPunctuation();
+});
+api.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes[SETTINGS_KEY]) void showSettings();
 });
 
 // Chrome lets an add-on open its shortcuts page; Firefox keeps it in the add-ons manager.

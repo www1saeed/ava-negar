@@ -44,7 +44,8 @@ for (const browser of ['chrome', 'firefox']) {
     legalComments: 'none',
     logLevel: 'warning',
   });
-  await mkdir(join(out, 'onnxruntime'));
+  // The folder in public holds the licence text.
+  await cp(join(repo, 'public', 'onnxruntime'), join(out, 'onnxruntime'), { recursive: true });
   await cp(
     join(repo, 'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm'),
     join(out, 'onnxruntime/ort-wasm-simd-threaded.wasm'),
