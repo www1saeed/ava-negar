@@ -111,7 +111,7 @@ export const DE: SiteContent = {
       },
       {
         q: 'Was passiert mit meiner Stimme?',
-        a: 'Die Spracherkennung läuft auf deinem Gerät und lädt weder Audio noch Transkripte hoch. Die Web-App lädt ihre Dateien von dieser Website und prüft dort auf Updates. Modelle werden von Hugging Face geladen. Die Android-App prüft standardmäßig bei GitHub auf Updates. Das lässt sich in den Einstellungen abschalten. Zahlwörter lassen sich dort auf Ziffern umstellen. Diese Dienste können deine IP-Adresse sehen. Wenn du Text teilst oder in eine Website einfügst, kann das Ziel den Text erhalten.',
+        a: 'Die Spracherkennung läuft auf deinem Gerät und lädt weder Audio noch Transkripte hoch. Die Web-App lädt ihre Dateien von dieser Website und prüft dort auf Updates. Modelle werden von Hugging Face geladen. Die Android-App prüft standardmäßig bei GitHub auf Updates. Das lässt sich in den Einstellungen abschalten. Diese Dienste können deine IP-Adresse sehen. Wenn du Text teilst oder in eine Website einfügst, kann das Ziel den Text erhalten.',
       },
     ],
   },
@@ -155,7 +155,7 @@ export const DE: SiteContent = {
             '„Automatisch mit Negar bearbeiten“ ist eingeschaltet und bereinigt den Text beim Eintreffen.',
             '„Vergleich“ zeigt jede Änderung von Negar.',
             'AVA Negar korrigiert eindeutige Schreibfehler; zweifelhafte Wörter bleiben wie gehört und sind gepunktet unterstrichen. Ein Tipp auf ein Wort zeigt seine Varianten oder lässt es, wie es ist. Gewählte Varianten lernt die App auf dem Gerät und wendet sie beim nächsten Mal an; Liste, Export und Import (Negars Format) sind in den Einstellungen. Umgangssprachliche Wörter (دیگه) lassen sich behalten, in Schriftform anbieten oder umschreiben; die Schaltfläche Schriftsprache wandelt den ganzen Text auf einmal um, mit Rückgängig. Nächstes unsicheres Wort springt durch die markierten Wörter; Alt+1 … 9 wählt eine Variante, Alt+↓/↑ springt, Esc behält.',
-            'Eine Pause von etwa zwei Sekunden beginnt einen neuen Absatz (nicht mit Whisper). Das lässt sich in den Einstellungen abschalten.',
+            'Eine Pause von etwa zwei Sekunden beginnt einen neuen Absatz (nicht mit Whisper). Das lässt sich in den Einstellungen abschalten. Zahlwörter lassen sich dort auf Ziffern umstellen.',
             'Frei bearbeiten, dann kopieren oder teilen.',
             'Die Oberfläche gibt es auf Persisch, Englisch und Deutsch (Auswahl in den Einstellungen, Zahnrad oben, zusammen mit Negar, Wortvorschlägen und Tastatur); „Über“ zeigt die Version und verlinkt auf diese Website. Der Editor bleibt immer Persisch.',
           ],
