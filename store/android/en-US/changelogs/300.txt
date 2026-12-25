@@ -1,0 +1,7 @@
+• Optional punctuation marks from a small model
+• Recording goes on with the screen locked
+• Convert voice messages shared from other apps
+• Save as a text file, Word document or subtitles
+• Text is kept when the app is closed; dictation goes in at the cursor
+• Progress and cancel for long audio
+• Dark theme and text size

@@ -59,18 +59,35 @@
         </li>
       }
     </ul>
-    <div class="mt-8 flex flex-wrap items-center gap-3">
-      <span class="font-bold text-slate-900">{{ content().addon.title }}:</span>
+    <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <a [routerLink]="prefix() + 'download'" fragment="android" class="store-card">
+        <img src="/img/android.svg" alt="" width="44" height="44" loading="lazy" />
+        <span>
+          <span class="block font-bold text-slate-900">Android</span>
+          <span class="block text-sm text-slate-600"><bdi dir="ltr">APK · Android 8+</bdi></span>
+        </span>
+      </a>
       @for (store of addons(); track store.browser) {
-        <a [href]="store.url" class="btn-secondary">{{ store.browser }} ↗</a>
+        <a [href]="store.url" class="store-card">
+          <img [src]="store.logo" alt="" width="44" height="44" loading="lazy" />
+          <span>
+            <span class="block font-bold text-slate-900">{{ store.browser }}</span>
+            <span class="block text-sm text-slate-600"
+              ><bdi dir="ltr">{{ store.store }} ↗</bdi></span
+            >
+          </span>
+        </a>
       }
+    </div>
+    <p class="mt-4">
+      {{ content().addon.title }}:
       <a
         [routerLink]="prefix() + 'download'"
         fragment="addon"
         class="text-brand-700 underline underline-offset-4"
         >{{ content().addon.more }}</a
       >
-    </div>
+    </p>
   </div>
 </section>
 

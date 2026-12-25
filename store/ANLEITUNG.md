@@ -7,6 +7,7 @@ Diese Anleitung führt durch die Veröffentlichung der Android-App bei Google Pl
 | Was                                                                      | Wo                                                 |
 | ------------------------------------------------------------------------ | -------------------------------------------------- |
 | Play-Texte (Titel, Kurz- und Langbeschreibung)                           | `android/<fa-IR, en-US, de-DE>/*.txt`              |
+| Play-Neuerungen je Version (Dateiname = versionCode, 0.3.0 = 300)        | `android/<Sprache>/changelogs/300.txt`             |
 | Play-Bilder (Icon 512, Feature-Grafik 1024×500, 6 Screenshots 1080×1920) | `android/<Sprache>/images/`                        |
 | Add-on-Texte                                                             | `extension/<fa, en, de>/listing.md`                |
 | Add-on-Bilder (3 Screenshots 1280×800, Promo 440×280 und 1400×560)       | `extension/<Sprache>/`                             |

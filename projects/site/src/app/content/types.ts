@@ -34,18 +34,24 @@ export const LINKS = {
   sherpa: 'https://github.com/k2-fsa/sherpa-onnx',
 } as const;
 
-/** The add-on's store pages in the reader's language, by browser. */
+/** The add-on's store pages in the reader's language, by browser; each has a logo in public/img. */
 export const addonLinks = (lang: Lang) => [
   {
     browser: 'Chrome',
+    logo: '/img/chrome.svg',
+    store: 'Chrome Web Store',
     url: `https://chromewebstore.google.com/detail/mnofgaomjnnadjpkkkebpfkfnjmfablf?hl=${lang}`,
   },
   {
     browser: 'Edge',
+    logo: '/img/edge.svg',
+    store: 'Edge Add-ons',
     url: `https://microsoftedge.microsoft.com/addons/detail/eidddpadcelcgigafagghpahojpabnop?hl=${lang}`,
   },
   {
     browser: 'Firefox',
+    logo: '/img/firefox.svg',
+    store: 'Firefox Add-ons',
     url: `https://addons.mozilla.org/${lang === 'en' ? 'en-US' : lang}/firefox/addon/ava/`,
   },
 ];
@@ -129,6 +135,10 @@ export interface SiteContent {
     readonly title: string;
     readonly lead: string;
     readonly steps: readonly string[];
+    /** Text for the screenshot. */
+    readonly imageAlt: string;
+    /** Whose logos these are. */
+    readonly trademarks: string;
     /** Link from the home page to the steps. */
     readonly more: string;
   };
