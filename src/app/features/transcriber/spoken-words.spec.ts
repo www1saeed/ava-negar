@@ -66,6 +66,41 @@ describe('SpokenWords', () => {
   });
 });
 
+describe('SpokenWords.timed', () => {
+  it('gives the words of one source their times, also without the audio', () => {
+    const spoken = new SpokenWords();
+    spoken.insert('', 0, 'سال هزار و نهصد بود', times(5), audio());
+    spoken.releaseAudio();
+    const words = spoken.timed('سال هزار و نهصد بود', 'سال ۱۹۰۰\nخوب بود')!;
+    expect(words.map((w) => [w.text, w.time?.start, w.newLine])).toEqual([
+      ['سال', 0, true],
+      // Both share the time of the three words they stand for.
+      ['۱۹۰۰', 1000, false],
+      ['خوب', 2150, true],
+      ['بود', 4000, false],
+    ]);
+  });
+
+  it('gives a typed line next to a changed word no time', () => {
+    const spoken = new SpokenWords();
+    spoken.insert('', 0, 'محققان دانشگاه بود', times(3));
+    const words = spoken.timed('محققان دانشگاه بود', 'عنوان من\nپژوهشگران دانشگاه بود\nپایان')!;
+    expect(words.map((w) => w.time?.start ?? null)).toEqual([null, null, 0, 1000, 2000, null]);
+  });
+
+  it('gives nothing for two sources, unless one is gone from the text', () => {
+    const spoken = new SpokenWords();
+    spoken.insert('', 0, 'یک دو', times(2));
+    expect(spoken.timed('یک دو', 'یک دو')).not.toBeNull();
+    spoken.insert('یک دو', 5, 'سه چهار', times(2));
+    const raw = 'یک دو\nسه چهار';
+    expect(spoken.timed(raw, raw)).toBeNull();
+    expect(spoken.timed(raw, 'سه چهار')).toHaveLength(2);
+    expect(spoken.timed(raw, 'تایپ')).toBeNull();
+    expect(spoken.timed('دیگر', 'دیگر')).toBeNull();
+  });
+});
+
 describe('rawWords', () => {
   it('finds a word in a long text with changes everywhere', () => {
     // Every tenth word was two words, every seventh is spelled differently.

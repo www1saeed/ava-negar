@@ -23,6 +23,11 @@ export const EN: Messages = {
     text: 'Share as text',
     txt: 'Text file (.txt)',
     docx: 'Word document (.docx)',
+    srt: 'Subtitles (.srt)',
+    srtHint:
+      'Subtitles have the times of the recording or file. Lines you typed yourself are left out.',
+    srtMissing:
+      'Subtitles need text from a single recording or file, converted since the app was opened, and not with Whisper. Clear the editor and convert it again.',
     cancel: 'Cancel',
     failed: 'The file could not be saved.',
   },
