@@ -107,7 +107,7 @@ export class SpokenWords implements OnDestroy {
     const a = splitWords(raw);
     if (spoken.length !== a.length || !spoken.some(Boolean)) return null;
     const lines = text.split('\n').map(splitWords);
-    const places = rawPlaces(a, lines.flat());
+    const places = withoutTypedLines(rawPlaces(a, lines.flat()), lines);
     let source: Source | null = null;
     let n = 0;
     const words: TimedWord[] = [];
@@ -211,6 +211,25 @@ export function rawPlaces(
     i += removed;
   }
   return places;
+}
+
+/**
+ * A typed line next to a changed word looks like a part of what replaced that word. Only the lines
+ * with other spoken words keep the time then.
+ */
+function withoutTypedLines(
+  places: readonly (readonly [number, number] | null)[],
+  lines: readonly (readonly string[])[],
+): (readonly [number, number] | null)[] {
+  let at = 0;
+  const byLine = lines.map((line) => places.slice(at, (at += line.length)));
+  const elsewhere = new Set(
+    byLine.flatMap((line) => (new Set(line.filter(Boolean)).size > 1 ? line : [])),
+  );
+  return byLine.flatMap((line) => {
+    const [only, ...others] = new Set(line.filter(Boolean));
+    return only && !others.length && elsewhere.has(only) ? line.map(() => null) : line;
+  });
 }
 
 /** The words of `a` that became the words `first` to `last` of `b`, as first and last index. */

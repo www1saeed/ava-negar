@@ -81,6 +81,13 @@ describe('SpokenWords.timed', () => {
     ]);
   });
 
+  it('gives a typed line next to a changed word no time', () => {
+    const spoken = new SpokenWords();
+    spoken.insert('', 0, 'محققان دانشگاه بود', times(3));
+    const words = spoken.timed('محققان دانشگاه بود', 'عنوان من\nپژوهشگران دانشگاه بود\nپایان')!;
+    expect(words.map((w) => w.time?.start ?? null)).toEqual([null, null, 0, 1000, 2000, null]);
+  });
+
   it('gives nothing for two sources, unless one is gone from the text', () => {
     const spoken = new SpokenWords();
     spoken.insert('', 0, 'یک دو', times(2));
