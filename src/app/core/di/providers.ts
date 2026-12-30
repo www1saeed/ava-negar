@@ -21,6 +21,7 @@ import { capacitorPreferences } from '../../infrastructure/platform/key-value-st
 import { OnnxPunctuator } from '../../infrastructure/punctuation/onnx-punctuator';
 import { GithubReleaseChecker } from '../../infrastructure/update/github-release-checker';
 import { PwaUpdateChecker } from '../../infrastructure/update/pwa-update-checker';
+import { IS_PLAY_BUILD } from '../distribution';
 import { APP_VERSION } from '../version';
 import {
   AUDIO_FILE_PICKER,
@@ -64,13 +65,16 @@ export function provideAvaNegar(options: { asr: AsrEngineChoice }): EnvironmentP
     // Same picker everywhere: the plugin's web fallback covers the browser.
     { provide: AUDIO_FILE_PICKER, useFactory: () => new CapacitorAudioFilePicker(OfflineAsr) },
     { provide: SPEECH_MODEL_MANAGER, useValue: models },
-    // Android asks GitHub for the latest release; the web app asks its own service worker.
+    // Android asks GitHub for the latest release; the web app asks its own service worker. The
+    // constant, not the token, so that the GitHub check is not even in the bundle for Google Play.
     {
       provide: UPDATE_CHECKER,
       useFactory: () =>
-        native
-          ? new GithubReleaseChecker({ current: APP_VERSION, prefs: capacitorPreferences })
-          : new PwaUpdateChecker(inject(SwUpdate, { optional: true })),
+        IS_PLAY_BUILD
+          ? { check: async () => null }
+          : native
+            ? new GithubReleaseChecker({ current: APP_VERSION, prefs: capacitorPreferences })
+            : new PwaUpdateChecker(inject(SwUpdate, { optional: true })),
     },
     // Restore the chosen model before the first screen asks whether it is installed.
     provideAppInitializer(() => models.restore()),

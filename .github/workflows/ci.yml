@@ -31,6 +31,8 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
+      # First: the artifact below is the normal build.
+      - run: npm run build:play
       - run: npm run build
       - run: npm run build:extension
       - uses: actions/upload-artifact@v7

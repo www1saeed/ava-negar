@@ -38,7 +38,7 @@ export const LINKS = {
 /** A page of the website in the given language: Persian at the root, /en/ and /de/ otherwise. */
 export function websiteUrl(
   lang: AppLanguage,
-  page: '' | 'guide' | 'how' | 'download' | 'about' = '',
+  page: '' | 'guide' | 'how' | 'download' | 'about' | 'privacy' = '',
 ) {
   return `https://ava.1irani.com/${lang === 'fa' ? '' : `${lang}/`}${page}`;
 }

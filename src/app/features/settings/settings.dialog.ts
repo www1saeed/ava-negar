@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   type AfterViewInit,
   type ElementRef,
   inject,
@@ -9,7 +10,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
-import { APP_LANGUAGES, I18n, LANGUAGE_NAMES } from '../../core/i18n/i18n';
+import { PLAY_BUILD } from '../../core/di/tokens';
+import { APP_LANGUAGES, I18n, LANGUAGE_NAMES, websiteUrl } from '../../core/i18n/i18n';
 import { AppSettings, type TextSize, type Theme } from '../../core/settings/app-settings';
 import { KeyboardSettings } from '../keyboard/keyboard-settings';
 import { LearnedPanel } from '../learning/learned-panel';
@@ -54,6 +56,9 @@ export class SettingsDialog implements AfterViewInit {
   private readonly store = inject(TranscriberStore);
   /** The Android app asks GitHub; the web app only its own site. */
   protected readonly native = Capacitor.isNativePlatform();
+  /** Google Play updates that build: there is nothing to check. */
+  protected readonly playBuild = inject(PLAY_BUILD);
+  protected readonly privacyUrl = computed(() => websiteUrl(this.i18n.lang(), 'privacy'));
   protected readonly languages = APP_LANGUAGES.map((code) => ({
     code,
     name: LANGUAGE_NAMES[code],

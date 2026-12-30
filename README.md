@@ -471,6 +471,9 @@ the app starts as usual; the check never delays the start.
   `api.github.com/repos/www1saeed/ava-negar/releases/latest`. A newer tag shows _Download_, which
   opens the release page; nothing is downloaded or installed by the app. No data is sent; GitHub sees
   the IP address. The About page and the settings say so.
+- **Google Play build** (`npm run build:play`, the AAB of a release): no check, no setting and no
+  link to the APK, because apps from Google Play may only be updated by Google Play. The switch is
+  `IS_PLAY_BUILD` ([`distribution.ts`](src/app/core/distribution.ts)).
 - Port `UpdateChecker` (token `UPDATE_CHECKER`) with `PwaUpdateChecker` and `GithubReleaseChecker`
   (`infrastructure/update`); `UpdateStore` (`features/update`) shows the notice.
 

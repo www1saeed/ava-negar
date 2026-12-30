@@ -56,6 +56,14 @@
             },
             "pages": {
               "baseHref": "/app/"
+            },
+            "play": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/distribution.ts",
+                  "with": "src/app/core/distribution.play.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"

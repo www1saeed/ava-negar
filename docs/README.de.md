@@ -485,6 +485,9 @@ Fehler findet sie nichts und startet wie immer; die Prüfung verzögert den Star
   `api.github.com/repos/www1saeed/ava-negar/releases/latest`. Ein neuerer Tag zeigt _Herunterladen_,
   das die Release-Seite öffnet; die App lädt oder installiert selbst nichts. Es werden keine Daten
   gesendet; GitHub sieht die IP-Adresse. Info-Seite und Einstellungen sagen das.
+- **Build für Google Play** (`npm run build:play`, das AAB eines Releases): keine Prüfung, keine
+  Einstellung und kein Link zur APK, denn Apps von Google Play darf nur Google Play aktualisieren.
+  Der Schalter ist `IS_PLAY_BUILD` ([`distribution.ts`](../src/app/core/distribution.ts)).
 - Port `UpdateChecker` (Token `UPDATE_CHECKER`) mit `PwaUpdateChecker` und `GithubReleaseChecker`
   (`infrastructure/update`); `UpdateStore` (`features/update`) zeigt den Hinweis.
 

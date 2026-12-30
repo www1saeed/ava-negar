@@ -413,6 +413,7 @@ export const DE: Messages = {
     negar: 'Negar: Pinglish-zu-Persisch-Konverter',
     source: 'Quellcode',
     issues: 'Fehler melden oder Idee vorschlagen',
+    privacy: 'Datenschutzerklärung',
     licenses: 'Lizenzen',
     licenseList: [
       'sherpa-onnx: Apache-2.0',

@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { PLAY_BUILD } from '../../core/di/tokens';
 import { I18n, LINKS, websiteUrl } from '../../core/i18n/i18n';
 import { APP_VERSION } from '../../core/version';
 import { BenchmarkPanel } from '../diagnostics/benchmark-panel';
@@ -25,6 +26,8 @@ export class InfoPanel implements AfterViewInit {
   protected readonly t = this.i18n.t;
   protected readonly links = LINKS;
   protected readonly version = APP_VERSION;
+  /** Google Play updates that build; the download page offers the APK. */
+  protected readonly playBuild = inject(PLAY_BUILD);
   protected readonly website = computed(() => {
     const lang = this.i18n.lang();
     return {
@@ -32,6 +35,7 @@ export class InfoPanel implements AfterViewInit {
       guide: websiteUrl(lang, 'guide'),
       how: websiteUrl(lang, 'how'),
       download: websiteUrl(lang, 'download'),
+      privacy: websiteUrl(lang, 'privacy'),
     };
   });
 

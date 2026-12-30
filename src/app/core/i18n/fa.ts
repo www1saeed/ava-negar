@@ -400,6 +400,7 @@ export const FA = {
     negar: 'نگار: تبدیل پینگلیش به فارسی',
     source: 'کد منبع',
     issues: 'گزارش اشکال و پیشنهاد',
+    privacy: 'سیاست حریم خصوصی',
     licenses: 'مجوزها',
     licenseList: [
       'sherpa-onnx: Apache-2.0',
