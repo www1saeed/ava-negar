@@ -283,7 +283,7 @@ export const DE: SiteContent = {
     },
     privacy: {
       title: 'Datenschutzerklärung',
-      lead: 'AVA Negar (Android-App, Web-App und Browser-Add-on) erhebt keine personenbezogenen Daten. Deine Stimme und dein Text werden nur auf deinem Gerät verarbeitet. Stand: 24. Dezember 2026.',
+      lead: 'AVA Negar (Android-App, Web-App und Browser-Add-on) erhebt keine personenbezogenen Daten. Deine Stimme und dein Text werden nur auf deinem Gerät verarbeitet. Stand: 30. Dezember 2026.',
       sections: [
         {
           title: 'Kurz gesagt',
@@ -313,7 +313,7 @@ export const DE: SiteContent = {
           ],
           list: [
             'Sprachmodelle werden von Hugging Face (huggingface.co) geladen, wenn du ein Modell lädst. Das gilt auch für das Modell, das Satzzeichen setzt, wenn du das einschaltest.',
-            'Die Android-App fragt beim Öffnen bei GitHub (api.github.com) nach einer neuen Version; das lässt sich in den Einstellungen abschalten.',
+            'Die Android-App aus dem APK-Download fragt beim Öffnen bei GitHub (api.github.com) nach einer neuen Version; das lässt sich in den Einstellungen abschalten. Eine über Google Play installierte Version fragt nicht bei GitHub nach; sie wird von Google Play aktualisiert.',
             'Die Website und die Web-App liegen auf GitHub Pages. Der Service Worker der Web-App prüft dort auf Updates und lädt neue App-Dateien.',
             'Diese Anbieter erhalten, wie bei jedem Download, deine IP-Adresse und die üblichen technischen Anfragedaten und verarbeiten sie nach ihren eigenen Datenschutzbestimmungen (Hugging Face, GitHub).',
           ],
@@ -331,7 +331,7 @@ export const DE: SiteContent = {
             'RECORD_AUDIO: um deine Stimme für die Erkennung auf dem Gerät aufzunehmen.',
             'FOREGROUND_SERVICE und FOREGROUND_SERVICE_MICROPHONE: damit eine von dir gestartete Aufnahme weiterläuft, wenn der Bildschirm gesperrt oder eine andere App offen ist.',
             'POST_NOTIFICATIONS: für die Benachrichtigung, die eine laufende Aufnahme anzeigt und beenden kann. Ohne sie geht die Aufnahme auch.',
-            'INTERNET: nur für das Laden der Modelle und die oben beschriebene Update-Prüfung.',
+            'INTERNET: nur für das Laden der Modelle und die oben beschriebene Update-Prüfung (nicht in der Version von Google Play).',
           ],
         },
         {

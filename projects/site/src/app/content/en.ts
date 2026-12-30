@@ -283,7 +283,7 @@ export const EN: SiteContent = {
     },
     privacy: {
       title: 'Privacy policy',
-      lead: 'AVA Negar (Android app, web app and browser add-on) collects no personal data. Your voice and your text are processed on your device only. Effective 24 December 2026.',
+      lead: 'AVA Negar (Android app, web app and browser add-on) collects no personal data. Your voice and your text are processed on your device only. Effective 30 December 2026.',
       sections: [
         {
           title: 'In short',
@@ -313,7 +313,7 @@ export const EN: SiteContent = {
           ],
           list: [
             'Speech models are downloaded from Hugging Face (huggingface.co) when you choose to download one. The same goes for the model that adds punctuation, when you turn that on.',
-            'The Android app asks GitHub (api.github.com) whether a new version exists, when it opens; you can turn this off in the settings.',
+            'The Android app from the APK download asks GitHub (api.github.com) whether a new version exists, when it opens; you can turn this off in the settings. A version installed from Google Play does not ask GitHub; Google Play updates it.',
             'The website and web app are hosted on GitHub Pages. The web app’s service worker checks the same site for updates and downloads new app files.',
             'These providers receive your IP address and the usual technical request data, as with any download, and process them under their own privacy policies (Hugging Face, GitHub).',
           ],
@@ -331,7 +331,7 @@ export const EN: SiteContent = {
             'RECORD_AUDIO: to record your voice for recognition on the device.',
             'FOREGROUND_SERVICE and FOREGROUND_SERVICE_MICROPHONE: so that a recording you have started goes on while the screen is locked or another app is open.',
             'POST_NOTIFICATIONS: for the notification that shows a running recording and can stop it. Recording works without it.',
-            'INTERNET: only for the model download and the update check described above.',
+            'INTERNET: only for the model download and the update check described above (not in the version from Google Play).',
           ],
         },
         {

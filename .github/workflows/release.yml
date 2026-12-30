@@ -69,13 +69,30 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
-      - name: Build signed APK and AAB
+      - name: Build signed APK
         working-directory: android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleRelease bundleRelease
+        run: ./gradlew --no-daemon assembleRelease
+
+      # Google Play forbids updates from elsewhere: its AAB gets a web bundle without the GitHub
+      # update check.
+      - run: npm run build:play
+      - run: npx cap sync android
+      - name: Build signed AAB for Google Play
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ./gradlew --no-daemon bundleRelease
+          rm -rf "$RUNNER_TEMP/aab" && unzip -q app/build/outputs/bundle/release/app-release.aab 'base/assets/public/*' -d "$RUNNER_TEMP/aab"
+          if grep -rqF 'api.github.com/repos' "$RUNNER_TEMP/aab"; then
+            echo "::error::The AAB for Google Play still contains the GitHub update check"; exit 1
+          fi
 
       - run: npm run build:extension
 

@@ -401,6 +401,7 @@ export const EN: Messages = {
     negar: 'Negar: Pinglish → Persian converter',
     source: 'Source code',
     issues: 'Report a bug or suggest an idea',
+    privacy: 'Privacy policy',
     licenses: 'Licences',
     licenseList: [
       'sherpa-onnx: Apache-2.0',

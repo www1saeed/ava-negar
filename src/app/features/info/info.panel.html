@@ -20,7 +20,14 @@
     </header>
 
     <p class="leading-7 text-slate-700">{{ t().info.about }}</p>
-    <p class="text-sm leading-6 text-slate-500">{{ t().info.updates }}</p>
+    <p>
+      <a [href]="website().privacy" target="_blank" rel="noopener" class="text-brand-700 underline">
+        {{ t().info.privacy }} ↗
+      </a>
+    </p>
+    @if (!playBuild) {
+      <p class="text-sm leading-6 text-slate-500">{{ t().info.updates }}</p>
+    }
 
     <section class="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm">
       <h3 class="mb-2 font-bold text-slate-800">
@@ -49,16 +56,18 @@
             {{ t().info.how }}
           </a>
         </li>
-        <li>
-          <a
-            [href]="website().download"
-            target="_blank"
-            rel="noopener"
-            class="btn-secondary inline-flex items-center"
-          >
-            {{ t().info.download }}
-          </a>
-        </li>
+        @if (!playBuild) {
+          <li>
+            <a
+              [href]="website().download"
+              target="_blank"
+              rel="noopener"
+              class="btn-secondary inline-flex items-center"
+            >
+              {{ t().info.download }}
+            </a>
+          </li>
+        }
       </ul>
     </section>
 

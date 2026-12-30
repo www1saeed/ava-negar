@@ -413,6 +413,9 @@ SHA-256 ثابت بررسی می‌کند و در `public/sherpa-onnx/` می‌�
   `api.github.com/repos/www1saeed/ava-negar/releases/latest`. نسخهٔ تازه‌تر دکمهٔ «دانلود» را نشان
   می‌دهد که صفحهٔ انتشار را باز می‌کند؛ برنامه خودش چیزی دانلود یا نصب نمی‌کند. هیچ داده‌ای فرستاده
   نمی‌شود؛ گیت‌هاب نشانی IP را می‌بیند. صفحهٔ درباره و تنظیمات این را می‌گویند.
+- **نسخهٔ گوگل پلی** (`npm run build:play`، فایل AAB هر انتشار): بدون بررسی، بدون این تنظیم و بدون
+  پیوند به APK، چون برنامه‌های گوگل پلی را فقط خود گوگل پلی می‌تواند به‌روز کند. کلید آن
+  `IS_PLAY_BUILD` در [`distribution.ts`](../src/app/core/distribution.ts) است.
 - پورت `UpdateChecker` (توکن `UPDATE_CHECKER`) با `PwaUpdateChecker` و `GithubReleaseChecker`
   (`infrastructure/update`)؛ `UpdateStore` (`features/update`) پیام را نشان می‌دهد.
 

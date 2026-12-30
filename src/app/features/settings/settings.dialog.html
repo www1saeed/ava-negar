@@ -289,26 +289,36 @@
           }
         </select>
       </div>
-      <label class="settings-row">
-        <input
-          type="checkbox"
-          class="settings-check"
-          aria-labelledby="updates-label"
-          aria-describedby="updates-hint"
-          [checked]="settings.updates()"
-          (change)="settings.setUpdates($any($event.target).checked)"
-        />
-        <span>
-          <span id="updates-label" class="block font-medium">{{ t().prefs.updates }}</span>
-          <span id="updates-hint" class="block text-sm text-slate-500">{{
-            native ? t().prefs.updatesHintApp : t().prefs.updatesHintWeb
-          }}</span>
-        </span>
-      </label>
-      <div class="px-1">
+      @if (!playBuild) {
+        <label class="settings-row">
+          <input
+            type="checkbox"
+            class="settings-check"
+            aria-labelledby="updates-label"
+            aria-describedby="updates-hint"
+            [checked]="settings.updates()"
+            (change)="settings.setUpdates($any($event.target).checked)"
+          />
+          <span>
+            <span id="updates-label" class="block font-medium">{{ t().prefs.updates }}</span>
+            <span id="updates-hint" class="block text-sm text-slate-500">{{
+              native ? t().prefs.updatesHintApp : t().prefs.updatesHintWeb
+            }}</span>
+          </span>
+        </label>
+      }
+      <div class="flex flex-wrap items-center gap-3 px-1">
         <button type="button" class="btn-secondary" aria-haspopup="dialog" (click)="go('about')">
           {{ t().prefs.about }}
         </button>
+        <a
+          [href]="privacyUrl()"
+          target="_blank"
+          rel="noopener"
+          class="text-sm text-brand-700 underline"
+        >
+          {{ t().info.privacy }} ↗
+        </a>
       </div>
     </fieldset>
   </div>

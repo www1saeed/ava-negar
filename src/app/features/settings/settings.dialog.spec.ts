@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideAvaNegar } from '../../core/di/providers';
+import { PLAY_BUILD } from '../../core/di/tokens';
 import { I18N_PREFS, I18n } from '../../core/i18n/i18n';
 import { APP_PREFS, AppSettings } from '../../core/settings/app-settings';
 import { memoryStore } from '../../infrastructure/platform/key-value-store';
@@ -52,7 +53,7 @@ describe('AppSettings, edge cases', () => {
 });
 
 describe('settings dialog', () => {
-  async function setup(prefs = memoryStore({})) {
+  async function setup(prefs = memoryStore({}), playBuild = false) {
     TestBed.configureTestingModule({
       imports: [TranscriberPage],
       providers: [
@@ -60,6 +61,7 @@ describe('settings dialog', () => {
         { provide: I18N_PREFS, useValue: memoryStore({ 'app.language': 'en' }) },
         { provide: KEYBOARD_PREFS, useValue: memoryStore({}) },
         { provide: APP_PREFS, useValue: prefs },
+        { provide: PLAY_BUILD, useValue: playBuild },
       ],
     });
     await TestBed.inject(I18n).ready;
@@ -182,6 +184,28 @@ describe('settings dialog', () => {
     updates.click();
     expect(TestBed.inject(AppSettings).updates()).toBe(false);
     expect(await prefs.get('app.updates')).toBe('false');
+  });
+
+  it('leads to the privacy policy, from the About page too', async () => {
+    const { fixture, root, open } = await setup();
+    const link = 'a[href="https://ava.1irani.com/en/privacy"]';
+    expect((await open()).querySelector(link)?.textContent).toContain('Privacy policy');
+    root.querySelector<HTMLButtonElement>('button[aria-label="About"]')!.click();
+    await fixture.whenStable();
+    expect(root.querySelector(`app-info-panel ${link}`)).not.toBeNull();
+    expect(root.querySelector('app-info-panel a[href$="/download"]')).not.toBeNull();
+  });
+
+  it('leaves updates to Google Play in the build for it: no setting, no link to the APK', async () => {
+    const { fixture, root, open } = await setup(memoryStore({}), true);
+    const dialog = await open();
+    expect(dialog.querySelector('#updates-label')).toBeNull();
+    root.querySelector<HTMLButtonElement>('button[aria-label="About"]')!.click();
+    await fixture.whenStable();
+    const info = root.querySelector('app-info-panel') as HTMLElement;
+    expect(info.querySelector('a[href$="/download"]')).toBeNull();
+    expect(info.textContent).not.toContain('Check for updates');
+    expect(info.querySelector('a[href$="/privacy"]')).not.toBeNull();
   });
 
   it('opens the model management and the About page from the dialog', async () => {

@@ -76,6 +76,8 @@ Google Play verwaltet den eigentlichen Signaturschlüssel der App („Play App S
 
 ## Teil 1: Google Play (Android, optional für später)
 
+> Ausführlicher und aktueller, mit allen Texten zum Kopieren: [PLAY-EINREICHUNG.md](PLAY-EINREICHUNG.md). Bei Abweichungen gilt jene Datei.
+
 ### 1.1 Entwicklerkonto (einmalig, 25 USD)
 
 1. https://play.google.com/console öffnen, mit deinem Google-Konto anmelden.
